@@ -6,7 +6,7 @@ import VersionNotice from "./components/VersionNotice";
 import Routes from "./routes.jsx";
 
 import {ThemeProvider2} from "./hooks/useTheme";
-import {HashRouter} from "react-router";
+import {HashRouter} from "react-router-dom";
 
 import './locales/i18n'
 

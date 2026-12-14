@@ -3,8 +3,7 @@ import {Avatar, Card, ConfigProvider, Dropdown, Layout, Menu, Skeleton, Space, T
 import {useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import defaultProps from './_defaultProps';
-import {Outlet, useLocation} from "react-router";
-import {useNavigate} from "react-router-dom";
+import {Outlet, useLocation, useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
 import {http} from '../utils/http';
