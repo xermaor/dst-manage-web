@@ -3,10 +3,15 @@ import react from '@vitejs/plugin-react'
 import packageJSON from './package.json' with { type: 'json' }
 
 const {version} = packageJSON
+const API_URL = "http://127.0.0.1:8082/"
+const cdnPackages = Object.keys(packageJSON.dependencies)
 
-const API_URL = "http://101.33.237.28:8083/"
+// 应用代码本地打包，第三方运行时依赖由浏览器通过 import map 从 esm.sh 加载。
+const isCdnDependency = (id: string) => {
+  if (id.startsWith('\0') || id.includes('/src/')) return false
+  return cdnPackages.some((name) => id === name || id.startsWith(`${name}/`))
+}
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   define: {
@@ -15,34 +20,15 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 5000,
     rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return
-          if (id.includes('monaco-editor')) return 'monaco'
-          if (id.includes('/antd/') || id.includes('@ant-design')) return 'antd'
-          if (id.includes('echarts')) return 'echarts'
-          if (id.includes('react-markdown') || id.includes('react-syntax-highlighter')) return 'markdown'
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react'
-          return 'vendor'
-        },
-      },
+      external: isCdnDependency,
     },
   },
   server: {
-    open: false, // 项目启动时自动打开浏览器
+    open: false,
     proxy: {
-      '/api': {
-        target: API_URL,
-        changeOrigin: true,
-      },
-      '/steam': {
-        target: API_URL,
-        changeOrigin: true,
-      },
-      '/hello': {
-        target: API_URL,
-        changeOrigin: true,
-      },
+      '/api': {target: API_URL, changeOrigin: true},
+      '/steam': {target: API_URL, changeOrigin: true},
+      '/hello': {target: API_URL, changeOrigin: true},
     },
   },
 })
