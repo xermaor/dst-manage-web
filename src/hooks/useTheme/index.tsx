@@ -35,8 +35,11 @@ export function ThemeProvider2({ children }: ThemeProviderProps) {
 
     useEffect(() => {
         localStorage.setItem('theme', theme);
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.body.style.backgroundColor = theme === 'dark' ? '#000000' : '#f1f2f5';
+        document.body.style.color = theme === 'dark' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(0, 0, 0, 0.88)';
     }, [theme]);
-
     const toggleTheme = () => {
         setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
     };

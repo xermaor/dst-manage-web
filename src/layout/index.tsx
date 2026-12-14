@@ -1,5 +1,5 @@
 import {GithubFilled, LogoutOutlined, UserOutlined} from '@ant-design/icons';
-import {Avatar, Card, ConfigProvider, Dropdown, Layout, Menu, Skeleton, Space, Tag} from 'antd';
+import {Avatar, ConfigProvider, Dropdown, Layout, Menu, Skeleton, Space, Tag, theme as antdTheme} from 'antd';
 import {useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import defaultProps from './_defaultProps';
@@ -13,7 +13,6 @@ import ToggleTheme from "./ToggleTheme.tsx";
 import {useTheme} from "../hooks/useTheme";
 import {useThemeConfigStore} from "../store/useThemeConfigStore";
 import {useUserStore} from "../store/useUserStore";
-import {Ad} from "../pages/Ad";
 import {getAntdLocale, syncDayjsLocale} from "../locales/antdLocale";
 
 type MenuRoute = {path: string; name: string; icon?: ReactNode; routes?: MenuRoute[]};
@@ -73,12 +72,13 @@ export default () => {
         : <Card><Outlet/></Card>;
 
     return (
-        <div id="test-pro-layout" style={{minHeight: '100vh'}}>
+        <div id="test-pro-layout" style={{minHeight: '100vh', background: theme === 'dark' ? '#000000' : '#f1f2f5', color: theme === 'dark' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(0, 0, 0, 0.88)'}}>
             <Skeleton loading={loading}>
                 <ConfigProvider
-                    locale={getAntdLocale(i18n.resolvedLanguage)}
-                    getTargetContainer={() => document.getElementById('test-pro-layout') || document.body}
-                    theme={{token: themeConfig}}
+                    theme={{
+                        algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+                        token: themeConfig,
+                    }}
                 >
                     <Layout style={{minHeight: '100vh'}}>
                         <Sider
@@ -109,7 +109,6 @@ export default () => {
                                     <div onClick={() => window.open('https://github.com/carrot-hu23/dst-admin-go', '_blank')} style={{cursor: 'pointer'}}>
                                         <GithubFilled/>
                                     </div>
-                                    <Ad/>
                                 </Space>
                                 <Space>
                                     <ToggleLanguage/>
