@@ -1,5 +1,5 @@
 import {useTheme} from "../../hooks/useTheme";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 import EChartComponent from "./EChartComponent.jsx";
 
 export default ({chartData, title}) => {
@@ -52,8 +52,8 @@ export default ({chartData, title}) => {
 
 
     return (<div>
-        <ProCard title={title}>
+        <Card title={title}>
             <EChartComponent options={option} />
-        </ProCard>
+        </Card>
     </div>)
 }

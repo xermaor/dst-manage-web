@@ -3,7 +3,6 @@ import {Card, Empty, Spin} from 'antd';
 import {useTranslation} from 'react-i18next';
 import ItemsManager from '../TooManyItemsPlus/ItemsManager';
 import {getKv} from '../../api/clusterApi';
-import {ProCard} from "@ant-design/pro-components";
 
 export default function RenderCustomCommands() {
     const {t} = useTranslation();
@@ -60,9 +59,9 @@ export default function RenderCustomCommands() {
 
     if (!hasData) {
         return (
-            <ProCard>
+            <Card>
                 <Empty description={t('customCommands.render.empty')} />
-            </ProCard>
+            </Card>
         );
     }
 

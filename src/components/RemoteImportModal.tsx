@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Modal, Image, Row, Col, message, Empty, Button} from 'antd';
-import {CheckCard} from '@ant-design/pro-components';
+import {Modal, Image, Row, Col, message, Empty, Button, Card, Radio} from 'antd';
 import {useTranslation} from 'react-i18next';
 import {getModCommandIndexApi, getModCommandFileApi, ModCommandItem} from '../api/modCommandApi';
 import {base64ToUtf8} from '../utils/encoding';
@@ -16,7 +15,7 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
     const [loading, setLoading] = useState<boolean>(true);
     const [modCommands, setModCommands] = useState<ModCommandItem[]>([]);
     const [fetchingFile, setFetchingFile] = useState<boolean>(false);
-    const [selectedFile, setSelectedFile] = useState<ModCommandItem>(null);
+    const [selectedFile, setSelectedFile] = useState<ModCommandItem | null>(null);
 
     useEffect(() => {
         if (open) {
@@ -73,34 +72,32 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
                 {modCommands.length === 0 && !loading && (
                     <Empty description={t('remoteImport.noAvailable')}/>
                 )}
-                <Row gutter={[16, 16]}>
-                    {modCommands.map((cmd) => (
-                        <Col xs={24} sm={24} md={12} lg={12} xl={12} key={cmd.file}>
-                            <CheckCard
-                                style={{width: '100%'}}
-                                title={cmd.name}
-                                description={cmd.desc}
-                                avatar={
-                                    <>
-                                        <Image
-                                            src={cmd.image}
-                                            alt={cmd.name}
-                                            preview={false}
-                                            width={64}
-                                            height={64}
-                                        />
-                                    </>
-                                }
-                                checked={selectedFile?.file === cmd.file}
-                                onChange={(checked) => {
-                                    if (checked) {
-                                        setSelectedFile(cmd);
-                                    }
-                                }}
-                            />
-                        </Col>
-                    ))}
-                </Row>
+                <Radio.Group
+                    value={selectedFile?.file}
+                    onChange={(event) => setSelectedFile(modCommands.find((command) => command.file === event.target.value) ?? null)}
+                    style={{width: '100%'}}
+                >
+                    <Row gutter={[16, 16]}>
+                        {modCommands.map((cmd) => (
+                            <Col xs={24} sm={24} md={12} lg={12} xl={12} key={cmd.file}>
+                                <Radio value={cmd.file} style={{width: '100%'}}>
+                                    <Card hoverable title={cmd.name} style={{width: '100%'}}>
+                                        <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                                            <Image src={cmd.image} alt={cmd.name} preview={false} width={64} height={64}/>
+                                            <span>{cmd.desc}</span>
+                                        </div>
+                                    </Card>
+                                </Radio>
+                            </Col>
+                        ))}
+                    </Row>
+                </Radio.Group>
+                <br/>
+                <Button type="primary" loading={fetchingFile} disabled={!selectedFile} block onClick={() => {
+                    if (selectedFile) handleSelect(selectedFile);
+                }}>
+                    {t('remoteImport.import')}
+                </Button>
                 <br/>
                 <Button type="primary" loading={fetchingFile} block onClick={()=>{
                     handleSelect(selectedFile);

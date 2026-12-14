@@ -2,7 +2,7 @@ import React from "react";
 import {useTranslation} from "react-i18next";
 
 import EChartComponent from "./EChartComponent.jsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 
 export default ({chartData, title}) => {
     const {t} = useTranslation()
@@ -77,8 +77,8 @@ export default ({chartData, title}) => {
         ],
     }
     return (<>
-        <ProCard title={title}>
+        <Card title={title}>
             <EChartComponent options={options} title={title}/>
-        </ProCard>
+        </Card>
     </>)
 }

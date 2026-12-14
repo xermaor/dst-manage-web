@@ -1,7 +1,7 @@
 import React from "react";
 
 import EChartComponent from "./EChartComponent.jsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 
 export default ({chartData, title}) => {
 
@@ -138,8 +138,8 @@ export default ({chartData, title}) => {
         }, ],
     };
     return (<>
-        <ProCard title={title}>
+        <Card title={title}>
             <EChartComponent options={options} title={title}/>
-        </ProCard>
+        </Card>
     </>)
 }

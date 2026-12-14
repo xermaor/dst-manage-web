@@ -11,10 +11,9 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
-    "@ant-design/pro-components": "^2.8.10",
     "@emotion/css": "^11.13.5",
     "@types/lua-json": "^1.0.3",
-    "antd": "^5.29.3",
+    "antd": "^6.0.0",
     "axios": "^1.22.0",
     "dayjs": "^1.11.23",
     "echarts": "^6.1.0",

@@ -1,5 +1,5 @@
 import {LockOutlined, UserOutlined} from '@ant-design/icons';
-import {Button, Checkbox, Form, Input, message, Space, Tooltip, Typography} from 'antd';
+import {Button, Card, Checkbox, ConfigProvider, Form, Input, message, Space, theme as antdTheme, Tooltip, Typography} from 'antd';
 
 import {Navigate, useNavigate} from "react-router-dom"
 import {http} from '../../utils/http';
@@ -8,7 +8,6 @@ import './index.css';
 import {useTranslation} from "react-i18next";
 import {useEffect, useState} from "react";
 import {useTheme} from "../../hooks/useTheme";
-import {ProCard, ProConfigProvider} from "@ant-design/pro-components";
 import ToggleTheme from "../../layout/ToggleTheme";
 import {isFirstApi} from "../../api/InitApi";
 import type {ApiResponse} from "../../types";
@@ -154,7 +153,7 @@ const Login: React.FC = () => {
     const Content = () => {
         return (
             <div style={StyledContent}>
-                <ProCard>
+                <Card>
                     <Title level={3}>{t('loginTitle')}</Title>
                     <br/>
                     <Form
@@ -218,29 +217,19 @@ const Login: React.FC = () => {
                             </Button>
                         </Form.Item>
                     </Form>
-                </ProCard>
+                </Card>
             </div>
         )
     }
 
     return (
         <>
-            {!isFirstTime ?(
-                <>
-                    {theme === 'dark' && (
-                        <ProConfigProvider dark={theme === 'dark'}>
-                            <Content/>
-                        </ProConfigProvider>
-                    )}
-                    {theme !== 'dark' && (
-                        <ProConfigProvider dark={false}>
-                            <Content/>
-                        </ProConfigProvider>
-                    )}
-                </>
+            {!isFirstTime ? (
+                <ConfigProvider theme={{algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm}}>
+                    <Content/>
+                </ConfigProvider>
             ) : <Navigate to="/init"/>}
         </>
-
     );
 };
 export default Login;

@@ -6,7 +6,6 @@ import {dstRoles, dstRolesMap} from "../../../utils/dst.js";
 import style from "../../DstServerList/index.module.css";
 import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../../store/usePlayerListStore";
-import {ProCard} from "@ant-design/pro-components";
 
 export default ({player, levelName}) => {
 

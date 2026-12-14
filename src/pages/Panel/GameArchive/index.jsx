@@ -1,4 +1,4 @@
-import {Alert, Button, Col, Row, Space, Tag, Tooltip} from 'antd';
+import {Alert, Button, Card, Col, Descriptions, Row, Space, Tag, Tooltip} from 'antd';
 
 import {QuestionCircleOutlined} from '@ant-design/icons';
 import React, {useEffect, useState} from 'react';
@@ -11,7 +11,6 @@ import style from "../../DstServerList/index.module.css";
 import HiddenText from "../../Home/HiddenText/HiddenText";
 import {dstSeason, dstSegs, getDstMod} from "../../../utils/dst.js";
 import {usePlayerListStore} from "../../../store/usePlayerListStore.tsx";
-import {ProCard, ProForm, ProFormText} from "@ant-design/pro-components";
 import OpBtnGroup from "../OpBtnGroup/index.jsx";
 import {readDstConfigSync} from "../../../api/dstConfigApi.jsx";
 
@@ -65,9 +64,7 @@ export default () => {
 
     return (
         <>
-            <ProCard
-                title={t('panel.serverInfo')}
-            >
+            <Card title={t('panel.serverInfo')}>
                 <OpBtnGroup/>
                 <br/>
                 {dstConfig.beta !== 1 && archive?.version !== archive?.lastVersion && archive?.version !== 0 &&
@@ -89,75 +86,34 @@ export default () => {
                         message={t('panel.dst.install.fail')} type="warning" showIcon closable/>
                 }
 
-                <ProForm readonly grid submitter={false}>
-                    <ProFormText
-                        colProps={{xs: 24, xl: 12, md: 12}}
-                        name="roomName"
-                        label={t('panel.roomName')}
-                    >
+                <Descriptions column={{xs: 1, sm: 2}}>
+                    <Descriptions.Item label={t('panel.roomName')}>
                         <span className={style.icon}>
-                        {dstConfig.beta === 1 && (
-                            <Tag color={'orange'}>{t('panel.beta')}</Tag>
-                        )}{archive.clusterName}
-                    </span>
-                    </ProFormText>
-                    <ProFormText
-                        colProps={{xs: 24, xl: 12, md: 12}}
-                        name="gameMode"
-                        label={t('panel.gameMod')}
-                    >
-                        {getDstMod(archive.gameMod)}
-                    </ProFormText>
-                    <ProFormText
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="modCount"
-                        label={t('panel.mods')}
-                    >
-                        {archive.mods || 0}
-                    </ProFormText>
-                    <ProFormText
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="daysProgress"
-                        label={t('panel.dayProgress')}
-                    >
-                        {getSeasonInfo()}
-                    </ProFormText>
-                    <ProFormText
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="playerCount"
-                        label={t('panel.playerCount')}
-                    >
+                            {dstConfig.beta === 1 && <Tag color={'orange'}>{t('panel.beta')}</Tag>}{archive.clusterName}
+                        </span>
+                    </Descriptions.Item>
+                    <Descriptions.Item label={t('panel.gameMod')}>{getDstMod(archive.gameMod)}</Descriptions.Item>
+                    <Descriptions.Item label={t('panel.mods')}>{archive.mods || 0}</Descriptions.Item>
+                    <Descriptions.Item label={t('panel.dayProgress')}>{getSeasonInfo()}</Descriptions.Item>
+                    <Descriptions.Item label={t('panel.playerCount')}>
                         <span>{`${playerList?.length}/${archive.maxPlayers}`}</span>
-                    </ProFormText>
-                    <ProFormText
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="gameVersion"
-                        label={t('panel.version')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item label={t('panel.version')}>
                         {archive.version || "--"} / {archive.lastVersion || "--"}
-                    </ProFormText>
-                    <ProFormText.Password
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="ipConnect"
-                        label={t('panel.ipConnect')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item label={t('panel.ipConnect')}>
                         <Space size={8}>
                             <HiddenText text={archive.ipConnect}/>
-                            <Tooltip placement="topLeft"
-                                     title={t('panel.portTooltip', {port: archive.port})}>
+                            <Tooltip placement="topLeft" title={t('panel.portTooltip', {port: archive.port})}>
                                 <QuestionCircleOutlined/>
                             </Tooltip>
                         </Space>
-                    </ProFormText.Password>
-                    <ProFormText.Password
-                        colProps={{xs: 12, xl: 12, md: 12}}
-                        name="clusterPassword"
-                        label={t('panel.password')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item label={t('panel.password')}>
                         <HiddenText text={archive?.clusterPassword}/>
-                    </ProFormText.Password>
-                </ProForm>
-            </ProCard>
+                    </Descriptions.Item>
+                </Descriptions>
+            </Card>
         </>
     )
 }

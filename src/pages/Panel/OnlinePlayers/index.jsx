@@ -14,7 +14,7 @@ import {usePlayerListStore} from "../../../store/usePlayerListStore.tsx";
 import {getAllOnlinePlayersApi, getOnlinePlayersApi} from "../../../api/onlinPlayerApi";
 import PlayerBtn from "./PlayerBtn.jsx";
 import PlayerDetailDrawer from "./PlayerDetailDrawer.jsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 
 
 const Online = () => {
@@ -71,7 +71,7 @@ const Online = () => {
     }
 
     return (
-        <ProCard
+        <Card
             title={t('panel.playerList')}
             extra={<Space size={8}>
                 <Select
@@ -147,7 +147,7 @@ const Online = () => {
                 levelName={levelName}
             />
 
-        </ProCard>
+        </Card>
 
     )
 }

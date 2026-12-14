@@ -1,8 +1,7 @@
 import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {ProCard} from "@ant-design/pro-components";
-import {Col, Row, Tag} from "antd";
+import {Card, Col, Row, Tag} from "antd";
 import {getSystemInfoApi} from "../../api/systeminfoApi";
 
 interface SystemInfo {
@@ -86,7 +85,7 @@ const ServerMetrics = () => {
     return (
         <Row gutter={[16, 16]}>
             <Col xs={12} sm={12} md={12} lg={6} xl={6}>
-                <ProCard
+                <Card
                     // style={{borderRadius: 12}}
                     // bordered
                     title={t('panel.panel')}
@@ -94,10 +93,10 @@ const ServerMetrics = () => {
                 >
                     <h3>{panelMemUsage}</h3>
                     <span>{systemInfo.host?.os}/{systemInfo.host?.kernelArch}</span>
-                </ProCard>
+                </Card>
             </Col>
             <Col xs={12} sm={12} md={12} lg={6} xl={6}>
-                <ProCard
+                <Card
                     // style={{borderRadius: 12}}
                     // bordered
                     title={`🧠 ${t('panel.memoryUsage')}`}
@@ -105,10 +104,10 @@ const ServerMetrics = () => {
                 >
                     <h3>{memUsed}</h3>
                     <span>{t('panel.memoryUsage')}: {memTotal}</span>
-                </ProCard>
+                </Card>
             </Col>
             <Col xs={12} sm={12} md={12} lg={6} xl={6}>
-                <ProCard
+                <Card
                     // style={{borderRadius: 12}}
                     // bordered
                     title={`⚡ ${t('panel.cpuUsage')}`}
@@ -116,10 +115,10 @@ const ServerMetrics = () => {
                 >
                     <h3>{cpuUsage}</h3>
                     <span>{t('panel.cpuCores')}: {cpuCores}</span>
-                </ProCard>
+                </Card>
             </Col>
             <Col xs={12} sm={12} md={12} lg={6} xl={6}>
-                <ProCard
+                <Card
                     // style={{borderRadius: 12}}
                     // bordered
                     title={`💾 ${t('panel.disk')}`}
@@ -127,7 +126,7 @@ const ServerMetrics = () => {
                 >
                     <h3>{diskFree?.toFixed(2)} GB</h3>
                     <span>{t('panel.totalDisk')}: {diskTotal?.toFixed(2)} GB</span>
-                </ProCard>
+                </Card>
             </Col>
         </Row>
     );

@@ -3,7 +3,6 @@ import {Form, Input, Button, message, Space, Card, Empty, Dropdown} from 'antd';
 import {PlusOutlined, MinusCircleOutlined, UploadOutlined, ExportOutlined, DownOutlined} from '@ant-design/icons';
 import {useTranslation} from 'react-i18next';
 import {getKv, saveKv} from '../../api/clusterApi';
-import {ProCard} from "@ant-design/pro-components";
 import RemoteImportModal from '../../components/RemoteImportModal';
 
 export default function CustomCommands() {
@@ -161,7 +160,7 @@ export default function CustomCommands() {
 
     return (
         <div>
-            <ProCard title={t('customCommands.title')} loading={loading}>
+            <Card title={t('customCommands.title')} loading={loading}>
                 <Form form={form} layout="vertical">
                     <Form.Item name="tips" label={t('customCommands.tips.label')}>
                         <Input.TextArea placeholder={t('customCommands.tips.placeholder')} rows={2}/>
@@ -318,7 +317,7 @@ export default function CustomCommands() {
                         onImport={handleMergeImportData}
                     />
                 </Form>
-            </ProCard>
+            </Card>
         </div>
     );
 }

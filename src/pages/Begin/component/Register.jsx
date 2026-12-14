@@ -1,7 +1,7 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { Button, Form, Input,Tooltip } from 'antd';
+import { Button, Card, Form, Input, Tooltip } from 'antd';
 import {useTranslation} from "react-i18next";
-import {ProCard} from "@ant-design/pro-components";
+
 
 const Register = (props) => {
     const { t } = useTranslation()
@@ -10,7 +10,7 @@ const Register = (props) => {
     }
 
     return (
-        <ProCard>
+        <Card>
             <h3>{t('begin.register.title')}</h3>
             <br />
             <Form
@@ -82,7 +82,7 @@ const Register = (props) => {
                 </Tooltip>
                 </Form.Item>
             </Form>
-        </ProCard>
+        </Card>
     )
 }
 export default Register

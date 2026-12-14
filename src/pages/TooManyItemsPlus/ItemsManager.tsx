@@ -7,7 +7,7 @@ import {usePlayerListStore} from "../../store/usePlayerListStore.tsx";
 import {useParams} from "react-router-dom";
 import {getAllOnlinePlayersApi} from "../../api/onlinPlayerApi.ts";
 import {dstRoles} from "../../types/dst.ts";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 import {useLevelsStore} from "../../store/useLevelsStore.tsx";
 
 interface ItemsManagerProps {
@@ -100,7 +100,7 @@ export default function ItemsManager({
     }, [filteredData, levelName, kuId, amount]);
 
     return (
-        <ProCard>
+        <Card>
             {isLoading ? (
                 <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
@@ -193,6 +193,6 @@ export default function ItemsManager({
                     )}
                 </>
             )}
-        </ProCard>
+        </Card>
     );
 }

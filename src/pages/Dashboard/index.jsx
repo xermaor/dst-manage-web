@@ -9,8 +9,7 @@ import i18n from "i18next";
 import {useParams} from "react-router-dom";
 import dayjs from "dayjs";
 import {dstRolesMap} from "../../utils/dst.js";
-import {Col, ConfigProvider, DatePicker, Row, Segmented, Space, Timeline} from "antd";
-import {ProCard} from "@ant-design/pro-components";
+import {Card, Col, ConfigProvider, DatePicker, Row, Segmented, Space, Timeline} from "antd";
 
 import TopNPlayerChart from "./TopNPlayerChart.jsx";
 import {getAntdLocale} from "../../locales/antdLocale";
@@ -129,7 +128,7 @@ export default () => {
     return (
         <div>
             <ConfigProvider locale={currentLocale}>
-                <ProCard>
+                <Card>
                     <Space wrap size={16}>
                         <RangePicker
                             defaultValue={defaultRange}
@@ -154,7 +153,7 @@ export default () => {
                             }}
                         />
                     </Space>
-                </ProCard>
+                </Card>
                 <br/>
                 <UserStatistic/>
                 <br/>
@@ -172,11 +171,9 @@ export default () => {
                     </Col>
 
                     <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                        <ProCard title={t("lastRegenerateLine")}>
-                            <Timeline
-                                items={timelineList}
-                            />
-                        </ProCard>
+                        <Card title={t("lastRegenerateLine")}>
+                            <Timeline items={timelineList}/>
+                        </Card>
                     </Col>
                 </Row>
             </ConfigProvider>

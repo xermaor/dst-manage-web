@@ -1,7 +1,4 @@
-import {Col, Row, Avatar, Alert, Button, Form, Space, message, Spin, Skeleton} from "antd";
-import {
-    CheckCard,
-} from '@ant-design/pro-components';
+import {Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, message, Spin, Skeleton} from "antd";
 import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -51,39 +48,27 @@ export default ({reload}) => {
         <>
             <Skeleton loading={loading}>
                 <Spin spinning={spin} tip={t('tool.preinstall.replacing')}>
-                    <Form form={form} layout="vertical">
+                    <Form form={form} layout="vertical" initialValues={{template: 'default'}}>
                         <Form.Item name="template" label={t('tool.preinstall.worldTemplate')}>
-                            <CheckCard.Group
-                                style={{width: '100%'}}
-                                onChange={(value) => {
-                                    console.log('value', value);
-                                    setName(value)
-                                }}
-                                defaultValue="default"
-                            >
+                            <Radio.Group style={{width: '100%'}} onChange={(event) => setName(event.target.value)}>
                                 <Row gutter={[16,16]}>
                                     {preinstalls.map((item, index) => (
                                         <Col key={index} xs={24} sm={12} md={12} lg={8} xl={8}>
-                                            <div key={index}>
-                                                <CheckCard
-                                                    style={{
-                                                        width: '100%'
-                                                    }}
-                                                    avatar={
-                                                        <Avatar
-                                                            src={item.src}
-                                                            size="large"
-                                                        />
-                                                    }
-                                                    title={item.key ? t(`tool.preinstall.preset.${item.key}.name`) : item.name}
-                                                    description={item.key ? t(`tool.preinstall.preset.${item.key}.description`) : item.description}
-                                                    value={item.value}/>
-                                            </div>
+                                            <Radio value={item.value} style={{display: 'block'}}>
+                                                <Card hoverable>
+                                                    <Space align="center">
+                                                        <Avatar src={item.src} size="large"/>
+                                                        <div>
+                                                            <div>{item.key ? t(`tool.preinstall.preset.${item.key}.name`) : item.name}</div>
+                                                            <div>{item.key ? t(`tool.preinstall.preset.${item.key}.description`) : item.description}</div>
+                                                        </div>
+                                                    </Space>
+                                                </Card>
+                                            </Radio>
                                         </Col>
                                     ))}
                                 </Row>
-
-                            </CheckCard.Group>
+                            </Radio.Group>
                         </Form.Item>
                     </Form>
 

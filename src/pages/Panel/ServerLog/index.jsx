@@ -9,7 +9,7 @@ import {sendCommandApi} from "../../../api/level.jsx";
 import {useTheme} from "../../../hooks/useTheme";
 import style from "../../DstServerList/index.module.css";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 import {useLogStream} from "../../../hooks/useLogStream";
 
 const ConfirmButton = ({title, description, onConfirm, children, ...buttonProps}) => {
@@ -119,7 +119,7 @@ export default () => {
 
     return <>
         <Spin spinning={spinLoading}>
-            <ProCard
+            <Card
                 title={t('panel.serverLog')}
                 extra={<Space>
                     <Select
@@ -201,7 +201,7 @@ export default () => {
                         t={t}
                     />
                 </Space>
-            </ProCard>
+            </Card>
         </Spin>
     </>
 }

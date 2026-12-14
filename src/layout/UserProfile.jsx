@@ -1,6 +1,5 @@
-import {Button, Form, Input, message, Skeleton, Typography} from 'antd';
+import {Card, Button, Form, Input, message, Skeleton, Typography} from 'antd';
 import {useEffect, useState} from "react";
-import {ProCard} from "@ant-design/pro-components";
 import {getUserInfoApi, updateUserApi} from "../api/userApi.jsx";
 import {useTranslation} from "react-i18next";
 
@@ -40,7 +39,7 @@ export default () => {
     }
 
     return <>
-        <ProCard>
+        <Card>
             <Typography.Title level={4}>{t('userProfile.title')}</Typography.Title>
             <Skeleton loading={loading} active>
                 <Form
@@ -83,6 +82,6 @@ export default () => {
                     {t('cluster.save')}
                 </Button>
             </Skeleton>
-        </ProCard>
+        </Card>
     </>
 }

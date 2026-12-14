@@ -6,7 +6,7 @@ import style from "../../DstServerList/index.module.css";
 import {dstSeason, dstSegs, getDstMod, getTimeStatus} from "../../../utils/dst";
 import {UpdateServer} from "./index";
 import {deleteCluster} from "../../../api/clusterApi.ts";
-import {ProCard, ProDescriptions} from "@ant-design/pro-components";
+import {Card, Descriptions} from "antd";
 import {useTranslation} from "react-i18next";
 import HiddenText from "../../Home/HiddenText/HiddenText";
 
@@ -79,7 +79,7 @@ export default ({cluster, showAddBtn, serverList, updateServerList, removeServer
                           setOpen={setOpenUpdate}
             />
         </Modal>
-        <ProCard
+        <Card
             bordered={false}
             style={{marginBottom: 16}}
         >
@@ -109,59 +109,28 @@ export default ({cluster, showAddBtn, serverList, updateServerList, removeServer
             </div>
             <br/>
             <div>
-                <ProDescriptions
-                    column={2}
-                >
-                    <ProDescriptions.Item
-                        editable={false}
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.clusterName')}
-                    >
+                <Descriptions column={2}>
+                    <Descriptions.Item span={2} label={t('clusterList.field.clusterName')}>
                         {cluster?.gameArchive?.clusterName}
-                    </ProDescriptions.Item>
-                    <ProDescriptions.Item
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.gameDays')}
-                    >
-                                    <span>
-                                        {cluster?.gameArchive?.meta?.Clock?.Cycles + 1}天/{dstSegs[cluster?.gameArchive?.meta?.Clock?.Phase]} {getTimeStatus("zh", cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason, cluster?.gameArchive?.meta?.Seasons?.RemainingDaysInSeason)}{dstSeason[cluster?.gameArchive?.meta?.Seasons?.Season]}({cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason}/{cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason + cluster?.gameArchive?.meta?.Seasons?.RemainingDaysInSeason})
-                                    </span>
-                    </ProDescriptions.Item>
-                    <ProDescriptions.Item
-                        editable={false}
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.modCount')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item span={2} label={t('clusterList.field.gameDays')}>
+                        <span>
+                            {cluster?.gameArchive?.meta?.Clock?.Cycles + 1}天/{dstSegs[cluster?.gameArchive?.meta?.Clock?.Phase]} {getTimeStatus("zh", cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason, cluster?.gameArchive?.meta?.Seasons?.RemainingDaysInSeason)}{dstSeason[cluster?.gameArchive?.meta?.Seasons?.Season]}({cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason}/{cluster?.gameArchive?.meta?.Seasons?.ElapsedDaysInSeason + cluster?.gameArchive?.meta?.Seasons?.RemainingDaysInSeason})
+                        </span>
+                    </Descriptions.Item>
+                    <Descriptions.Item span={2} label={t('clusterList.field.modCount')}>
                         {cluster?.gameArchive?.mods}
-                    </ProDescriptions.Item>
-                    <ProDescriptions.Item
-                        editable={false}
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.maxPlayers')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item span={2} label={t('clusterList.field.maxPlayers')}>
                         {cluster?.gameArchive?.maxPlayers}
-                    </ProDescriptions.Item>
-                    <ProDescriptions.Item
-                        editable={false}
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.directIp')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item span={2} label={t('clusterList.field.directIp')}>
                         <HiddenText text={cluster?.gameArchive?.ipConnect}/>
-                    </ProDescriptions.Item>
-                    <ProDescriptions.Item
-                        editable={false}
-                        span={2}
-                        valueType="text"
-                        label={t('clusterList.field.version')}
-                    >
+                    </Descriptions.Item>
+                    <Descriptions.Item span={2} label={t('clusterList.field.version')}>
                         {cluster?.gameArchive?.version} / {cluster?.gameArchive?.lastVersion}
-                    </ProDescriptions.Item>
-                </ProDescriptions>
+                    </Descriptions.Item>
+                </Descriptions>
             </div>
             <p>
                 {showAddBtn && (
@@ -183,6 +152,6 @@ export default ({cluster, showAddBtn, serverList, updateServerList, removeServer
                     </Popconfirm>
                 )}
             </p>
-        </ProCard>
+        </Card>
     </>)
 }

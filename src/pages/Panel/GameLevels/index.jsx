@@ -21,7 +21,6 @@ import {parse} from "lua-json";
 
 import {cleanLevelApi, getLevelStatusApi, startAllLevelApi, startLevelApi} from "../../../api/level.jsx";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
-import {ProCard} from "@ant-design/pro-components";
 import {useThemeConfigStore} from "../../../store/useThemeConfigStore.tsx";
 
 
@@ -286,7 +285,7 @@ export default () => {
     }
 
     return (
-        <ProCard title={t('panel.levelList')}
+        <Card title={t('panel.levelList')}
                  extra={<Space wrap>
                      <Popconfirm
                          title={t('panel.start.all')}
@@ -455,6 +454,6 @@ export default () => {
                     )}
                 />
             </Spin>
-        </ProCard>
+        </Card>
     )
 }

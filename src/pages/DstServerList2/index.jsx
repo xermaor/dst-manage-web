@@ -1,9 +1,9 @@
 /* eslint-disable no-unused-vars */
 
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useTranslation} from "react-i18next";
 
-import {ProTable} from '@ant-design/pro-components';
+import {Table} from 'antd';
 import {Button, Modal, Image, Skeleton} from 'antd';
 import {dstHomeListApi2, dstHomeDetailApi2} from '../../api/dstApi.jsx';
 
@@ -23,6 +23,23 @@ const DstServerList = () => {
 
     // 房间信息
     const [homeInfo, setHomeInfo] = useState({});
+    const [rows, setRows] = useState([]);
+    const [tableLoading, setTableLoading] = useState(false);
+    const [pagination, setPagination] = useState({current: 1, pageSize: 10, total: 0});
+    const loadRows = async (current = 1, pageSize = 10) => {
+        setTableLoading(true);
+        try {
+            const result = await dstHomeListApi2({current, pageSize});
+            setRows(result.List);
+            setPagination({current, pageSize, total: result.AllCount});
+        } finally {
+            setTableLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadRows();
+    }, []);
 
     const handleOk = () => {
         setIsModalOpen(false);
@@ -204,6 +221,22 @@ const DstServerList = () => {
             ],
         },
     ];
+    const tableColumns = columns.map((column) => {
+        const {valueEnum, valueType, disable, filters, onFilter, ...tableColumn} = column;
+        const filterOptions = filters
+            ? Object.entries(valueEnum || {}).map(([value, entry]) => ({
+                value: entry.status ?? value,
+                text: entry.text || value,
+            }))
+            : undefined;
+        return {
+            ...tableColumn,
+            filters: filterOptions,
+            onFilter: filterOptions
+                ? (value, record) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
+                : undefined,
+        };
+    });
 
 
     return (
@@ -225,29 +258,18 @@ const DstServerList = () => {
                 </Skeleton>
             </Modal>
 
-            <ProTable
-                columns={columns}
-                cardBordered
-                request={async (params = {}, sort, filter) => {
-                    console.log(sort, filter);
-                    console.log('params', params)
-                    const msg = await dstHomeListApi2(params)
-                    return {
-                        data: msg.List,
-                        success: true,
-                        total: msg.AllCount
-                    };
-                }}
-                scroll={{
-                    x: 600,
-                }}
+            <div style={{marginBottom: 16, fontWeight: 600}}>{t('dstServerList.title')}</div>
+            <Table
+                columns={tableColumns}
+                dataSource={rows}
+                loading={tableLoading}
+                scroll={{x: 600}}
                 rowKey="RowId"
                 pagination={{
-                    pageSize: 10,
-                    onChange: (page) => console.log(page),
+                    ...pagination,
+                    showSizeChanger: true,
+                    onChange: (current, pageSize) => loadRows(current, pageSize),
                 }}
-                headerTitle={t('dstServerList.title')}
-                tableAlertRender={({selectedRowKeys, selectedRows, onCleanSelected}) => false}
             />
         </>
     );

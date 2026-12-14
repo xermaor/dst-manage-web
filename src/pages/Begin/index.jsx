@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import {Button, Form, message, Select} from 'antd';
+import {Button, ConfigProvider, Form, message, Select, theme as antdTheme} from 'antd';
 
 import {useEffect, useState} from 'react';
 import {useNavigate} from "react-router-dom"
@@ -9,7 +9,6 @@ import Welcome from './component/Welcome.jsx';
 import Register from './component/Register.jsx';
 
 import {http} from '../../utils/http';
-import {ProCard, ProConfigProvider} from "@ant-design/pro-components";
 import {useTheme} from "../../hooks/useTheme";
 import {LANGUAGES} from "../../layout/Language.tsx";
 
@@ -144,19 +143,10 @@ const Begin = (props) => {
     }
 
     return (
-        <>
-            {theme === 'dark' && (
-                <ProConfigProvider dark={theme === 'dark'}>
-                    <Content/>
-                </ProConfigProvider>
-            )}
-            {theme != 'dark' && (
-                <ProConfigProvider>
-                    <Content/>
-                </ProConfigProvider>
-            )}
-        </>
-    )
+        <ConfigProvider theme={{algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm}}>
+            <Content/>
+        </ConfigProvider>
+    );
 }
 
 export default Begin

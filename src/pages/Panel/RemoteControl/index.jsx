@@ -4,7 +4,7 @@ import {useTranslation} from "react-i18next";
 import {Button, Input, Select, Space, message, Spin, Divider, Tag} from 'antd';
 import {sendCommandApi} from "../../../api/level.jsx";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 import OtherIOrder from "../../TooManyItemsPlus/OtherIOrder.tsx";
 
 
@@ -97,7 +97,7 @@ export default () => {
     }
 
     return (
-        <ProCard>
+        <Card>
 
             <OtherIOrder />
             <Divider/>
@@ -157,6 +157,6 @@ export default () => {
                 ))}
             </div>
 
-        </ProCard>
+        </Card>
     );
 }

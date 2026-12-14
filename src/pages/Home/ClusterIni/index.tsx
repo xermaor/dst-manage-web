@@ -2,9 +2,17 @@ import React, { useEffect, useState } from "react";
 
 import {
     Button,
+    Card,
+    Col,
+    Form,
+    Input,
+    InputNumber,
     message,
-    Skeleton,
     Modal,
+    Radio,
+    Row,
+    Skeleton,
+    Switch,
     Tabs
 } from "antd";
 import type { RadioChangeEvent } from "antd/es/radio";
@@ -16,16 +24,6 @@ import { getClusterIniApi, saveClusterIniApi } from "../../../api/levelApi";
 import type { ClusterIniFormValues, ClusterIniResponse } from "../../../type";
 
 import style from '../../DstServerList/index.module.css'
-import {
-    ProCard,
-    ProForm,
-    ProFormRadio,
-    ProFormText,
-    ProFormTextArea,
-    ProFormDigit,
-    ProFormSwitch,
-    FooterToolbar
-} from "@ant-design/pro-components";
 
 import { useParams } from "react-router-dom";
 import DstEmojiList from "../DstEomj/DstEmojiList.tsx";
@@ -42,6 +40,42 @@ const gameModeI18nKey: Record<string, string> = {
     starvingfloor: 'dst.gameMode.starvingFloor',
     customization: 'dst.gameMode.customization',
 }
+type ClusterFieldProps = Omit<React.ComponentProps<typeof Form.Item>, 'children' | 'valuePropName'> & {
+    type?: 'text' | 'textarea' | 'password' | 'number' | 'switch' | 'radio';
+    colProps?: {md?: number; xl?: number};
+    options?: {label: string; value: string}[];
+    placeholder?: string;
+    fieldProps?: {
+        className?: string;
+        rows?: number;
+        maxLength?: number;
+        checkedChildren?: React.ReactNode;
+        unCheckedChildren?: React.ReactNode;
+    };
+    onRadioChange?: React.ComponentProps<typeof Radio.Group>['onChange'];
+};
+const ClusterFormField = ({type = 'text', colProps, fieldProps, options, placeholder, onRadioChange, ...itemProps}: ClusterFieldProps) => {
+    const control = type === 'textarea'
+        ? <Input.TextArea placeholder={placeholder} {...fieldProps}/>
+        : type === 'password'
+            ? <Input.Password placeholder={placeholder} {...fieldProps}/>
+            : type === 'number'
+                ? <InputNumber style={{width: '100%'}} placeholder={placeholder} {...fieldProps}/>
+                : type === 'switch'
+                    ? <Switch {...fieldProps}/>
+                    : type === 'radio'
+                        ? <Radio.Group options={options} onChange={onRadioChange} {...fieldProps}/>
+                        : <Input placeholder={placeholder} {...fieldProps}/>;
+
+    return (
+        <Col xs={24} md={colProps?.md ?? 24} xl={colProps?.xl ?? 24}>
+            <Form.Item {...itemProps} valuePropName={type === 'switch' ? 'checked' : undefined}>
+                {control}
+            </Form.Item>
+        </Col>
+    );
+};
+
 
 const ClusterIni: React.FC = () => {
 
@@ -54,7 +88,7 @@ const ClusterIni: React.FC = () => {
     }
 
     const [loading, setLoading] = useState<boolean>(false)
-    const [formRef] = ProForm.useForm<ClusterIniFormValues>()
+    const [formRef] = Form.useForm<ClusterIniFormValues>()
     const [choose, setChoose] = useState<string>("survival");
 
     const tabPaneStyle: React.CSSProperties = {
@@ -135,13 +169,7 @@ const ClusterIni: React.FC = () => {
             </Modal>
 
             <Skeleton loading={loading} active>
-                <ProCard
-                    className={'scrollbar'}
-                    style={{
-                        height: 'calc(100vh - 120px)',
-                        minHeight: '400px',
-                    }}
-                >
+                <Card className={'scrollbar'} style={{height: 'calc(100vh - 120px)', minHeight: '400px'}}>
                     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                         <Tabs
                             style={{ flex: 1, minHeight: 0 }}
@@ -155,13 +183,9 @@ const ClusterIni: React.FC = () => {
                                     children: (
                                         <div style={tabPaneStyle}>
                                             <div style={tabContentStyle}>
-                                                <ProForm
+                                                <Form
                                                     form={formRef}
                                                     onFinish={onFinish}
-                                                    grid
-                                                    rowProps={{
-                                                        gutter: [16, 0],
-                                                    }}
                                                     initialValues={{
                                                         pvp: false,
                                                         vote_enabled: true,
@@ -173,11 +197,9 @@ const ClusterIni: React.FC = () => {
                                                         pause_when_nobody: false,
                                                         console_enabled: true
                                                     }}
-                                                    submitter={{
-                                                        render: () => null
-                                                    }}
-                                                >
-                                                    <ProFormText
+                                                    layout="vertical">
+                                                    <Row gutter={[16, 0]}>
+                                                    <ClusterFormField type="text"
                                                         colProps={{ md: 24, xl: 24 }}
                                                         label={t('cluster.cluster_name')}
                                                         name='cluster_name'
@@ -196,7 +218,7 @@ const ClusterIni: React.FC = () => {
                                                             <Button type="link" size="small" onClick={() => setOpen(true)}>{t('cluster.emoji.title')}</Button>
                                                         )}
                                                     />
-                                                    <ProFormTextArea
+                                                    <ClusterFormField type="textarea"
                                                         colProps={{ md: 24, xl: 24 }}
                                                         label={t('cluster.cluster_description')}
                                                         name='cluster_description'
@@ -207,7 +229,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormRadio.Group
+                                                    <ClusterFormField type="radio"
                                                         colProps={{ md: 24, xl: 24 }}
                                                         label={t('cluster.game_mode')}
                                                         name='game_mode'
@@ -218,7 +240,7 @@ const ClusterIni: React.FC = () => {
                                                             },
                                                         ]}
                                                         tooltip={t('cluster.tooltip.game_mode')}
-                                                        fieldProps={{ onChange: onRadioChange }}
+                                                        onRadioChange={onRadioChange}
                                                         options={dstGameMod.map((item: { name: string, cn: string, description: string }) => ({
                                                             label: t(gameModeI18nKey[item.name] || item.name),
                                                             value: item.name,
@@ -226,7 +248,7 @@ const ClusterIni: React.FC = () => {
                                                     />
 
                                                     {choose === 'customization' &&
-                                                        <ProFormText
+                                                        <ClusterFormField type="text"
                                                             colProps={{ md: 12, xl: 12 }}
                                                             label={t('cluster.customization_mode')}
                                                             tooltip={t('cluster.tooltip.customization_mode')}
@@ -236,14 +258,14 @@ const ClusterIni: React.FC = () => {
                                                         />
                                                     }
 
-                                                    <ProFormDigit
+                                                    <ClusterFormField type="number"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.max_players')}
                                                         tooltip={t('cluster.tooltip.max_players')}
                                                         name='max_players'
                                                     />
 
-                                                    <ProFormText.Password
+                                                    <ClusterFormField type="password"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.cluster_password')}
                                                         name='cluster_password'
@@ -251,7 +273,7 @@ const ClusterIni: React.FC = () => {
                                                         fieldProps={{ maxLength: 20 }}
                                                     />
 
-                                                    <ProFormText.Password
+                                                    <ClusterFormField type="password"
                                                         colProps={{ md: 24, xl: 24 }}
                                                         label={t('cluster.cluster_token')}
                                                         name='cluster_token'
@@ -265,7 +287,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.placeholder.cluster_token')}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.pvp')}
                                                         tooltip={t('cluster.tooltip.pvp')}
@@ -276,7 +298,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.vote_enabled')}
                                                         tooltip={t('cluster.tooltip.vote_enabled')}
@@ -287,7 +309,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.pause_when_nobody')}
                                                         tooltip={t('cluster.tooltip.pause_when_nobody')}
@@ -298,7 +320,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.console_enabled')}
                                                         tooltip={t('cluster.tooltip.console_enabled')}
@@ -310,7 +332,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.offline_cluster')}
                                                         name='offline_cluster'
@@ -321,7 +343,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 8 }}
                                                         label={t('cluster.lan_only_cluster')}
                                                         name='lan_only_cluster'
@@ -332,7 +354,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormDigit
+                                                    <ClusterFormField type="number"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.whitelist_slots')}
                                                         name='whitelist_slots'
@@ -340,7 +362,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.placeholder.whitelist_slots')}
                                                     />
 
-                                                    <ProFormDigit
+                                                    <ClusterFormField type="number"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.tick_rate')}
                                                         name='tick_rate'
@@ -348,7 +370,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.placeholder.tick_rate')}
                                                     />
 
-                                                    <ProFormDigit
+                                                    <ClusterFormField type="number"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.max_snapshots')}
                                                         name='max_snapshots'
@@ -356,14 +378,15 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.max_snapshots')}
                                                     />
 
-                                                    <ProFormText
+                                                    <ClusterFormField type="text"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.cluster_language')}
                                                         name='cluster_language'
                                                         tooltip={t('cluster.tooltip.cluster_language')}
                                                         placeholder="zh"
                                                     />
-                                                </ProForm>
+                                                    </Row>
+                                                </Form>
                                             </div>
                                         </div>
                                     ),
@@ -375,18 +398,9 @@ const ClusterIni: React.FC = () => {
                                     children: (
                                         <div style={tabPaneStyle}>
                                             <div style={tabContentStyle}>
-                                                <ProForm
-                                                    form={formRef}
-                                                    onFinish={onFinish}
-                                                    grid
-                                                    rowProps={{
-                                                        gutter: [16, 0],
-                                                    }}
-                                                    submitter={{
-                                                        render: () => null
-                                                    }}
-                                                >
-                                                    <ProFormDigit
+                                                <Form form={formRef} onFinish={onFinish} layout="vertical">
+                                                    <Row gutter={[16, 0]}>
+                                                    <ClusterFormField type="number"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.master_port')}
                                                         name='master_port'
@@ -395,7 +409,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.master_port')}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.shard_enabled')}
                                                         tooltip={t('cluster.tooltip.shard_enabled')}
@@ -407,7 +421,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormText.Password
+                                                    <ClusterFormField type="password"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.bind_ip')}
                                                         name='bind_ip'
@@ -416,7 +430,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.bind_ip')}
                                                     />
 
-                                                    <ProFormText.Password
+                                                    <ClusterFormField type="password"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.master_ip')}
                                                         name='master_ip'
@@ -425,14 +439,15 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.master_ip')}
                                                     />
 
-                                                    <ProFormText
+                                                    <ClusterFormField type="text"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.cluster_key')}
                                                         name='cluster_key'
                                                         tooltip={t('cluster.tooltip.cluster_key')}
                                                         placeholder={t('cluster.cluster_key')}
                                                     />
-                                                </ProForm>
+                                                    </Row>
+                                                </Form>
                                             </div>
                                         </div>
                                     ),
@@ -444,18 +459,9 @@ const ClusterIni: React.FC = () => {
                                     children: (
                                         <div style={tabPaneStyle}>
                                             <div style={tabContentStyle}>
-                                                <ProForm
-                                                    form={formRef}
-                                                    onFinish={onFinish}
-                                                    grid
-                                                    rowProps={{
-                                                        gutter: [16, 0],
-                                                    }}
-                                                    submitter={{
-                                                        render: () => null
-                                                    }}
-                                                >
-                                                    <ProFormText
+                                                <Form form={formRef} onFinish={onFinish} layout="vertical">
+                                                    <Row gutter={[16, 0]}>
+                                                    <ClusterFormField type="text"
                                                         colProps={{ md: 24, xl: 24 }}
                                                         label={t('cluster.steam_group_id')}
                                                         name='steam_group_id'
@@ -463,7 +469,7 @@ const ClusterIni: React.FC = () => {
                                                         placeholder={t('cluster.steam_group_id')}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.steam_group_only')}
                                                         name='steam_group_only'
@@ -474,7 +480,7 @@ const ClusterIni: React.FC = () => {
                                                         }}
                                                     />
 
-                                                    <ProFormSwitch
+                                                    <ClusterFormField type="switch"
                                                         colProps={{ md: 12, xl: 12 }}
                                                         label={t('cluster.steam_group_admins')}
                                                         name='steam_group_admins'
@@ -484,7 +490,8 @@ const ClusterIni: React.FC = () => {
                                                             unCheckedChildren: t('switch.close')
                                                         }}
                                                     />
-                                                </ProForm>
+                                                    </Row>
+                                                </Form>
                                             </div>
                                         </div>
                                     ),
@@ -497,7 +504,7 @@ const ClusterIni: React.FC = () => {
                             </Button>
                         </div>
                     </div>
-                </ProCard>
+                </Card>
 
             </Skeleton>
         </div>

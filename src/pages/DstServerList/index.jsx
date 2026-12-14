@@ -1,8 +1,8 @@
 /* eslint-disable no-unused-vars */
 
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 
-import {ProConfigProvider, ProTable} from '@ant-design/pro-components';
+import {Table} from 'antd';
 import {Button, Modal, Image, Skeleton, message, ConfigProvider} from 'antd';
 
 import i18n from "i18next";
@@ -14,7 +14,7 @@ import {dstHomeListApi, dstHomeDetailApi} from '../../api/dstApi.jsx';
 import HomeDetail from './home/index.jsx';
 
 import style from "./index.module.css"
-import {getAntdLocale, getProIntl} from "../../locales/antdLocale";
+import {getAntdLocale} from "../../locales/antdLocale";
 
 
 const PlayerPercentEnum = {
@@ -75,7 +75,23 @@ const DstServerList = () => {
     };
     const hasSelected = selectedRowKeys.length > 0;
 
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [rows, setRows] = useState([]);
+    const [tableLoading, setTableLoading] = useState(false);
+    const [pagination, setPagination] = useState({current: 1, pageSize: 10, total: 0});
+    const loadRows = async (current = 1, pageSize = 10) => {
+        setTableLoading(true);
+        try {
+            const result = await dstHomeListApi({current, pageSize});
+            setRows(result.data);
+            setPagination({current, pageSize, total: result.total});
+        } finally {
+            setTableLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadRows();
+    }, []);
 
     // 对话框的loading
     const [loading, setLoading] = useState(true);
@@ -286,11 +302,28 @@ const DstServerList = () => {
             ],
         },
     ];
+    const tableColumns = columns
+        .filter((column) => !column.hideInTable)
+        .map((column) => {
+            const {valueEnum, valueType, hideInTable, disable, filters, onFilter, ...tableColumn} = column;
+            const filterOptions = filters
+                ? Object.entries(valueEnum || {}).map(([value, entry]) => ({
+                    value,
+                    text: typeof entry === 'string' ? entry : entry.text || value,
+                }))
+                : undefined;
+            return {
+                ...tableColumn,
+                filters: filterOptions,
+                onFilter: filterOptions
+                    ? (value, record) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
+                    : undefined,
+            };
+        });
 
 
     return (
         <ConfigProvider locale={currentLocale}>
-        <ProConfigProvider intl={getProIntl(i18n.resolvedLanguage)}>
             <>
                 <Modal
                     getContainer={false}
@@ -308,41 +341,21 @@ const DstServerList = () => {
                     </Skeleton>
                 </Modal>
 
-                <ProTable
-                    columns={columns}
-                    // cardBordered
-                    request={async (params = {}, sort, filter) => {
-                        console.log(sort, filter);
-                        console.log('params', params)
-                        const msg = await dstHomeListApi(params)
-                        return {
-                            data: msg.data,
-                            success: true,
-                            total: msg.total
-                        };
-                    }}
-                    scroll={{
-                        x: 600,
-                    }}
+                <div style={{marginBottom: 16, fontWeight: 600}}>{t('dstServerList.title')}</div>
+                <Table
+                    columns={tableColumns}
+                    dataSource={rows}
+                    loading={tableLoading}
+                    scroll={{x: 600}}
                     rowKey="__rowId"
                     pagination={{
-                        pageSize: 10,
-                        onChange: (page) => console.log(page),
+                        ...pagination,
+                        showSizeChanger: true,
+                        onChange: (current, pageSize) => loadRows(current, pageSize),
                     }}
-                    headerTitle={t('dstServerList.title')}
-                    // toolBarRender={() => [
-                    //     <Button key="button" type="primary" disabled={!hasSelected > 0}>
-                    //         导出配置
-                    //     </Button>,
-                    // ]}
-                    rowSelection={{
-                        type: 'radio',
-                        ...rowSelection
-                    }}
-                    tableAlertRender={({selectedRowKeys, selectedRows, onCleanSelected}) => false}
+                    rowSelection={{type: 'radio', ...rowSelection}}
                 />
             </>
-        </ProConfigProvider>
         </ConfigProvider>
     );
 

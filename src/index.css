@@ -1,4 +1,4 @@
-.ant-pro-card {
+.ant-card {
     border-radius: 12px;
 }
 
@@ -17,9 +17,6 @@
 .ant-list-split.ant-list-something-after-last-item .ant-spin-container>.ant-list-items>.ant-list-item:last-child {
     border-block-end: 0;
 }
-/*.ant-pro-layout .ant-layout-sider.ant-pro-sider {*/
-/*    background: #0D0D0D;*/
-/*}*/
 
 /*.ant-input-outlined {*/
 /*    background: rgba(255, 255, 255, 0.22);*/

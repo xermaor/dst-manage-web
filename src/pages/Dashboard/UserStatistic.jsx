@@ -4,7 +4,7 @@ import {useParams} from "react-router-dom";
 import dayjs from "dayjs";
 
 import {countActivePlayers} from "../../api/statisticsApi.jsx";
-import {ProCard} from "@ant-design/pro-components";
+import {Card} from "antd";
 import {useTranslation} from "react-i18next";
 
 export default () => {
@@ -49,7 +49,7 @@ export default () => {
         <>
             <Row gutter={16}>
                 <Col span={12}>
-                    <ProCard>
+                    <Card>
                         <Statistic
                             title={t('dashboard.today.player')}
                             value={thisDayUsers}
@@ -58,10 +58,10 @@ export default () => {
                                 color: '#2784ff',
                             }}
                         />
-                    </ProCard>
+                    </Card>
                 </Col>
                 <Col span={12}>
-                    <ProCard>
+                    <Card>
                         <Statistic
                             title={t('dashboard.month.player')}
                             value={thisMonthUsers}
@@ -70,7 +70,7 @@ export default () => {
                                 color: '#edc82d',
                             }}
                         />
-                    </ProCard>
+                    </Card>
                 </Col>
             </Row>
         </>
