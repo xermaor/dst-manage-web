@@ -1,5 +1,5 @@
 import {GithubFilled, LogoutOutlined, UserOutlined} from '@ant-design/icons';
-import {Avatar, ConfigProvider, Dropdown, Layout, Menu, Skeleton, Space, Tag, theme as antdTheme} from 'antd';
+import { Avatar, Card, ConfigProvider, Dropdown, Layout, Menu, Skeleton, Space, Tag, theme as antdTheme } from 'antd';
 import {useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import defaultProps from './_defaultProps';

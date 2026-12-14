@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import packageJSON from './package.json' with { type: 'json' }
 
 const {version} = packageJSON
-const API_URL = "http://127.0.0.1:8082/"
+const API_URL = "http://39.105.9.204:8082/"
 const cdnPackages = Object.keys(packageJSON.dependencies)
 
 // 应用代码本地打包，第三方运行时依赖由浏览器通过 import map 从 esm.sh 加载。
