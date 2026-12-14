@@ -93,7 +93,7 @@ export default {
             },
             {
                 path: '/fl-patch',
-                name: 'FL 性能补丁',
+                name: 'menu.flPatch',
                 icon: <ThunderboltOutlined />,
             },
             {

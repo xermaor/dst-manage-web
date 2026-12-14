@@ -118,7 +118,7 @@ export default () => {
                                         {key: 'userProfile', icon: <UserOutlined/>, label: t('header.userProfile'), onClick: () => navigate('/userProfile')},
                                     ]}}>
                                         <Space style={{cursor: 'pointer'}}>
-                                            <Avatar src={user?.photoURL} style={{backgroundColor: themeConfig.colorPrimary}}>
+                                            <Avatar src={user?.photoURL || undefined} style={{backgroundColor: themeConfig.colorPrimary}}>
                                                 {user?.displayName?.[0]}
                                             </Avatar>
                                             {user?.displayName}

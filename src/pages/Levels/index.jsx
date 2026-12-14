@@ -134,7 +134,7 @@ const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, change
     ]
     return (
         <>
-            <Tabs type="card" destroyInactiveTabPane={true} items={items}/>
+            <Tabs type="card" destroyOnHidden={true} items={items}/>
         </>
     )
 }

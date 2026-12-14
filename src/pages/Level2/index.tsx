@@ -161,7 +161,7 @@ const Leveldataoverride: React.FC<LevelItemProps> = (props) => {
 
 
     return (<Skeleton loading={false}>
-        <Tabs defaultActiveKey="1" type={'card'} destroyInactiveTabPane={true} items={items}/>
+        <Tabs defaultActiveKey="1" type={'card'} destroyOnHidden={true} items={items}/>
     </Skeleton>)
 }
 

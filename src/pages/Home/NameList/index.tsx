@@ -113,7 +113,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
     const saveData = useCallback(async (payload: PlayerListResponse) => {
         setSpin(true);
         try {
-            const response = await saveApi("", payload);
+            const response = await saveApi(cluster || "", payload);
             const code = response.code;
             if (code === 200) {
                 message.success(t('cluster.save.ok'));
@@ -125,7 +125,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
         } finally {
             setSpin(false);
         }
-    }, [saveApi, t]);
+    }, [cluster, saveApi, t]);
 
     const onFinish = (values: { list: PlayerListResponse }) => {
         console.log('Received values of form:', values);

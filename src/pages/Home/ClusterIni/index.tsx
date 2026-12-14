@@ -122,7 +122,7 @@ const ClusterIni: React.FC = () => {
         if (body.cluster.cluster_description) {
             body.cluster.cluster_description = body.cluster.cluster_description.replace(/\n/g, "")
         }
-        const resp = await saveClusterIniApi("", body)
+        const resp = await saveClusterIniApi(cluster || "", body)
         if (resp.code === 200) {
             message.success(t('cluster.save.ok'))
         } else {
@@ -158,6 +158,10 @@ const ClusterIni: React.FC = () => {
                 }
                 setLoading(false)
             })
+            .catch(() => {
+                setLoading(false)
+                message.error(t('cluster.fetch.error'))
+            })
     }, [cluster, formRef, t])
 
     const [open, setOpen] = useState<boolean>(false)
@@ -173,7 +177,7 @@ const ClusterIni: React.FC = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                         <Tabs
                             style={{ flex: 1, minHeight: 0 }}
-                            destroyInactiveTabPane={false}
+                            destroyOnHidden={false}
                             // type="card"
                             items={[
                                 {
