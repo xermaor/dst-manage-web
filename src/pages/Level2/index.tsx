@@ -340,7 +340,7 @@ function base64ToUtf8(base64: string) {
 const Level2 = () => {
     const {cluster} = useParams<{ cluster?: string }>();
 
-    const has= (p: string)=>{
+    const has= (_p: string)=>{
         return true
     }
 

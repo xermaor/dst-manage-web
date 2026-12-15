@@ -16,6 +16,13 @@ function getLevelObject(value: string): Record<string, any> {
     }
 }
 
+interface LevelViewItem {
+    image?: { x: number; y: number };
+    text?: React.ReactNode;
+    desc?: Record<string, string>;
+    value?: unknown;
+}
+
 interface GroupProps {
     leveldataoverride?: string;
     data: Record<string, Record<string, any>>;
@@ -65,7 +72,7 @@ const Group: React.FC<GroupProps> = ({
                     <div key={key} style={{ overflow: 'hidden' }}>
                         <h3>{data[key].text}</h3>
                         <Row gutter={[16, 16]}>
-                            {Object.entries(data[key].items)
+                            {Object.entries(data[key].items as Record<string, LevelViewItem>)
                                 .map(([key2, value]) =>
                                     <Col key={key2} xs={24} sm={12} md={8} lg={8} xl={4}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -97,7 +104,7 @@ const Group: React.FC<GroupProps> = ({
                                                     // @ts-ignore
                                                     defaultValue={value.value}
                                                     name={key2}
-                                                    leveldataoverride={leveldataoverride}
+                                                    leveldataoverride={leveldataoverride ?? ''}
                                                     onStateChange={onStateChange}
                                                     changeValue={changeValue}
                                                 />
@@ -298,7 +305,7 @@ const LevelViewEditor: React.FC<{
                 changeValue={changeValue}
                 type={'caves'}
             />,
-            key: 3,
+            key: '3',
         },
         {
             label: t("level.worldGeneration"),
@@ -316,7 +323,7 @@ const LevelViewEditor: React.FC<{
                 changeValue={changeValue}
                 type={'caves'}
             />,
-            key: 4,
+            key: '4',
         },
     ];
 

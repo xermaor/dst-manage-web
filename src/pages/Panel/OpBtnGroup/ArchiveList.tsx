@@ -2,7 +2,7 @@ import {Button, Drawer} from "antd";
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 // @ts-ignore
-import BackupList from "../../Backup/BackupList/index.jsx";
+import BackupList from "../../Backup/BackupList/index.tsx";
 
 // @ts-ignore
 export default ({block, style}) => {

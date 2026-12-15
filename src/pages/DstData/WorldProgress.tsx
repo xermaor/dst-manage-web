@@ -12,18 +12,14 @@ interface WorldProgressProps {
 const WorldProgress: FC<WorldProgressProps> = ({levels}) => {
     const {t} = useTranslation()
 
-    const [sessionFile, setSessionFile] = useState<string>("")
+    const [, setSessionFile] = useState<string>("")
     const {cluster} = useParams()
 
     // 或当前世界杀人蜂数量
     // 1.通过发送命令 c_countprefabs("wasphive")
     // 2.读取最近的200行数据
     // 3.解析 [ There are 	44	wasphives in the world.	 ]
-
-    const [wasphive, setWasphive] = useState<number>(0)
-
-    // 海象也是类似操作
-    const [walrus, setWalrus] = useState<number>(0)
+    const [wasphive] = useState<number>(0)
 
     const [moonrockseed, setMoonrockseed] = useState<boolean>(false)
     const [hermit_pearl, setHermit_pearl] = useState<boolean>(false)
@@ -49,7 +45,7 @@ const WorldProgress: FC<WorldProgressProps> = ({levels}) => {
         };
 
         // 3. 统计匹配次数
-        const counts = {};
+        const counts: Record<string, number> = {};
         for (const [name, regex] of Object.entries(patterns)) {
             const matches = content.match(regex);
             counts[name] = matches ? matches.length : 0;

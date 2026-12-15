@@ -1,13 +1,9 @@
 import {Alert, Button, Col, Image, message, Popconfirm, Row, Space, Tag} from "antd";
 import { genDstMapApi, hasWalrusHutPlainsApi } from "../../api/dstDataApi.ts";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error
-import { getLevelListApi } from "../../api/clusterLevelApi.jsx";
+import { getLevelListApi } from "../../api/clusterLevelApi.tsx";
 import { useEffect, useState } from "react";
 import useIsMobile from "../../hooks/UseIsMobile";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error
-import {readLevelServerLogApi, sendCommandApi} from "../../api/level.jsx";
+import {readLevelServerLogApi, sendCommandApi} from "../../api/level.tsx";
 import { useTranslation } from "react-i18next";
 import i18next from "../../locales/i18n.tsx";
 import { parse } from "lua-json";

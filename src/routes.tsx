@@ -1,0 +1,91 @@
+import {Navigate, useRoutes} from 'react-router-dom';
+
+import Login from './pages/Login/index.tsx';
+
+import Backup from './pages/Backup/index.tsx';
+import Setting from './pages/System/index.tsx';
+import Github from './pages/Github/index.tsx';
+import Panel from './pages/Panel/index.tsx';
+import Begin from './pages/Begin/index.tsx';
+import Link from "./pages/WebLink/index.tsx";
+
+import Help from "./pages/Help/index.tsx";
+
+import DstServerList from "./pages/DstServerList/index.tsx";
+import Mod from "./pages/Mod/index.tsx";
+import PlayerLog from "./pages/PlayerLog/index.tsx";
+import Layout from "./layout/index";
+import Dashboard from "./pages/Dashboard/index.tsx";
+import Preinstall from "./pages/Tool/Preinstall/index.tsx";
+import Assembly from "./pages/Tool/Assembly/index.tsx";
+import ClusterIni from "./pages/Home/ClusterIni/index";
+import Page404 from "./pages/Page404/index";
+import DstMapData from "./pages/DstData/DstMapData";
+import Adminlist from "./pages/Home/Adminlist.tsx";
+import Whitelist from "./pages/Home/Whitelist.tsx";
+import Blacklist from "./pages/Home/Blacklist.tsx";
+import UserProfile from "./layout/UserProfile.tsx";
+import TooManyItemsPlus from "./pages/TooManyItemsPlus";
+import AddMod from "./pages/Mod/AddMod/index.tsx";
+import Level2 from "./pages/Level2/index";
+import ModViewer from "./pages/ModViewer/index";
+import FlPatch from "./pages/FlPatch";
+
+export default function Routes() {
+    return useRoutes([
+        {
+            path: '/',
+            element: <Layout/>,
+            children: [
+                {element: <Navigate to="/panel"/>, index: true,},
+                {path: 'dashboard', element: <Dashboard/>},
+                {path: 'playerLog', element: <PlayerLog/>},
+                {path: 'mod', element: <Mod/>},
+                {path: 'panel', element: <Panel/>},
+                { path: 'mod/add/:modId', element: <AddMod /> },
+                {
+                    path: 'home',
+                    children: [
+                        {path: 'clusterIni', element: <ClusterIni/>},
+                        {path: 'adminlist', element: <Adminlist/>},
+                        {path: 'whitelist', element: <Whitelist/>},
+                        {path: 'blacklist', element: <Blacklist/>},
+                    ]
+                },
+                {
+                    path: 'levels',
+                    children: [
+                        {path: 'levels', element: <Level2/>},
+                        {path: 'selectorMod', element: <Assembly/>},
+                        {path: 'preinstall', element: <Preinstall/>},
+                        {path: 'genMap', element: <DstMapData/>},
+                    ]
+                },
+                {path: 'backup', element: <Backup/>},
+                {path: 'setting', element: <Setting/>},
+                {path: 'fl-patch', element: <FlPatch/>},
+                {path: 'github', element: <Github/>},
+                {path: 'help', element: <Help/>},
+                {path: 'lobby', element: <DstServerList/>},
+                {path: 'userProfile', element: <UserProfile/>},
+                {path: 'link', element: <Link/>},
+                {path: 'toomanyitemsplus', element: <TooManyItemsPlus/>},
+                {path: '404', element: <Page404/>},
+                {path: 'level2', element: <Level2 />},
+                {path: 'mod2', element: <ModViewer />},
+            ],
+        },
+        {
+            path: 'login',
+            element: <Login/>,
+        },
+        {
+            path: 'init',
+            element: <Begin/>,
+        },
+        {
+            path: '*',
+            element: <Navigate to="/404" replace/>,
+        },
+    ]);
+}

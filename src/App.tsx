@@ -1,9 +1,7 @@
 import './App.css'
 import VersionNotice from "./components/VersionNotice";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error
-import Routes from "./routes.jsx";
+import Routes from "./routes.tsx";
 
 import {ThemeProvider2} from "./hooks/useTheme";
 import {HashRouter} from "react-router-dom";

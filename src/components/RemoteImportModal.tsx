@@ -99,8 +99,8 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
                     {t('remoteImport.import')}
                 </Button>
                 <br/>
-                <Button type="primary" loading={fetchingFile} block onClick={()=>{
-                    handleSelect(selectedFile);
+                <Button type="primary" loading={fetchingFile} disabled={!selectedFile} block onClick={()=>{
+                    if (selectedFile) handleSelect(selectedFile);
                 }}>
                     {t('remoteImport.import')}
                 </Button>

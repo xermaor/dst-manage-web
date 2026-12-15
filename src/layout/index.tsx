@@ -13,7 +13,7 @@ import ToggleTheme from "./ToggleTheme.tsx";
 import {useTheme} from "../hooks/useTheme";
 import {useThemeConfigStore} from "../store/useThemeConfigStore";
 import {useUserStore} from "../store/useUserStore";
-import {getAntdLocale, syncDayjsLocale} from "../locales/antdLocale";
+import {syncDayjsLocale} from "../locales/antdLocale";
 
 type MenuRoute = {path: string; name: string; icon?: ReactNode; routes?: MenuRoute[]};
 const {Header, Sider, Content} = Layout;
@@ -29,7 +29,7 @@ export default () => {
     const {t, i18n} = useTranslation();
 
     useEffect(() => {
-        syncDayjsLocale(i18n.resolvedLanguage);
+        syncDayjsLocale(i18n.resolvedLanguage || i18n.language || 'en');
     }, [i18n.resolvedLanguage]);
 
     const user = useUserStore((state) => state.user);
