@@ -334,10 +334,6 @@ const defaultDstWorldSetting = {
     }
 }
 
-function base64ToUtf8(base64: string) {
-    return new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
-}
-
 const Level2 = () => {
     const {cluster} = useParams<{ cluster?: string }>();
 
@@ -451,11 +447,13 @@ const Level2 = () => {
 
         async function fetchData() {
             try {
-                const response = await axios.get('/api/dst-static/dst_world_setting.json');
-                const response2 = await axios.get('api/dst-static/porkland_setting.json');
+                const [response, response2] = await Promise.all([
+                    axios.get<WorldSetting>('/misc/dst_world_setting.json'),
+                    axios.get<PorklandSetting>('/misc/porkland_setting.json'),
+                ]);
 
-                const dstWorldSetting = JSON.parse(base64ToUtf8(response.data));
-                const porklandSetting = JSON.parse(base64ToUtf8(response2.data));
+                const dstWorldSetting = response.data;
+                const porklandSetting = response2.data;
                 setDstWorldSetting(dstWorldSetting);
                 setPorklandSetting(porklandSetting);
 

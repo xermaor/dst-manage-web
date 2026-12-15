@@ -16,10 +16,6 @@ import {cave, forest, porkland} from "../../utils/dst";
 import axios from "axios";
 import type {ApiResponse, LevelData, LevelServerIni} from "../../type";
 
-function base64ToUtf8(base64: string) {
-    return new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
-}
-
 type LevelObject = {
     location?: string;
     overrides?: Record<string, unknown>;
@@ -116,10 +112,8 @@ const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, change
             if (getLevelObject(ref.current).location === 'porkland') {
                 setLoading(true)
                 // 获取 哈姆雷特的配置项
-                axios.get<string>('/api/dst-static/porkland_setting.json')
-                    .then((response) => {
-                        return JSON.parse(base64ToUtf8(response.data)) as PorklandSetting
-                    })
+                axios.get<PorklandSetting>('/misc/porkland_setting.json')
+                    .then((response) => response.data)
                     .then((data) => {
                         setPorklandSetting(data)
                     })
@@ -562,10 +556,8 @@ const App = () => {
 
     useEffect(() => {
         setLoading(true)
-        axios.get<string>('/api/dst-static/dst_world_setting.json')
-            .then((response) => {
-                return JSON.parse(base64ToUtf8(response.data)) as WorldSetting
-            })
+        axios.get<WorldSetting>('/misc/dst_world_setting.json')
+            .then((response) => response.data)
             .then((data) => {
                 setDstWorldSetting(data)
                 getLevelListApi()

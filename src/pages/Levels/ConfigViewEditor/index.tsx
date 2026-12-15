@@ -116,7 +116,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={porklandSetting?.WORLDSETTINGS_GROUP}
-                    url={"/api/dst-static/customization_porkland.webp"}
+                    url={"/misc/customization_porkland.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
@@ -137,7 +137,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={porklandSetting?.WORLDGEN_GROUP}
-                    url={"/api/dst-static/customization_porkland.webp"}
+                    url={"/misc/customization_porkland.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
@@ -162,7 +162,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={forestWorldSettingsGroup}
-                    url={"/api/dst-static/worldsettings_customization.webp"}
+                    url={"/misc/worldsettings_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
@@ -182,7 +182,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={forestWorldGenGroup}
-                    url={"/api/dst-static/worldgen_customization.webp"}
+                    url={"/misc/worldgen_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
@@ -205,7 +205,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={cavesWorldSettingsGroup}
-                    url={"/api/dst-static/worldsettings_customization.webp"}
+                    url={"/misc/worldsettings_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
@@ -225,7 +225,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: Confi
                 <Group
                     valueRef={valueRef}
                     data={cavesWorldGenGroup}
-                    url={"/api/dst-static/worldgen_customization.webp"}
+                    url={"/misc/worldgen_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
                     onStateChange={(name: string, newValue: unknown) => {
                         setLeveldataoverrideObject((current) => {
