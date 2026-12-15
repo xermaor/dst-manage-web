@@ -1,6 +1,7 @@
 import {sendLevelCommand} from "../../api/validated/game";
 import {getErrorText} from "../../lib/http";
-import {Button, Divider, Image, Input, InputNumber, message, Select, Space, Typography} from "antd";
+import { Button, Divider, Image, Input, InputNumber, Select, Space, Typography } from "antd";
+import { message } from '../../lib/feedback';
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../store/usePlayerListStore.tsx";

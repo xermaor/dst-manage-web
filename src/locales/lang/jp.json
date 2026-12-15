@@ -104,6 +104,7 @@
   "panel.delete": "削除",
   "panel.levelName": "レベル名",
   "panel.mem": "メモリ",
+  "panel.status": "ステータス",
   "panel.action": "アクション",
   "panel.run": "実行",
   "panel.start.up": "起動中",

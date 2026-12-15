@@ -1,6 +1,7 @@
 
 import {useState, type Dispatch, type SetStateAction} from 'react';
-import {Card, Switch, Popconfirm, Row, Col, Button, message, Spin, Badge} from 'antd';
+import { Card, Switch, Popconfirm, Row, Col, Button, Spin, Badge } from 'antd';
+import { message } from '../../../../lib/feedback';
 import type {TFunction} from "i18next";
 
 import './mod.css';

@@ -113,7 +113,7 @@ export default () => {
                                        value={hasSystemInfo ? `${formatData(memUsedGB, 2)} GB` : '--'}
                                        prefix={<Progress type="circle" percent={memUsedPercent}
                                                          strokeColor={memUsedPercent > 70 ? 'red' : '#5BD171'}
-                                                         width={56} strokeWidth={8}/>}
+                                                         size={56} strokeWidth={8}/>}
                                        suffix={<StatisticValue title={t('panel.totalMem')}
                                                                value={hasSystemInfo ? `${formatData(memAvailableGB, 2)} / ${formatData(memTotalGB, 2)} GB` : '--'}/>}/>
                         </Card>
@@ -134,7 +134,7 @@ export default () => {
                                        )}>
                                            <Progress type="circle" percent={cpuUsedPercent}
                                                      strokeColor={cpuUsedPercent > 70 ? 'red' : ''}
-                                                     width={56} strokeWidth={8}/>
+                                                     size={56} strokeWidth={8}/>
                                        </Tooltip>}
                                        suffix={<StatisticValue title={t('panel.cpuCores')} value={`${cpuCores} `}/>}/>
                         </Card>
@@ -145,7 +145,7 @@ export default () => {
                                        value={hasSystemInfo ? `${formatData(diskFree, 2)} GB` : '--'}
                                        prefix={<Progress type="circle" percent={diskUsage}
                                                          strokeColor={diskUsage > 90 ? 'red' : ''}
-                                                         width={56} strokeWidth={8}/>}
+                                                         size={56} strokeWidth={8}/>}
                                        suffix={<StatisticValue title={t('panel.totalDisk')}
                                                                value={hasSystemInfo ? `${formatData(diskTotal, 2)} GB` : '--'}/>}/>
                         </Card>

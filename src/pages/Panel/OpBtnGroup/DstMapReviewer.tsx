@@ -24,7 +24,7 @@ export default ({block, style}: DstMapReviewerProps)=>{
             <Button block={block} type="primary" onClick={showDrawer} style={style}>{t('panel.mapReviewer')}</Button>
             <Drawer
                 closable={{ placement: 'end' }}
-                title={t('panel.mapData')} onClose={onClose} open={open} width={1200}>
+                title={t('panel.mapData')} onClose={onClose} open={open} size={1200}>
                 <div>
                     <DstMapData />
                 </div>

@@ -1,21 +1,7 @@
 import { useEffect, useState } from "react";
 
-import {
-    Alert,
-    Button,
-    Form,
-    Input,
-    InputNumber,
-    message,
-    Modal,
-    Popconfirm,
-    Segmented,
-    Select,
-    Space,
-    Table,
-    Tag,
-    type TableColumnsType
-} from "antd";
+import { Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Space, Table, Tag, type TableColumnsType } from "antd";
+import { message } from '../../../lib/feedback';
 
 
 import {useTranslation} from "react-i18next";

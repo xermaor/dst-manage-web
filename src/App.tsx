@@ -7,11 +7,18 @@ import { useThemeConfigStore } from './store/useThemeConfigStore';
 import { getAntdLocale, syncDayjsLocale } from './locales/antdLocale';
 import ErrorBoundary from './components/ErrorBoundary';
 import VersionNotice from './components/VersionNotice';
+import { registerMessage } from './lib/feedback';
 import Routes from './routes';
 import './locales/i18n';
 import './styles/tokens.css';
 import './styles/motion.css';
 import './index.css';
+
+function FeedbackBridge() {
+    const { message } = AntdApp.useApp();
+    registerMessage(message);
+    return null;
+}
 
 function ThemedApp() {
     const { theme } = useTheme();
@@ -50,6 +57,7 @@ function ThemedApp() {
             }}
         >
             <AntdApp>
+                <FeedbackBridge />
                 <VersionNotice />
                 <ErrorBoundary>
                     <Routes />

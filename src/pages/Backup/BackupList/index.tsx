@@ -1,21 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-    Alert,
-    Button,
-    Card,
-    Empty,
-    Form,
-    Input,
-    Modal,
-    Popconfirm,
-    Skeleton,
-    Space,
-    Table,
-    Upload,
-    message,
-    type TableColumnsType,
-    type UploadProps,
-} from 'antd';
+import { Alert, Button, Card, Empty, Form, Input, Modal, Popconfirm, Skeleton, Space, Table, Upload, type TableColumnsType, type UploadProps } from 'antd';
+import { message } from '../../../lib/feedback';
 import { DeleteOutlined, EditOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {

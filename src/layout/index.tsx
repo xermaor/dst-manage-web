@@ -306,7 +306,7 @@ export default function AppLayout() {
                 open={mobileOpen}
                 onClose={() => setMobileOpen(false)}
                 placement="left"
-                width={260}
+                size={260}
                 closable={false}
                 styles={{ body: { padding: 0, background: 'var(--app-surface)' } }}
                 title={null}

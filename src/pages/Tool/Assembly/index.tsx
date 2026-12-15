@@ -1,16 +1,6 @@
 /* eslint-disable */
-import {
-    Button,
-    Form,
-    Input,
-    InputNumber,
-    Space,
-    Switch,
-    Tabs,
-    Alert,
-    Divider,
-    Skeleton, message, Select, type FormInstance, type InputRef,
-} from 'antd';
+import { Button, Form, Input, InputNumber, Space, Switch, Tabs, Alert, Divider, Skeleton, Select, type FormInstance, type InputRef } from 'antd';
+import { message } from '../../../lib/feedback';
 import { useEffect, useRef, useState } from "react";
 import {useTranslation} from "react-i18next";
 import {format, parse} from "lua-json";

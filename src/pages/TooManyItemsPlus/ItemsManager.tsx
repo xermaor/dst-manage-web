@@ -1,5 +1,6 @@
 import {useEffect, useState, useMemo} from "react";
-import {Alert, Col, Image, Input, InputNumber, Row, Select, Space, Tabs, Skeleton, Empty, message} from "antd";
+import { Alert, Col, Image, Input, InputNumber, Row, Select, Space, Tabs, Skeleton, Empty } from "antd";
+import { message } from '../../lib/feedback';
 import {useTranslation} from "react-i18next";
 import ItemsList from "./ItemsList";
 import {getCategoryLabel} from "../../utils/translate.ts";

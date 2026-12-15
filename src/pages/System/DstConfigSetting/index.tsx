@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, message, Skeleton, Radio, Segmented, Drawer, Space, Typography, Tooltip, Alert, type FormProps } from 'antd';
+import { Button, Form, Input, Skeleton, Radio, Segmented, Drawer, Space, Typography, Tooltip, Alert, type FormProps } from 'antd';
+import { message } from '../../../lib/feedback';
 import {useTranslation} from "react-i18next";
 import i18next from "../../../locales/i18n.tsx";
 
@@ -137,7 +138,7 @@ export default () => {
                 </Typography>
             </Drawer>
 
-            <Drawer title={t('setting.dstConfig.dedicatedServerGuide.title')} placement="right" width={720} onClose={() => setGuideOpen(false)} open={guideOpen}>
+            <Drawer title={t('setting.dstConfig.dedicatedServerGuide.title')} placement="right" size={720} onClose={() => setGuideOpen(false)} open={guideOpen}>
                 <MarkdownRender url={'misc/dst-dedicated-server-guide.es.md'} />
             </Drawer>
 

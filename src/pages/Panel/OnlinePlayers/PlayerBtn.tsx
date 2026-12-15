@@ -1,4 +1,5 @@
-import { Button, Card, Divider, Drawer, Image, message, Select, Space } from "antd";
+import { Button, Card, Divider, Drawer, Image, Select, Space } from "antd";
+import { message } from '../../../lib/feedback';
 import { useState } from "react";
 import {sendLevelCommand} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
@@ -177,7 +178,7 @@ export default ({player, levelName}: PlayerBtnProps) => {
                     </Space>
                 )}
                 open={isModalOpen}
-                width={800}
+                size={800}
                 onClose={handleCancel}
                 footer={null}
             >

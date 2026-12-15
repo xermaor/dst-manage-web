@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
-import {Form, Input, Button, message, Space, Card, Empty, Dropdown} from 'antd';
+import { Form, Input, Button, Space, Card, Empty, Dropdown } from 'antd';
+import { message } from '../../lib/feedback';
 import {PlusOutlined, MinusCircleOutlined, UploadOutlined, ExportOutlined, DownOutlined} from '@ant-design/icons';
 import {useTranslation} from 'react-i18next';
 import {getKv, saveKv} from '../../api/validated/kv';

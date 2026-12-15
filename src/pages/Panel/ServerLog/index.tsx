@@ -1,4 +1,5 @@
-import {Button, Input, message, Popconfirm, Select, Space, Spin, Typography} from "antd";
+import { Button, Input, Popconfirm, Select, Space, Spin, Typography } from "antd";
+import { message } from '../../../lib/feedback';
 import {DownloadOutlined} from '@ant-design/icons';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {useParams} from "react-router-dom";

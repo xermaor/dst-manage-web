@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import {useTranslation} from "react-i18next";
 
-import {Alert, Button, Image, message, Popconfirm, Select, Skeleton, Space, Spin, Table, Tag, type TableColumnsType} from "antd";
+import { Alert, Button, Image, Popconfirm, Select, Skeleton, Space, Spin, Table, Tag, type TableColumnsType } from "antd";
+import { message } from '../../../lib/feedback';
 
 import {deleteUgcModAcfFile, getUgcModAcf} from "../../../api/validated/mod";
 import {getLevelStatuses} from "../../../api/validated/game";

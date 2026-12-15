@@ -1,5 +1,6 @@
 import { LoadingOutlined } from '@ant-design/icons';
-import { Spin, message, Popconfirm } from 'antd';
+import { Spin, Popconfirm } from 'antd';
+import { message } from '../../../lib/feedback';
 
 import { useState, useEffect, type MouseEvent } from 'react';
 import { getGameDashboard } from '../../../api/validated/system';

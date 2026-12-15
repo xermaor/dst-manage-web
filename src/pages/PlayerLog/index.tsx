@@ -1,19 +1,7 @@
 import { useMemo, useState, type Key } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    Button,
-    Card,
-    Image,
-    Input,
-    Modal,
-    Popconfirm,
-    Space,
-    Table,
-    Tag,
-    Typography,
-    message,
-    type TableColumnsType,
-} from 'antd';
+import { Button, Card, Image, Input, Modal, Popconfirm, Space, Table, Tag, Typography, type TableColumnsType } from 'antd';
+import { message } from '../../lib/feedback';
 import { DeleteOutlined, ReloadOutlined, UserAddOutlined } from '@ant-design/icons';
 import PageShell from '../../components/ui/PageShell';
 import PageHeader from '../../components/ui/PageHeader';

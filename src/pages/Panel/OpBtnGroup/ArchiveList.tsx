@@ -19,7 +19,7 @@ export default ({block, style}: {block?: boolean; style?: CSSProperties}) => {
             <Button block={block} type="primary" onClick={showDrawer} style={style}>{t('panel.archive')}</Button>
             <Drawer
                 closable={{ placement: 'end' }}
-                title={t('panel.archive')} onClose={onClose} open={open} width={1200}>
+                title={t('panel.archive')} onClose={onClose} open={open} size={1200}>
                 <div>
                     <BackupList active={open} />
                 </div>

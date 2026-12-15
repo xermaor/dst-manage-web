@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
+const statNumber = z.coerce.number();
+
 export const processStatSchema = z.object({
-    RSS: z.number().optional(),
-    VSZ: z.number().optional(),
-    memUage: z.number().optional(),
-    cpuUage: z.number().optional(),
-    elapsed: z.number().optional(),
+    RSS: statNumber.optional(),
+    VSZ: statNumber.optional(),
+    memUage: statNumber.optional(),
+    cpuUage: statNumber.optional(),
+    elapsed: statNumber.optional(),
 }).loose();
 
 export const levelStatusSchema = z.object({

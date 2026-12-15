@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Modal, Skeleton, Switch, Table, Tag, Tooltip, message, type TableColumnsType } from 'antd';
+import { Button, Card, Modal, Skeleton, Switch, Table, Tag, Tooltip, type TableColumnsType } from 'antd';
+import { message } from '../../../lib/feedback';
 import { DeleteOutlined, PlayCircleOutlined, PoweroffOutlined } from '@ant-design/icons';
 import PageShell from '../../../components/ui/PageShell';
 import { ErrorState } from '../../../components/ui/StateView';

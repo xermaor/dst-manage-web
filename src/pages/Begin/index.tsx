@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Select, Typography, message } from 'antd';
+import { Button, Form, Select, Typography } from 'antd';
+import { message } from '../../lib/feedback';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Welcome from './component/Welcome.tsx';

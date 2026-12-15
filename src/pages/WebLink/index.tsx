@@ -5,7 +5,7 @@ import {Tabs} from "antd";
 import EmbeddedPage from "../System/EmbeddedPage.tsx";
 import {getWebLinks, type WebLinkItem} from "../../api/validated/webLink";
 import {getErrorText} from "../../lib/http";
-import {message} from "antd";
+import { message } from '../../lib/feedback';
 
 export default () => {
     // "https://dstserverlist.top/"

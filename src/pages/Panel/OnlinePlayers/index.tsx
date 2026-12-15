@@ -1,9 +1,9 @@
 /* eslint-disable no-unused-vars */
 
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
 
-import { Image, Skeleton, Button, Space, Spin, Select, List, Tag } from 'antd';
+import { Image, Skeleton, Button, Space, Spin, Select, Pagination, Listy, Tag } from 'antd';
 
 import {dstRoles} from '../../../utils/dst';
 import style from "../../DstServerList/index.module.css";
@@ -12,7 +12,7 @@ import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
 import {usePlayerListStore} from "../../../store/usePlayerListStore.tsx";
 import {getOnlinePlayers} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
-import {message} from "antd";
+import { message } from '../../../lib/feedback';
 import PlayerBtn from "./PlayerBtn.tsx";
 import PlayerDetailDrawer from "./PlayerDetailDrawer.tsx";
 import {Card} from "antd";
@@ -39,6 +39,13 @@ const Online = () => {
     const [levelName, setLevelName] = useState("")
     const activeLevelName = levelName || levels[0]?.key || ""
     const [detailPlayer, setDetailPlayer] = useState<Player | null>(null)
+    const [page, setPage] = useState(1)
+    const [pageSize, setPageSize] = useState(10)
+    const currentPage = Math.min(page, Math.max(1, Math.ceil(playerList.length / pageSize)))
+    const pagedPlayers = useMemo(
+        () => playerList.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+        [playerList, currentPage, pageSize],
+    )
 
     useEffect(() => {
         getOnlinePlayers()
@@ -107,17 +114,19 @@ const Online = () => {
             {!notHasLevels && (
                 <Spin spinning={spin}>
                     <Skeleton loading={loading} active>
-                        <List
-                            pagination={{
-                                position: "bottom",
-                                align: "end",
-                                showSizeChanger: true,
-                                total: playerList.length,
-                                pageSizeOptions: [5, 10, 20, 50, 100]
-                            }}
-                            dataSource={playerList}
-                            renderItem={(item: Player) => (
-                                <List.Item>
+                        <Listy
+                            virtual={false}
+                            items={pagedPlayers}
+                            rowKey={(item) => item.key || item.kuId || item.name}
+                            itemRender={(item: Player) => (
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 16,
+                                    padding: '12px 0',
+                                    borderBottom: '1px solid var(--app-border)',
+                                }}>
                                     <Space align="center" size={'middle'}>
                                         <div>
                                             <Image preview={false} width={48}
@@ -139,10 +148,23 @@ const Online = () => {
                                             {t('panel.playerDetails')}
                                         </Button>
                                     </Space>
-
-                                </List.Item>
+                                </div>
                             )}
                         />
+                        {playerList.length > 0 && (
+                            <Pagination
+                                style={{display: 'flex', justifyContent: 'flex-end', marginTop: 12}}
+                                current={currentPage}
+                                pageSize={pageSize}
+                                total={playerList.length}
+                                showSizeChanger
+                                pageSizeOptions={[5, 10, 20, 50, 100]}
+                                onChange={(nextPage, nextPageSize) => {
+                                    setPage(nextPage)
+                                    setPageSize(nextPageSize)
+                                }}
+                            />
+                        )}
                     </Skeleton>
                 </Spin>
             )}

@@ -1,4 +1,4 @@
-import {Image, List, Tooltip} from 'antd';
+import {Image, Listy, Tooltip} from 'antd';
 import {useTranslation} from "react-i18next";
 import type {DstHomeMod} from "../home/index.tsx";
 
@@ -25,16 +25,26 @@ const HomeModInfo = ({mods}: HomeModInfoProps) => {
                 height: '50vh',
                 overflowY: 'auto',
             }}>
-                <List
-                    itemLayout="horizontal"
-                    dataSource={mods || data}
-                    renderItem={(item) => (
-                        <List.Item
-                            actions={
-                                [<a
+                <Listy
+                    virtual={false}
+                    items={mods || data}
+                    rowKey={(item) => item[0]}
+                    itemRender={(item) => (
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '12px 0',
+                            borderBottom: '1px solid var(--app-border)',
+                        }}>
+                            <div style={{
+                                color: `#${item.colour}`,
+                                fontSize: 16,
+                            }}>{item[1]}</div>
+                            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                                <a
                                     target={'_blank'}
                                     href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item[0].substr(9)}`}
-                                    key="list-loadmore-edit"
                                     style={{
                                         background: 'url(./assets/dst/icon_button_normal.png)'
                                     }} rel="noreferrer">
@@ -42,23 +52,15 @@ const HomeModInfo = ({mods}: HomeModInfoProps) => {
                                         <Image preview={false} width={22}
                                                src={'./assets/dst/update.png'}/>
                                     </Tooltip>
-                                </a>,
-                                    <div key="mod-must-install">{item[4] ?
-                                        <Tooltip title={t('dstServerList.mod.mustInstall')}>
-                                            <Image preview={false} width={22}
-                                                   src={'./assets/dst/apply_skins.png'}/>
-                                        </Tooltip> : ''}</div>,
-                                ]}>
-
-                            <List.Item.Meta
-                                // avatar={<Image preview={false} width={36.8} src={dstRoles[item.prefab] || dstRoles['mod']} />}
-                                description={<div style={{
-                                    color: `#${item.colour}`,
-                                    marginTop: '4px',
-                                    fontSize: 16
-                                }}>{item[1]}</div>}
-                            />
-                        </List.Item>
+                                </a>
+                                {item[4] ? (
+                                    <Tooltip title={t('dstServerList.mod.mustInstall')}>
+                                        <Image preview={false} width={22}
+                                               src={'./assets/dst/apply_skins.png'}/>
+                                    </Tooltip>
+                                ) : null}
+                            </div>
+                        </div>
                     )}
                 />
             </div>

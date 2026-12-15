@@ -1,20 +1,7 @@
 import {useEffect, useState, useCallback} from "react";
 import {useTranslation} from "react-i18next";
-import {
-    Button,
-    Input,
-    Form,
-    Skeleton,
-    message,
-    Typography,
-    Row,
-    Col,
-    Space,
-    Upload,
-    Card,
-    type FormInstance,
-    type FormListFieldData
-} from 'antd';
+import { Button, Input, Form, Skeleton, Typography, Row, Col, Space, Upload, Card, type FormInstance, type FormListFieldData } from 'antd';
+import { message } from '../../../lib/feedback';
 import {
     PlusOutlined,
     UploadOutlined,

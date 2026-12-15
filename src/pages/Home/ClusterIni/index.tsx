@@ -1,20 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import {
-    Button,
-    Card,
-    Col,
-    Form,
-    Input,
-    InputNumber,
-    message,
-    Modal,
-    Radio,
-    Row,
-    Skeleton,
-    Switch,
-    Tabs
-} from "antd";
+import { Button, Card, Col, Form, Input, InputNumber, Modal, Radio, Row, Skeleton, Switch, Tabs } from "antd";
+import { message } from '../../../lib/feedback';
 import type { RadioChangeEvent } from "antd/es/radio";
 
 import { useTranslation } from "react-i18next";

@@ -1,4 +1,4 @@
-import {Card, Descriptions, Divider, Drawer, Image, List, Progress, Skeleton, Space, Tag} from 'antd';
+import {Card, Descriptions, Divider, Drawer, Image, Progress, Skeleton, Space, Tag} from 'antd';
 import {useTranslation} from "react-i18next";
 import {dstRoles} from '../../../utils/dst';
 import style from '../../DstServerList/index.module.css';
@@ -232,7 +232,7 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                     <Tag color="blue">{t('panel.day')}: {player.day}</Tag>
                 </Space>
             )}
-            width={800}
+            size={800}
             open={visible}
             onClose={onClose}
             footer={null}
@@ -289,18 +289,16 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                     {/* 背包物品 */}
                     <Card title={t('panel.backpackItems')} size="small" style={{marginBottom: 16}} loading={loading} extra={<Tag color="blue">{t('panel.quantity')}: {data.stats.backpack_count}</Tag>}>
                         {data.backpack_items.length > 0 ? (
-                            <List
-                                size="small"
-                                dataSource={data.backpack_items}
-                                renderItem={(item: PlayerItem) => (
-                                    <List.Item>
+                            <div>
+                                {data.backpack_items.map((item: PlayerItem, index: number) => (
+                                    <div key={`${item.slot}-${index}`} style={{display: 'flex', alignItems: 'center', padding: '6px 0'}}>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
                                         <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>
                                         <Tag color="blue">x{item.count}</Tag>
                                         <Tag color="green">{t('panel.freshness', {n: item.freshness})}</Tag>
-                                    </List.Item>
-                                )}
-                            />
+                                    </div>
+                                ))}
+                            </div>
                         ) : (
                             <div style={{textAlign: 'center', color: '#999', padding: '20px 0'}}>
                                 {t('panel.backpackEmpty')}
@@ -311,18 +309,16 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                     {/* 物品栏 */}
                     <Card title={t('panel.inventory')} size="small" loading={loading} extra={<Tag color="orange">{t('panel.quantity')}: {data.stats.inventory_count}</Tag>}>
                         {data.inventory_items.length > 0 ? (
-                            <List
-                                size="small"
-                                dataSource={data.inventory_items}
-                                renderItem={(item: PlayerItem) => (
-                                    <List.Item>
+                            <div>
+                                {data.inventory_items.map((item: PlayerItem, index: number) => (
+                                    <div key={`${item.slot}-${index}`} style={{display: 'flex', alignItems: 'center', padding: '6px 0'}}>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
                                         <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>
                                         <Tag color="blue">x{item.count}</Tag>
                                         <Tag color="green">{t('panel.freshness', {n: item.freshness})}</Tag>
-                                    </List.Item>
-                                )}
-                            />
+                                    </div>
+                                ))}
+                            </div>
                         ) : (
                             <div style={{textAlign: 'center', color: '#999', padding: '20px 0'}}>
                                 {t('panel.inventoryEmpty')}

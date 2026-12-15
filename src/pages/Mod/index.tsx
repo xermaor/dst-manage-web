@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Card, message, Skeleton, Tabs} from "antd";
+import { Card, Skeleton, Tabs } from "antd";
+import { message } from '../../lib/feedback';
 import {parse} from "lua-json";
 
 import {getMyMods} from "../../api/validated/mod.ts";

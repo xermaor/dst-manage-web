@@ -1,4 +1,4 @@
-import { Image, List } from 'antd';
+import { Image, Listy } from 'antd';
 
 import { dstRoles } from '../../../utils/dst';
 import style from "../index.module.css";
@@ -26,30 +26,34 @@ const Players = ({ players }: PlayersProps) =>  {
                 height: '50vh',
                 overflowY: 'auto',
             }}>
-                <List
-                    itemLayout="horizontal"
-                    dataSource={players || data}
-                    renderItem={(item) => (
-                        <List.Item
-                            actions={
-                                [<a
-                                    target={'_blank'}
-                                    href={`https://steamcommunity.com/profiles/${item.netid}`} key="list-loadmore-edit"
-                                    style={{
-                                        background: 'url(./assets/dst_button_normal.png)'
-                                    }} rel="noreferrer">
-                                    <Image preview={false} width={22} src={'./assets/dst/steam_btn.png'} />
-                                </a>]}>
-
-                            <List.Item.Meta
-                                avatar={<Image preview={false} width={36.8} src={dstRoles[item.prefab] || dstRoles.mod} />}
-                                description={<div style={{
+                <Listy
+                    virtual={false}
+                    items={players || data}
+                    rowKey={(item) => item.netid || item.name}
+                    itemRender={(item) => (
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 0',
+                            borderBottom: '1px solid var(--app-border)',
+                        }}>
+                            <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                                <Image preview={false} width={36.8} src={dstRoles[item.prefab] || dstRoles.mod} />
+                                <div style={{
                                     color: `#${item.colour}`,
-                                    marginTop: '4px',
                                     fontSize: 16
-                                }}><span className={style.icon}>{item.name}</span></div>}
-                            />
-                        </List.Item>
+                                }}><span className={style.icon}>{item.name}</span></div>
+                            </div>
+                            <a
+                                target={'_blank'}
+                                href={`https://steamcommunity.com/profiles/${item.netid}`}
+                                style={{
+                                    background: 'url(./assets/dst_button_normal.png)'
+                                }} rel="noreferrer">
+                                <Image preview={false} width={22} src={'./assets/dst/steam_btn.png'} />
+                            </a>
+                        </div>
                     )}
                 />
             </div>

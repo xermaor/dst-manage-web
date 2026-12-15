@@ -1,4 +1,5 @@
-import {Button, Form, Input, message, Modal, Popconfirm, Space, Table, type TableColumnsType} from "antd";
+import { Button, Form, Input, Modal, Popconfirm, Space, Table, type TableColumnsType } from "antd";
+import { message } from '../../../lib/feedback';
 import { useEffect, useState } from "react";
 import {useTranslation} from "react-i18next";
 import {addWebLink, deleteWebLink, getWebLinks} from "../../../api/validated/webLink";

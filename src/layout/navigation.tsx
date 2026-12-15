@@ -64,7 +64,7 @@ export const navigation: NavItem[] = [
         icon: <TeamOutlined />,
     },
     {
-        key: '/system',
+        key: '/system-section',
         labelKey: 'nav.system',
         icon: <SettingOutlined />,
         children: [

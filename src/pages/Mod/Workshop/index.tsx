@@ -1,6 +1,6 @@
 
 import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
-import {Row, Col, Card, Input, Pagination, Button, message, Empty, Spin, Select} from 'antd';
+import {App, Row, Col, Card, Input, Pagination, Button, Empty, Spin, Select} from 'antd';
 import {StarFilled} from '@ant-design/icons';
 
 import {useTranslation} from "react-i18next";
@@ -154,7 +154,7 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
     const [sort, setSort] = useState('hot')
     const [searching, setSearching] = useState(false)
 
-    const [messageApi, contextHolder] = message.useMessage();
+    const { message } = App.useApp();
 
     useEffect(() => {
         updateModList("", 1, pageSize, "hot")
@@ -166,7 +166,7 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
         addModList: Dispatch<SetStateAction<ModInfo[]>>,
         setLoading: Dispatch<SetStateAction<boolean>>
     ) => {
-        messageApi.open({
+        message.open({
             type: 'loading',
             content: `${t('mod.subscribing')} ${modName}`,
             duration: 0,
@@ -188,11 +188,11 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
             })
 
             // Dismiss manually and asynchronously
-            setTimeout(messageApi.destroy, 1);
+            setTimeout(message.destroy, 1);
             message.success(`${t('mod.subscribe.ok')} ${modName}`)
             setLoading(false)
         }).catch((error: unknown) => {
-            setTimeout(messageApi.destroy, 1);
+            setTimeout(message.destroy, 1);
             message.warning(`${t('mod.subscribe.error')} ${modName}`)
             setLoading(false)
             console.log(error)
@@ -238,8 +238,6 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
 
     return (
         <>
-            {contextHolder}
-
             <div style={{display: 'flex', gap: '12px', marginBottom: '24px'}}>
                 <Search
                     placeholder={t('mod.search.placeholder')}

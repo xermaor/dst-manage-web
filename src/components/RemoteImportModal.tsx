@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
-import {Modal, Image, Row, Col, message, Empty, Button, Card, Radio} from 'antd';
+import { Modal, Image, Row, Col, Empty, Button, Card, Radio } from 'antd';
+import { message } from '../lib/feedback';
 import {useTranslation} from 'react-i18next';
 import {getModCommandFile, getModCommandIndex, type ModCommandItem} from '../api/validated/mod';
 import {base64ToUtf8} from '../utils/encoding';

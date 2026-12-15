@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    Alert,
-    Button,
-    Card,
-    Form,
-    InputNumber,
-    Skeleton,
-    Switch,
-    message,
-} from 'antd';
+import { Alert, Button, Card, Form, InputNumber, Skeleton, Switch } from 'antd';
+import { message } from '../../../lib/feedback';
 import { SaveOutlined } from '@ant-design/icons';
 import {
     getBackupSnapshotSetting,

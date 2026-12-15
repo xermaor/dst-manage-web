@@ -1,4 +1,5 @@
-import { Button, Col, message, Popconfirm, Row, Tooltip } from 'antd';
+import { Button, Col, Popconfirm, Row, Tooltip } from 'antd';
+import { message } from '../../../lib/feedback';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { repairModDownload, updateGame } from '../../../api/validated/game';

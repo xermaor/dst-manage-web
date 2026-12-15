@@ -1,14 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    Alert,
-    Button,
-    Input,
-    Select,
-    Space,
-    Spin,
-    message,
-} from 'antd';
+import { Alert, Button, Input, Select, Space, Spin } from 'antd';
+import { message } from '../../../lib/feedback';
 import { ReloadOutlined, SendOutlined } from '@ant-design/icons';
 import { sendLevelCommand } from '../../../api/validated/game';
 import { getErrorText } from '../../../lib/http';

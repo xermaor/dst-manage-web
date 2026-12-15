@@ -1,5 +1,6 @@
 import {useState, type Dispatch, type RefObject, type SetStateAction} from "react";
-import { Badge, Button, Drawer, message, Popconfirm, Space, Spin, Typography } from "antd";
+import { Badge, Button, Drawer, Popconfirm, Space, Spin, Typography } from "antd";
+import { message } from '../../../lib/feedback';
 import {useTranslation} from "react-i18next";
 
 
@@ -184,7 +185,7 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef, 
                     // centered
                     open={open}
                     onClose={() => setOpen(false)}
-                    width={860}
+                    size={860}
                     destroyOnHidden
                     footer={null}
                     // extra={

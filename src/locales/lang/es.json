@@ -104,6 +104,7 @@
   "panel.delete": "Eliminar",
   "panel.levelName": "nombre del mundo",
   "panel.mem": "memoria",
+  "panel.status": "Estado",
   "panel.action": "acción",
   "panel.run": "en ejecución",
   "panel.start.up": "Iniciando",

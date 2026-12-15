@@ -104,6 +104,7 @@
   "panel.delete": "삭제",
   "panel.levelName": "레벨 이름",
   "panel.mem": "메모리",
+  "panel.status": "상태",
   "panel.action": "작업",
   "panel.run": "실행",
   "panel.start.up": "시작 중",

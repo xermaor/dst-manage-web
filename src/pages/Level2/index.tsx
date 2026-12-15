@@ -1,24 +1,7 @@
 import {useTranslation} from "react-i18next";
 import React, {useEffect, useRef, useState} from "react";
-import {
-    Alert,
-    Button,
-    Divider,
-    Dropdown,
-    Empty,
-    Form,
-    Input,
-    InputNumber,
-    message,
-    Modal,
-    Radio,
-    Skeleton, Space,
-    Switch,
-    Tabs,
-    TabsProps,
-    Tag,
-    Upload
-} from "antd";
+import { Alert, Button, Divider, Dropdown, Empty, Form, Input, InputNumber, Modal, Radio, Skeleton, Space, Switch, Tabs, TabsProps, Tag, Upload } from "antd";
+import { message } from '../../lib/feedback';
 import type {MenuProps} from 'antd';
 import {EditOutlined} from '@ant-design/icons';
 import MonacoEditor2, {MonacoEditorRef} from "../NewEditor2";

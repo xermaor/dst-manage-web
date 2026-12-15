@@ -1,4 +1,5 @@
-import {Button, Form, Input, InputNumber, message, Modal, Spin, Switch} from "antd";
+import { Button, Form, Input, InputNumber, Modal, Spin, Switch } from "antd";
+import { message } from '../../../lib/feedback';
 import { useEffect, useState } from "react";
 import {useTranslation} from "react-i18next";
 

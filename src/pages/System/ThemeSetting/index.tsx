@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-    Button,
-    ColorPicker,
-    Divider,
-    Form,
-    InputNumber,
-    Space,
-    Switch,
-    message, Input,
-} from 'antd';
+import { Button, ColorPicker, Divider, Form, InputNumber, Space, Switch, Input } from 'antd';
+import { message } from '../../../lib/feedback';
 import type { ColorPickerProps, GetProp } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useThemeConfigStore, type ThemeData } from '../../../store/useThemeConfigStore';

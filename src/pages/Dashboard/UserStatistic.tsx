@@ -32,7 +32,7 @@ export default function UserStatistic() {
                         title={t('dashboard.today.player')}
                         value={todayUsers}
                         precision={0}
-                        valueStyle={{ color: 'var(--app-accent)' }}
+                        styles={{ content: { color: 'var(--app-accent)' } }}
                     />
                 </Card>
             </Col>
@@ -42,7 +42,7 @@ export default function UserStatistic() {
                         title={t('dashboard.month.player')}
                         value={monthUsers}
                         precision={0}
-                        valueStyle={{ color: 'var(--app-warning)' }}
+                        styles={{ content: { color: 'var(--app-warning)' } }}
                     />
                 </Card>
             </Col>

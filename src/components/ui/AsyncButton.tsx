@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Button, message, type ButtonProps } from 'antd';
+import { Button, type ButtonProps } from 'antd';
+import { message } from '../../lib/feedback';
 
 interface AsyncButtonProps extends Omit<ButtonProps, 'onClick'> {
     onClick?: () => Promise<unknown> | unknown;

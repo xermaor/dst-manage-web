@@ -1,4 +1,5 @@
-import {Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, message, Spin, Skeleton, type RadioChangeEvent} from "antd";
+import { Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, Spin, Skeleton, type RadioChangeEvent } from "antd";
+import { message } from '../../../lib/feedback';
 import {useEffect, useState} from "react";
 
 import {useTranslation} from "react-i18next";

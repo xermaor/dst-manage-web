@@ -1,4 +1,5 @@
-import {Button, message, Space} from "antd";
+import { Button, Space } from "antd";
+import { message } from '../../lib/feedback';
 import {sendLevelCommand} from "../../api/validated/game";
 import {useState} from "react";
 import {useTranslation} from "react-i18next";

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, Typography, message } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, Typography } from 'antd';
+import { message } from '../../lib/feedback';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import _ from "lodash";
-import {Row, Col, Button, Space, Tooltip, message, Alert, Popconfirm, Spin, Select} from 'antd';
+import { Row, Col, Button, Space, Tooltip, Alert, Popconfirm, Spin, Select } from 'antd';
+import { message } from '../../../lib/feedback';
 import {useNavigate, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {format} from "lua-json";

@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from "react";
-import {Alert, Col, message, Row, Select, Tabs} from "antd";
+import { Alert, Col, Row, Select, Tabs } from "antd";
+import { message } from '../../lib/feedback';
 import {parse, format} from "lua-json";
 import './index.css';
 import {useTranslation} from "react-i18next";

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Form, Input, Skeleton, message } from 'antd';
+import { Button, Card, Form, Input, Skeleton } from 'antd';
+import { message } from '../lib/feedback';
 import { useTranslation } from 'react-i18next';
 import PageShell from '../components/ui/PageShell';
 import PageHeader from '../components/ui/PageHeader';

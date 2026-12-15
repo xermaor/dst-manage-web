@@ -1,4 +1,5 @@
-import {Alert, Button, Col, Image, message, Popconfirm, Row, Space, Tag} from "antd";
+import { Alert, Button, Col, Image, Popconfirm, Row, Space, Tag } from "antd";
+import { message } from '../../lib/feedback';
 import { generateDstMap, hasWalrusHutPlains } from "../../api/validated/dstData.ts";
 import { getLevels, getLevelServerLog, sendLevelCommand } from "../../api/validated/game";
 import { useEffect, useState } from "react";

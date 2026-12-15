@@ -1,4 +1,4 @@
-import { message } from 'antd';
+import { message } from './feedback';
 import { z, type ZodTypeAny } from 'zod';
 import i18next from '../locales/i18n';
 

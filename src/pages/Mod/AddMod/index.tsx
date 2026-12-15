@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
 
-import { Button, Spin, Space, Input, message, Typography } from "antd";
+import { Button, Spin, Space, Input, Typography } from "antd";
+import { message } from '../../../lib/feedback';
 
 import {useNavigate} from "react-router-dom";
 import {ArrowLeftOutlined} from '@ant-design/icons';

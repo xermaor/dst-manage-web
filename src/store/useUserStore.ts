@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { message } from 'antd';
+import { message } from '../lib/feedback';
 import { getCurrentUser, type UserInfo } from '../api/validated/auth';
 import { getErrorText, toApiError } from '../lib/http';
 import i18next from '../locales/i18n';

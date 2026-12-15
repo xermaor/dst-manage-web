@@ -8,6 +8,11 @@ export interface UseLogStreamOptions {
     onOpen?: () => void
 }
 
+export function logStreamUrl(clusterName: string, levelName: string): string | null {
+    if (!clusterName || !levelName) return null
+    return `/api/game/log/stream?clusterName=${encodeURIComponent(clusterName)}&levelName=${encodeURIComponent(levelName)}`
+}
+
 export function useLogStream(options: UseLogStreamOptions) {
     const { clusterName, levelName, onLog, onError, onOpen } = options
 
@@ -23,13 +28,10 @@ export function useLogStream(options: UseLogStreamOptions) {
     }, [onLog, onError, onOpen])
 
     useEffect(() => {
-        // if (!clusterName || !levelName) return
+        const url = logStreamUrl(clusterName, levelName)
+        if (!url) return
 
-        const es = new EventSource(
-            `/api/game/log/stream?clusterName=${encodeURIComponent(
-                clusterName
-            )}&levelName=${encodeURIComponent(levelName)}`
-        )
+        const es = new EventSource(url)
 
         es.addEventListener("open", () => {
             onOpenRef.current?.()

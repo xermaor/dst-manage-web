@@ -3,7 +3,8 @@
 import { useEffect, useState, type Key, type ReactNode } from 'react';
 
 import {Table, type TableColumnsType} from 'antd';
-import {Button, Modal, Image, Skeleton, message, ConfigProvider} from 'antd';
+import { Button, Modal, Image, Skeleton, ConfigProvider } from 'antd';
+import { message } from '../../lib/feedback';
 
 import i18n from "i18next";
 import {useTranslation} from "react-i18next";
