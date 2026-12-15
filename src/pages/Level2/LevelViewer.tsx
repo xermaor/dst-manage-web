@@ -55,7 +55,7 @@ interface LevelObject {
 function getLevelObject(value: string): LevelObject {
     value = value.replace(/\n/g, "")
     try {
-        return parse(value) as LevelObject
+        return (parse(value) ?? {}) as LevelObject
     } catch (error: unknown) {
         message.warning(i18n.t("level.warning.lua.error"))
         console.log(error)

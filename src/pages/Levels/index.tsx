@@ -584,8 +584,12 @@ const App = () => {
                                         level.levelName = "Caves"
                                     }
                                 }
-                                if (level.uuid !== "Master") {
-                                    if (level.leveldataoverride === "return {}" || level.leveldataoverride === "") {
+                                if (!level.leveldataoverride || level.leveldataoverride === "return {}") {
+                                    if (level.uuid === "Master") {
+                                        level.leveldataoverride = forest
+                                    } else if (level.uuid === "Caves") {
+                                        level.leveldataoverride = cave
+                                    } else {
                                         level.leveldataoverride = forest
                                     }
                                 }
