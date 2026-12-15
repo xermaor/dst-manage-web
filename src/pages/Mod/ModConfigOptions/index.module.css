@@ -1,0 +1,14 @@
+.modName {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.configScroll {
+    height: 56vh;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+.updateButton {
+    background-color: #149b6e;
+}

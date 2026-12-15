@@ -1,0 +1,8 @@
+.overviewScroll {
+    height: 50vh;
+    overflow-y: auto;
+}
+
+.connectCommand {
+    color: #4096ff;
+}

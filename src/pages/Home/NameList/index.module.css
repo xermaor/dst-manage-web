@@ -1,0 +1,67 @@
+.pageTitle {
+    margin: 0;
+}
+
+.tips {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.tipLine {
+    margin: 4px 0;
+}
+
+.actions {
+    margin-bottom: 16px;
+}
+
+.listHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.searchInput {
+    width: 200px;
+}
+
+.listScroll {
+    height: calc(100vh - 620px);
+    min-height: 300px;
+    overflow-y: auto;
+}
+
+.emptyState {
+    text-align: center;
+    padding: 20px;
+    color: #999;
+}
+
+.kuidRow {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+}
+
+.kuidItem {
+    flex: 1;
+    margin: 0;
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+.deleteButton {
+    margin-left: 12px;
+}
+
+.batchTitle {
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.batchTextarea {
+    margin-bottom: 8px;
+}

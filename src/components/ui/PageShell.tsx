@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import styles from './PageShell.module.css';
 
 interface PageShellProps {
     children: ReactNode;
@@ -6,11 +7,11 @@ interface PageShellProps {
     className?: string;
 }
 
-const widthMap: Record<NonNullable<PageShellProps['maxWidth']>, number> = {
-    narrow: 960,
-    default: 1280,
-    wide: 1480,
-    fluid: 0,
+const widthClasses: Record<NonNullable<PageShellProps['maxWidth']>, string> = {
+    narrow: styles.narrow,
+    default: styles.defaultWidth,
+    wide: styles.wide,
+    fluid: styles.fluid,
 };
 
 export default function PageShell({
@@ -19,15 +20,7 @@ export default function PageShell({
     className,
 }: PageShellProps) {
     return (
-        <div
-            className={className}
-            style={{
-                width: '100%',
-                maxWidth: widthMap[maxWidth] || undefined,
-                margin: maxWidth === 'fluid' ? 0 : '0 auto',
-                minWidth: 0,
-            }}
-        >
+        <div className={`${styles.shell} ${widthClasses[maxWidth]} ${className ?? ''}`}>
             {children}
         </div>
     );

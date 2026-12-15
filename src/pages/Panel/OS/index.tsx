@@ -4,6 +4,7 @@ import {Card, Col, Progress, Row, Statistic, Tooltip} from 'antd';
 import {useTranslation} from "react-i18next";
 import {useSystemInfoStream} from "../../../hooks/useSystemInfoStream";
 import type {SystemInfo} from "../../../hooks/useSystemInfoStream";
+import styles from './index.module.css';
 
 interface DiskDevice {
     device?: string;
@@ -101,14 +102,14 @@ export default () => {
         <>
                 <Row gutter={[16, 16]}>
                     <Col xs={24} md={12} xl={6}>
-                        <Card style={{ height: '100%' }}>
+                        <Card className={styles.fullHeightCard}>
                             <Statistic title={t('panel.panel')}
                                        value={hasSystemInfo ? `${formatData(panelMemUsageMB, 2)} M` : '--'}
                                        suffix={panelDescription}/>
                         </Card>
                     </Col>
                     <Col xs={24} md={12} xl={6}>
-                        <Card style={{ height: '100%' }}>
+                        <Card className={styles.fullHeightCard}>
                             <Statistic title={t('panel.memoryUsage')}
                                        value={hasSystemInfo ? `${formatData(memUsedGB, 2)} GB` : '--'}
                                        prefix={<Progress type="circle" percent={memUsedPercent}
@@ -119,7 +120,7 @@ export default () => {
                         </Card>
                     </Col>
                     <Col xs={24} md={12} xl={6}>
-                        <Card style={{ height: '100%' }}>
+                        <Card className={styles.fullHeightCard}>
                             <Statistic title={t('panel.cpuUsage')}
                                        value={hasSystemInfo ? `${formatData(cpuUsedPercent, 1)} %` : '--'}
                                        prefix={<Tooltip placement="rightTop" title={(
@@ -140,7 +141,7 @@ export default () => {
                         </Card>
                     </Col>
                     <Col xs={24} md={12} xl={6}>
-                        <Card style={{ height: '100%' }}>
+                        <Card className={styles.fullHeightCard}>
                             <Statistic title={t('panel.diskFree')}
                                        value={hasSystemInfo ? `${formatData(diskFree, 2)} GB` : '--'}
                                        prefix={<Progress type="circle" percent={diskUsage}

@@ -49,7 +49,7 @@ const ClusterFormField = ({type = 'text', colProps, fieldProps, options, placeho
         : type === 'password'
             ? <Input.Password placeholder={placeholder} {...fieldProps}/>
             : type === 'number'
-                ? <InputNumber style={{width: '100%'}} placeholder={placeholder} {...fieldProps}/>
+                ? <InputNumber className={style.inputFullWidth} placeholder={placeholder} {...fieldProps}/>
                 : type === 'switch'
                     ? <Switch {...fieldProps}/>
                     : type === 'radio'
@@ -79,19 +79,6 @@ const ClusterIni: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true)
     const [formRef] = Form.useForm<ClusterIniFormValues>()
     const [choose, setChoose] = useState<string>("survival");
-
-    const tabPaneStyle: React.CSSProperties = {
-        height: 'calc(100vh - 300px)',
-        minHeight: '400px',
-        maxHeight: '800px',
-        overflowY: 'auto',
-    }
-    const tabContentStyle: React.CSSProperties = {
-        flex: 1,
-        minHeight: 0,
-        overflowY: 'auto',
-        paddingRight: 8,
-    }
 
     const isKnownGameMode = (mode: string) => dstGameMod.some(item => item.name === mode)
 
@@ -153,10 +140,10 @@ const ClusterIni: React.FC = () => {
             </Modal>
 
             <Skeleton loading={loading} active>
-                <Card className={'scrollbar'} style={{height: 'calc(100vh - 120px)', minHeight: '400px'}}>
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <Card className={`scrollbar ${style.clusterCard}`}>
+                    <div className={style.clusterLayout}>
                         <Tabs
-                            style={{ flex: 1, minHeight: 0 }}
+                            className={style.clusterTabs}
                             destroyOnHidden={false}
                             // type="card"
                             items={[
@@ -165,8 +152,8 @@ const ClusterIni: React.FC = () => {
                                     label: t('cluster.BaseSetting'),
                                     forceRender: true,
                                     children: (
-                                        <div style={tabPaneStyle}>
-                                            <div style={tabContentStyle}>
+                                        <div className={style.clusterTabPane}>
+                                            <div className={style.clusterTabContent}>
                                                 <Form
                                                     form={formRef}
                                                     onFinish={onFinish}
@@ -380,8 +367,8 @@ const ClusterIni: React.FC = () => {
                                     label: t('cluster.ShardSetting'),
                                     forceRender: true,
                                     children: (
-                                        <div style={tabPaneStyle}>
-                                            <div style={tabContentStyle}>
+                                        <div className={style.clusterTabPane}>
+                                            <div className={style.clusterTabContent}>
                                                 <Form form={formRef} onFinish={onFinish} layout="vertical">
                                                     <Row gutter={[16, 0]}>
                                                     <ClusterFormField type="number"
@@ -441,8 +428,8 @@ const ClusterIni: React.FC = () => {
                                     label: t('cluster.SteamSetting'),
                                     forceRender: true,
                                     children: (
-                                        <div style={tabPaneStyle}>
-                                            <div style={tabContentStyle}>
+                                        <div className={style.clusterTabPane}>
+                                            <div className={style.clusterTabContent}>
                                                 <Form form={formRef} onFinish={onFinish} layout="vertical">
                                                     <Row gutter={[16, 0]}>
                                                     <ClusterFormField type="text"

@@ -12,6 +12,7 @@ import {useTheme} from "../../../hooks/useTheme";
 import {addModInfoFile} from "../../../api/validated/mod";
 import {getErrorText} from "../../../lib/http";
 import {MonacoEditor, type MonacoEditorHandle} from "../../NewEditor/index.tsx";
+import styles from "./index.module.css";
 
 const {Title} = Typography;
 
@@ -65,36 +66,17 @@ export default () => {
                 </Button>
             </Space>
             <br/>
-            <div style={{
-                position: 'relative',
-                display: 'inline-flex',
-                alignItems: 'center',
-                maxWidth: '100%',
-                height: '32px',
-                color: theme === 'dark' ? 'white' : 'rgba(0, 0, 0, 0.88)',
-                fontSize: '14px'
-            }}>
+            <div className={`${styles.fieldHint} ${theme === 'dark' ? styles.fieldHintDark : ''}`}>
                 {t('mod.add.workshopId.tips')}
             </div>
             <Input onChange={wrokShopOnChange} placeholder={t('mod.add.workshopId.placeholder')}/>
             <br/><br/>
-            <div style={{
-                position: 'relative',
-                display: 'inline-flex',
-                alignItems: 'center',
-                maxWidth: '100%',
-                height: '32px',
-                color: theme === 'dark' ? 'white' : 'rgba(0, 0, 0, 0.88)',
-                fontSize: '14px',
-            }}>{t('mod.add.modinfo.label')}
+            <div className={`${styles.fieldHint} ${theme === 'dark' ? styles.fieldHintDark : ''}`}>{t('mod.add.modinfo.label')}
             </div>
 
             <MonacoEditor
                 ref={editorRef}
-                style={{
-                    "height": "370px",
-                    "width": "100%",
-                }}
+                className={styles.editor}
                 options={{
                     language: 'lua',
                     theme: theme === 'dark' ? 'vs-dark' : ''

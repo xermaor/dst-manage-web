@@ -4,6 +4,7 @@ import { message } from '../lib/feedback';
 import {useTranslation} from 'react-i18next';
 import {getModCommandFile, getModCommandIndex, type ModCommandItem} from '../api/validated/mod';
 import {base64ToUtf8} from '../utils/encoding';
+import styles from './RemoteImportModal.module.css';
 
 interface RemoteImportModalProps {
     open: boolean;
@@ -75,14 +76,14 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
                 <Radio.Group
                     value={selectedFile?.file}
                     onChange={(event) => setSelectedFile(modCommands.find((command) => command.file === event.target.value) ?? null)}
-                    style={{width: '100%'}}
+                    className={styles.fullWidth}
                 >
                     <Row gutter={[16, 16]}>
                         {modCommands.map((cmd) => (
                             <Col xs={24} sm={24} md={12} lg={12} xl={12} key={cmd.file}>
-                                <Radio value={cmd.file} style={{width: '100%'}}>
-                                    <Card hoverable title={cmd.name} style={{width: '100%'}}>
-                                        <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                                <Radio value={cmd.file} className={styles.fullWidth}>
+                                    <Card hoverable title={cmd.name} className={styles.fullWidth}>
+                                        <div className={styles.cardRow}>
                                             <Image src={cmd.image} alt={cmd.name} preview={false} width={64} height={64}/>
                                             <span>{cmd.desc}</span>
                                         </div>

@@ -15,6 +15,7 @@ import {
 } from '../../../api/validated/game';
 import { useLevelsStore, type Level } from '../../../store/useLevelsStore';
 import type { LevelStatus } from '../../../lib/schemas';
+import styles from './index.module.css';
 
 type PendingAction = 'starting' | 'stopping';
 
@@ -143,7 +144,7 @@ export default function GameLevels() {
             render: (name: string, record) => (
                 <div>
                     <Tag color={record.status ? 'green' : 'default'} variant="filled">{name}</Tag>
-                    <div style={{ fontSize: 12, opacity: 0.72 }}>
+                    <div className={styles.levelMem}>
                         {Math.round(((record.Ps?.RSS ?? 0) / 1024) * 100) / 100} MB
                     </div>
                 </div>
@@ -203,7 +204,7 @@ export default function GameLevels() {
             <Card
                 title={t('panel.levelList')}
                 extra={(
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div className={styles.actionBar}>
                         <Button
                             type="primary"
                             icon={<PlayCircleOutlined />}

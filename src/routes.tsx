@@ -2,6 +2,7 @@ import { Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, useRoutes } from 'react-router-dom';
 import { Skeleton } from 'antd';
 import Layout from './layout';
+import styles from './routes.module.css';
 
 const Login = lazy(() => import('./pages/Login/index.tsx'));
 const Begin = lazy(() => import('./pages/Begin/index.tsx'));
@@ -9,6 +10,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard/index.tsx'));
 const Panel = lazy(() => import('./pages/Panel/index.tsx'));
 const ClusterIni = lazy(() => import('./pages/Home/ClusterIni/index.tsx'));
 const WorldPlayers = lazy(() => import('./pages/WorldPlayers/index.tsx'));
+const WorldOverview = lazy(() => import('./pages/WorldOverview/index.tsx'));
+const Fleet = lazy(() => import('./pages/Fleet/index.tsx'));
 const Level2 = lazy(() => import('./pages/Level2/index.tsx'));
 const Assembly = lazy(() => import('./pages/Tool/Assembly/index.tsx'));
 const Preinstall = lazy(() => import('./pages/Tool/Preinstall/index.tsx'));
@@ -29,7 +32,7 @@ const Page404 = lazy(() => import('./pages/Page404/index.tsx'));
 
 function RouteFallback() {
     return (
-        <div style={{ padding: 24, maxWidth: 1240, margin: '0 auto' }}>
+        <div className={styles.routeFallback}>
             <Skeleton active paragraph={{ rows: 6 }} />
         </div>
     );
@@ -50,6 +53,7 @@ export default function Routes() {
                 { path: 'panel', element: lazyElement(<Panel />) },
 
                 { path: 'world', element: <Navigate to="/world/cluster" replace /> },
+                { path: 'world/overview', element: lazyElement(<WorldOverview />) },
                 { path: 'world/cluster', element: lazyElement(<ClusterIni />) },
                 { path: 'world/players', element: lazyElement(<WorldPlayers />) },
                 { path: 'world/levels', element: lazyElement(<Level2 />) },
@@ -64,6 +68,7 @@ export default function Routes() {
                 { path: 'players/logs', element: lazyElement(<PlayerLog />) },
 
                 { path: 'system', element: lazyElement(<System />) },
+                { path: 'fleet', element: lazyElement(<Fleet />) },
                 { path: 'fl-patch', element: lazyElement(<FlPatch />) },
                 { path: 'lobby', element: lazyElement(<DstServerList />) },
                 { path: 'links', element: lazyElement(<WebLink />) },

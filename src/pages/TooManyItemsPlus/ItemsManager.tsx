@@ -11,6 +11,7 @@ import type {Player} from "../../types";
 import {dstRoles} from "../../types/dst.ts";
 import {Card} from "antd";
 import {useLevelsStore} from "../../store/useLevelsStore.tsx";
+import styles from './ItemsManager.module.css';
 
 const EMPTY_FILTER_CATEGORIES: string[] = [];
 
@@ -108,14 +109,14 @@ export default function ItemsManager({
                             <Space size={16} wrap>
                                 {isLoadingPlayers ? (
                                     <>
-                                        <Skeleton.Input active size="default" style={{ width: 120 }} />
-                                        <Skeleton.Input active size="default" style={{ width: 120 }} />
-                                        <Skeleton.Input active size="default" style={{ width: 120 }} />
+                                        <Skeleton.Input active size="default" className={styles.skeletonField} />
+                                        <Skeleton.Input active size="default" className={styles.skeletonField} />
+                                        <Skeleton.Input active size="default" className={styles.skeletonField} />
                                     </>
                                 ) : (
                                     <>
                                         <Select
-                                            style={{ width: 120 }}
+                                            className={styles.field}
                                             onChange={value => setLevelName(value)}
                                             defaultValue={notHasLevels ? "" : levels[0].levelName}
                                             options={levels.map(level => ({
@@ -126,7 +127,7 @@ export default function ItemsManager({
                                         />
                                         <Select
                                             value={kuId}
-                                            style={{ width: 120 }}
+                                            className={styles.field}
                                             options={playerList.map(player => ({
                                                 value: player.kuId,
                                                 label: player.name
@@ -141,7 +142,7 @@ export default function ItemsManager({
                                             }
                                         />
                                         <InputNumber
-                                            style={{ width: 120 }}
+                                            className={styles.field}
                                             min={1}
                                             max={99}
                                             defaultValue={1}

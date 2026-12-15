@@ -39,6 +39,7 @@ import { useThemeConfigStore } from '../store/useThemeConfigStore';
 import { useUserStore } from '../store/useUserStore';
 import { logout as logoutApi } from '../api/validated/auth';
 import { getErrorText } from '../lib/http';
+import styles from './index.module.css';
 
 const { Header, Sider, Content } = Layout;
 
@@ -119,44 +120,18 @@ export default function AppLayout() {
             defaultOpenKeys={openKey ? [openKey] : []}
             items={menuItems}
             onClick={onMenuClick}
-            style={{ borderInlineEnd: 0, background: 'transparent', paddingInline: 8 }}
+            className={styles.menu}
         />
     );
 
+    const logoCollapsed = collapsed && !isMobile;
     const logo = (
-        <div
-            style={{
-                height: 56,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-                gap: 8,
-                paddingInline: collapsed && !isMobile ? 0 : 20,
-                borderBottom: '1px solid var(--app-border)',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-            }}
-        >
-            <div
-                style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 8,
-                    background: themeConfig.colorPrimary,
-                    color: '#fff',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    flex: 'none',
-                }}
-            >
-                D
-            </div>
+        <div className={`${styles.logo} ${logoCollapsed ? styles.logoCollapsed : ''}`}>
+            <div className={styles.logoMark}>D</div>
             {(!collapsed || isMobile) && (
-                <Space size={6} style={{ minWidth: 0 }}>
+                <Space size={6} className={styles.logoContent}>
                     <Typography.Text strong ellipsis>DST Admin</Typography.Text>
-                    <Tag variant="filled" color={themeConfig.colorPrimary} style={{ marginInlineEnd: 0 }}>
+                    <Tag variant="filled" color={themeConfig.colorPrimary} className={styles.tagNoMargin}>
                         v{__APP_VERSION__}
                     </Tag>
                 </Space>
@@ -165,7 +140,7 @@ export default function AppLayout() {
     );
 
     const shell = (showLogo: boolean) => (
-        <Layout style={{ minHeight: '100vh', background: 'var(--app-bg)' }}>
+        <Layout className={styles.shell}>
             {!isMobile && (
                 <Sider
                     collapsible
@@ -175,36 +150,17 @@ export default function AppLayout() {
                     width={232}
                     collapsedWidth={72}
                     theme={theme}
-                    style={{
-                        background: 'var(--app-surface)',
-                        borderInlineEnd: '1px solid var(--app-border)',
-                        position: 'sticky',
-                        top: 0,
-                        height: '100vh',
-                        overflow: 'auto',
-                    }}
+                    className={styles.sider}
                 >
                     {showLogo ? logo : null}
                     {menu}
                 </Sider>
             )}
-            <Layout style={{ background: 'transparent', minWidth: 0 }}>
+            <Layout className={styles.innerLayout}>
                 <Header
-                    style={{
-                        height: 56,
-                        lineHeight: '56px',
-                        paddingInline: isMobile ? 12 : 20,
-                        background: 'var(--app-surface)',
-                        borderBottom: '1px solid var(--app-border)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        position: 'sticky',
-                        top: 0,
-                        zIndex: 20,
-                    }}
+                    className={`${styles.header} ${isMobile ? styles.headerMobile : ''}`}
                 >
-                    <Space size={12} style={{ minWidth: 0 }}>
+                    <Space size={12} className={styles.headerLeft}>
                         {isMobile ? (
                             <Button
                                 type="text"
@@ -220,7 +176,7 @@ export default function AppLayout() {
                                 onClick={() => setCollapsed((value) => !value)}
                             />
                         )}
-                        <div style={{ minWidth: 0 }}>
+                        <div className={styles.crumbWrap}>
                             {!isMobile && (
                                 <Breadcrumb
                                     items={[
@@ -230,7 +186,7 @@ export default function AppLayout() {
                                 />
                             )}
                             {isMobile && (
-                                <Typography.Text strong ellipsis style={{ maxWidth: 180, display: 'block' }}>
+                                <Typography.Text strong ellipsis className={styles.mobileTitle}>
                                     {pageTitle}
                                 </Typography.Text>
                             )}
@@ -265,17 +221,20 @@ export default function AppLayout() {
                                 ],
                             }}
                         >
-                            <Button type="text" style={{ paddingInline: isMobile ? 6 : 10 }}>
+                            <Button
+                                type="text"
+                                className={`${styles.profileButton} ${isMobile ? styles.profileButtonMobile : ''}`}
+                            >
                                 <Space size={8}>
                                     <Avatar
                                         size={26}
                                         src={user?.photoURL || undefined}
-                                        style={{ backgroundColor: themeConfig.colorPrimary }}
+                                        className={styles.avatar}
                                     >
                                         {user?.displayName?.[0] || user?.username?.[0] || 'U'}
                                     </Avatar>
                                     {!isMobile && (
-                                        <Typography.Text style={{ maxWidth: 120 }} ellipsis>
+                                        <Typography.Text className={styles.userText} ellipsis>
                                             {user?.displayName || user?.username || ''}
                                         </Typography.Text>
                                     )}
@@ -284,9 +243,9 @@ export default function AppLayout() {
                         </Dropdown>
                     </Space>
                 </Header>
-                <Content style={{ padding: 'var(--app-content-padding)', minWidth: 0 }}>
+                <Content className={styles.content}>
                     {loading && !initialized ? (
-                        <div style={{ maxWidth: 1240, margin: '0 auto', padding: 8 }}>
+                        <div className={styles.fallback}>
                             <Skeleton active paragraph={{ rows: 8 }} />
                         </div>
                     ) : (
@@ -308,7 +267,7 @@ export default function AppLayout() {
                 placement="left"
                 size={260}
                 closable={false}
-                styles={{ body: { padding: 0, background: 'var(--app-surface)' } }}
+                classNames={{ body: styles.drawerBody }}
                 title={null}
             >
                 {logo}

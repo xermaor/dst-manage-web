@@ -28,8 +28,7 @@ function subscribeMod(
             return newModList
         })
         message.success(`${t('mod.subscribe.ok')} ${modid}`)
-    }).catch((error: unknown) => {
-        console.log(error)
+    }).catch(() => {
         message.warning(t('mod.subscribe.error'))
     }).finally(() => {
         setStartLoading(false)
@@ -57,33 +56,25 @@ const ModItem = (props: ModItemProps) => {
     const [startLoading, setStartLoading] = useState(false)
 
     return <Spin spinning={startLoading} description={t('mod.subscribing')}>
-        <Card className='mod' style={{margin: ' 0 0 16px', backgroundColor: mod?.update ? "#583D23" : ""}}>
+        <Card className={`mod mod-item${mod?.update ? ' mod-item-update' : ''}`}>
             <Row onClick={() => {
                 props.changeMod(mod)
             }}>
                 {mod?.installed && <>
-                    <div style={{display: "flex", justifyContent: "stretch", flex: "1", overflow: "hidden"}}>
-                        <div style={{flexBasis: "20%", marginRight: "20px"}}>
+                    <div className="mod-item-installed-row">
+                        <div className="mod-item-image-col">
                             <img
-                                style={{display: "inline-block", maxWidth: "auto"}}
+                                className="mod-item-image"
                                 alt="example"
                                 src={props.mod.img}
                             />
                         </div>
 
-                        <div style={{flexBasis: "80%", overflow: "hidden"}}>
+                        <div className="mod-item-content">
 
-                            <div style={{
-                                fontSize: '16px',
-                                paddingBottom: '8px',
-                                maxWidth: '100%',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap'
-                            }}
-                            >
+                            <div className="mod-item-name">
 
-                                <span style={{}}>{mod?.name}</span>
+                                <span>{mod?.name}</span>
                             </div>
                             <div>
                                 {mod?.update && <Badge count={1}>
@@ -131,15 +122,11 @@ const ModItem = (props: ModItemProps) => {
                             src={props?.mod?.img}
                         />
                     </Col>
-                    <Col flex="auto" style={{paddingLeft: '16px'}}>
+                    <Col flex="auto" className="mod-item-info-col">
                         <Row>
-                            <Col span={24}><span style={{
-                                fontSize: '16px'
-                            }}>{props?.mod?.modid}</span></Col>
+                            <Col span={24}><span className="mod-item-id">{props?.mod?.modid}</span></Col>
                         </Row>
-                        <Row style={{
-                            marginTop: '12px'
-                        }}>
+                        <Row className="mod-item-actions">
                             <Col span={12}/>
                             <Col span={24}>
 

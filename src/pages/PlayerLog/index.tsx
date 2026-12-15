@@ -13,6 +13,7 @@ import { getErrorText } from '../../lib/http';
 import { useQuery } from '../../lib/query';
 import type { PlayerLogRecord } from '../../lib/schemas';
 import { dstRoles } from '../../utils/dst';
+import styles from './index.module.css';
 
 const ACTION_TAG: Record<string, { color: string; key: string }> = {
     '[JoinAnnouncement]': { color: 'magenta', key: 'player.log.tag.join' },
@@ -160,7 +161,7 @@ export default function PlayerLog() {
             title: t('player.log.column.actionDesc'),
             dataIndex: 'actionDesc',
             key: 'actionDesc',
-            render: (text: string) => <span style={{ wordBreak: 'break-word' }}>{text}</span>,
+            render: (text: string) => <span className={styles.breakWord}>{text}</span>,
         },
         {
             title: t('panel.action'),
@@ -211,7 +212,7 @@ export default function PlayerLog() {
                 )}
             />
             <Card>
-                <Space wrap style={{ marginBottom: 16 }}>
+                <Space wrap className={styles.toolbar}>
                     <Input.Search
                         allowClear
                         value={searchInput}
@@ -222,7 +223,7 @@ export default function PlayerLog() {
                             setSelectedKeys([]);
                         }}
                         placeholder={t('player.log.column.name')}
-                        style={{ width: 240 }}
+                        className={styles.searchInput}
                     />
                 </Space>
 

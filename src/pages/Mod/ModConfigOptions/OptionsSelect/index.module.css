@@ -1,0 +1,14 @@
+.dividerTitle {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.scrollList {
+    max-height: 85vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.optionRow {
+    min-width: 0;
+}

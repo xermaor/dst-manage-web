@@ -4,6 +4,7 @@ import {z} from "zod";
 import {rawRequest} from "../../lib/http";
 import {base64ToUtf8} from "../../utils/encoding.ts";
 import {AdData} from "../../types";
+import styles from './index.module.css';
 
 const {Link, Paragraph} = Typography;
 
@@ -28,7 +29,7 @@ export const Ad = () => {
 
     if (loading) {
         return (
-            <div style={{textAlign: 'center', padding: '24px'}}>
+            <div className={styles.loadingWrap}>
                 <Spin />
             </div>
         );
@@ -39,14 +40,14 @@ export const Ad = () => {
     }
 
     const getPopoverContent = () => (
-        <div style={{maxWidth: 300}}>
+        <div className={styles.popoverContent}>
             <Image
                 src={adData.image}
                 alt={adData.title}
                 preview={false}
-                style={{marginBottom: 8}}
+                className={styles.adImage}
             />
-            <Paragraph style={{margin: 0}}>{adData.description}</Paragraph>
+            <Paragraph className={styles.adDescription}>{adData.description}</Paragraph>
             <a
                 href={adData.link}
                 target="_blank"

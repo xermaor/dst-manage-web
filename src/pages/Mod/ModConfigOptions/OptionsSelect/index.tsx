@@ -1,11 +1,10 @@
 import { Divider, Form, Tooltip } from "antd";
-import {useEffect, useState, type RefObject} from "react";
+import type {RefObject} from "react";
 import _ from "lodash";
-import { FixedSizeList as List, type ListChildComponentProps } from 'react-window';
 import {useTranslation} from "react-i18next";
 
 import Select2 from "../../component/Select2.tsx";
-import {generateUUID} from "../../../../utils/dateUitls";
+import styles from "./index.module.css";
 import type {ModConfigOption, ModConfigValue, ModConfigValues, ModInfo} from "../../types";
 
 interface OptionSelectProps {
@@ -26,13 +25,8 @@ const OptionSelect = ({mod, defaultConfigOptions, defaultConfigOptionsRef, modCo
             // eslint-disable-next-line no-prototype-builtins
             if (changedValues.hasOwnProperty(fieldName)) {
                 const fieldValue = changedValues[fieldName];
-                // console.log(`Field ${fieldName} changed to ${fieldValue}`);
-
                 _.set(root, `${mod.modid}.${fieldName}`, fieldValue);
-                // 同时把 默认的配置 也更新下
                 const newDefaultValue = _.cloneDeep(defaultConfigOptionsRef.current)
-                // _.set(newDefaultValue, `"${mod.modid}".${fieldName}`, fieldValue)
-                console.log("newDefaultValue.get(mod.modid): ", newDefaultValue.get(mod.modid))
                 const currentDefault = newDefaultValue.get(mod.modid)
                 if (currentDefault === undefined || currentDefault === null) {
                     const obj = {
@@ -42,133 +36,71 @@ const OptionSelect = ({mod, defaultConfigOptions, defaultConfigOptionsRef, modCo
                 } else {
                     currentDefault[`${fieldName}`] = fieldValue
                 }
-                console.log("defaultValuesMap: ", defaultConfigOptionsRef.current)
                 defaultConfigOptionsRef.current = newDefaultValue
-                console.log("newDefaultValue: ", newDefaultValue)
             }
         }
         modConfigOptionsRef.current = root
-        console.log("new modConfigOptionsRef", modConfigOptionsRef.current)
     };
 
-    const configurationOptions = mod?.mod_config?.configuration_options !== undefined? mod?.mod_config?.configuration_options?.filter((item: ModConfigOption) => item.options !== undefined).map((item: ModConfigOption)=>item):[]
-    console.log("configurationOptions", configurationOptions.length)
+    const configurationOptions = mod?.mod_config?.configuration_options?.filter(
+        (item: ModConfigOption) => item.options !== undefined,
+    ) ?? [];
 
-    const [pageHeight, setPageHeight] = useState(0);
+    const renderOption = (item: ModConfigOption, index: number) => {
+        const key = `${item.name ?? item.label ?? 'option'}-${index}`;
+        if (item?.options?.length === 1 && item?.options[0]?.data === item?.default && !item?.options[0]?.description) {
+            // In DST a single-option item with the default value is a divider row.
+            return (
+                <div key={key} className={styles.optionRow}>
+                    <Divider>
+                        <span className={styles.dividerTitle}>{item.label || item.name}</span>
+                    </Divider>
+                </div>
+            );
+        }
+        if (item.name === 'Title' || item.name === '' || item.name === null || item.name === undefined) {
+            if (item.label === '') return null;
+            return (
+                <div key={key} className={styles.optionRow}>
+                    <Divider>
+                        <span className={styles.dividerTitle}>{item.label} {t('mod.config.title')}</span>
+                    </Divider>
+                </div>
+            );
+        }
 
-    useEffect(() => {
-        const updatePageHeight = () => {
-            setPageHeight(window.innerHeight);
-        };
+        let defaultValue: ModConfigValue;
+        if (defaultConfigOptions !== undefined && defaultConfigOptions !== null) {
+            defaultValue = defaultConfigOptions[`${item.name}`]
+        } else {
+            defaultValue = undefined
+        }
+        return (
+            <Tooltip key={key} title={item?.hover}>
+                <div className={styles.optionRow}>
+                    <Select2 item={item} defaultValue={defaultValue}/>
+                </div>
+            </Tooltip>
+        );
+    };
 
-        window.addEventListener('resize', updatePageHeight);
-        updatePageHeight();
-
-        return () => {
-            window.removeEventListener('resize', updatePageHeight);
-        };
-    }, []);
-
-    const fiftyVhHeight = pageHeight * 0.85;
+    const useScroll = configurationOptions.length > 30;
 
     return (
-        <>
-            <Form
-                onValuesChange={handleFormChange}
-                name="basic"
-                labelCol={{
-                    span: 8,
-                }}
-                wrapperCol={{
-                    span: 14,
-                }}
-            >
-                {mod?.mod_config?.configuration_options !== undefined && configurationOptions.length > 30 && (
-                    <List
-                        height={fiftyVhHeight}
-                        itemCount={configurationOptions.length}
-                        itemSize={60}
-                        // width={500}
-                    >
-                        {({index, style }: ListChildComponentProps)=>{
-                            const item = configurationOptions[index]
-                            if (item?.options?.length === 1 && item?.options[0]?.data === item?.default && !item?.options[0]?.description) {
-                                // 在DST中,如果label为空字符串,就直接是显示空白行,这里用||会导致label为空也显示name,为了跟DST保持一样使用了??
-                                return <div style={style}>
-                                    <Divider key={generateUUID()}>
-                                        <span style={{fontSize: "14px", fontWeight: "600"}}>
-                                        {item.label || item.name}</span>
-                                    </Divider>
-                                </div>
-                            }
-                            // TODO 还不知道哪些mod是这样的作为标题的,我目前没有发现
-                            if (item.name === 'Title' || item.name === '') {
-                                if (item.label === '') {
-                                    return ""
-                                }
-                                return  <div style={style}>
-                                    <Divider key={generateUUID()}>
-                                        <span style={{fontSize: "14px", fontWeight: "600"}}>{item.label} {t('mod.config.title')}</span>
-                                    </Divider>
-                                </div>
-                            }
-
-                            let defaultValue: ModConfigValue
-                            const modDefaultOptions = defaultConfigOptions
-                            if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
-                                defaultValue = modDefaultOptions[`${item.name}`]
-                            } else {
-                                defaultValue = undefined
-                            }
-                            return <Tooltip title={item?.hover}>
-                                <div style={style}>
-                                    <Select2 key={generateUUID()} item={item} defaultValue={defaultValue}/>
-                                </div>
-                            </Tooltip>
-                        }}
-                    </List>
-                )}
-                {mod?.mod_config?.configuration_options !== undefined && configurationOptions.length <= 30 &&(
-                    mod.mod_config.configuration_options
-                        .filter((item: ModConfigOption) => item.options !== undefined)
-                        .map((item: ModConfigOption) =>
-                            {
-                                // 例如2928810007,2334209327都是这样的,options只有一个,而且就只是默认值,并且该项的description没有内容
-                                if (item?.options?.length === 1 && item?.options[0]?.data === item?.default && !item?.options[0]?.description) {
-                                    // 在DST中,如果label为空字符串,就直接是显示空白行,这里用||会导致label为空也显示name,为了跟DST保持一样使用了??
-                                    return <Divider key={generateUUID()}><span style={{
-                                        fontSize: "14px",
-                                        fontWeight: "600"
-                                    }}>{item.label || item.name}</span></Divider>
-                                }
-                                // TODO 还不知道哪些mod是这样的作为标题的,我目前没有发现
-                                if (item.name === 'Title' || item.name === '' || item.name === null || item.name === undefined) {
-                                    if (item.label === '') {
-                                        return ""
-                                    }
-                                    return <Divider key={generateUUID()}><span
-                                        style={{fontSize: "14px", fontWeight: "600"}}>{item.label} {t('mod.config.title')}</span></Divider>
-                                }
-
-                                let defaultValue: ModConfigValue
-                                const modDefaultOptions = defaultConfigOptions
-                                if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
-                                    console.log(modDefaultOptions)
-                                    defaultValue = modDefaultOptions[`${item.name}`]
-                                } else {
-                                    defaultValue = undefined
-                                }
-                                return <Tooltip key={item.name} title={item?.hover}>
-                                    <div>
-                                        <Select2 key={generateUUID()} item={item} defaultValue={defaultValue}/>
-                                    </div>
-                                </Tooltip>
-
-                            }
-                        )
-                )}
-            </Form>
-        </>
+        <Form
+            onValuesChange={handleFormChange}
+            name="basic"
+            labelCol={{
+                span: 8,
+            }}
+            wrapperCol={{
+                span: 14,
+            }}
+        >
+            <div className={useScroll ? styles.scrollList : undefined}>
+                {configurationOptions.map((item, index) => renderOption(item, index))}
+            </div>
+        </Form>
     );
 };
 

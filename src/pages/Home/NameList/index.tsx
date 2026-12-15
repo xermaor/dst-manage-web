@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons';
 import {useParams} from "react-router-dom";
 import type {PlayerListResponse, ApiResponse} from "../../../type";
+import styles from './index.module.css';
 
 const {Title, Paragraph} = Typography;
 const {TextArea} = Input;
@@ -63,7 +64,6 @@ const ReadTxtFileWithAntd: React.FC<ReadTxtFileProps> = ({form}) => {
                 accept={'.txt'}
                 beforeUpload={handleBeforeUpload}
                 showUploadList={false}
-                style={{}}
             >
                 <Button type={'primary'} icon={<UploadOutlined/>}>{t('namelist.selectFile')}</Button>
             </Upload>
@@ -199,15 +199,12 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                             >
                                 {/* 标题和帮助文档 */}
                                 <div>
-                                    <Title level={4} style={{margin: 0}}>
+                                    <Title level={4} className={styles.pageTitle}>
                                         {title}
                                     </Title>
-                                    <div style={{
-                                        paddingTop: '8px',
-                                        paddingBottom: '8px',
-                                    }}>
+                                    <div className={styles.tips}>
                                         {lines.map((line, index) => (
-                                            <Paragraph key={index} style={{margin: '4px 0'}}>
+                                            <Paragraph key={index} className={styles.tipLine}>
                                                 {line}
                                             </Paragraph>
                                         ))}
@@ -215,7 +212,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                 </div>
 
                                 {/* 操作按钮 */}
-                                <Space wrap size={12} style={{marginBottom: '16px'}}>
+                                <Space wrap size={12} className={styles.actions}>
                                     <Button type="primary" htmlType="submit" loading={spin}>
                                         {t('cluster.save')}
                                     </Button>
@@ -242,12 +239,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                             <>
                                                 <Card
                                                     title={
-                                                        <div style={{
-                                                            display: 'flex',
-                                                            justifyContent: 'space-between',
-                                                            alignItems: 'center',
-                                                            gap: '12px'
-                                                        }}>
+                                                        <div className={styles.listHeader}>
                                                             <span>{t('namelist.kuidList.title', {filtered: filteredFields.length, total: fields.length})}</span>
                                                             <Space size={8}>
                                                                 <Input
@@ -255,7 +247,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                                                     prefix={<SearchOutlined/>}
                                                                     value={searchText}
                                                                     onChange={(e) => setSearchText(e.target.value)}
-                                                                    style={{width: '200px'}}
+                                                                    className={styles.searchInput}
                                                                     allowClear
                                                                 />
                                                                 <Button
@@ -271,31 +263,17 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                                     }
                                                 >
                                                 <div
-                                                    className={'scrollbar'}
-                                                    style={{
-                                                        height: 'calc(100vh - 620px)',
-                                                        minHeight: '300px',
-                                                        overflowY: 'auto',
-                                                    }}
+                                                    className={`scrollbar ${styles.listScroll}`}
                                                 >
                                                     {filteredFields.length === 0 ? (
-                                                        <div style={{
-                                                            textAlign: 'center',
-                                                            padding: '20px',
-                                                            color: '#999'
-                                                        }}>
+                                                        <div className={styles.emptyState}>
                                                             {searchText ? t('namelist.search.noResults') : t('namelist.empty')}
                                                         </div>
                                                     ) : (
                                                         filteredFields.map((field) => (
                                                             <div
                                                                 key={field.key}
-                                                                style={{
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    padding: '8px 0',
-                                                                    // borderBottom: '1px solid #f0f0f0',
-                                                                }}
+                                                                className={styles.kuidRow}
                                                             >
                                                                 <Form.Item
                                                                     {...field}
@@ -307,11 +285,11 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                                                             message: t('namelist.kuid.required'),
                                                                         },
                                                                     ]}
-                                                                    style={{flex: 1, margin: 0}}
+                                                                    className={styles.kuidItem}
                                                                 >
                                                                     <Input
                                                                         placeholder={t('namelist.kuid.placeholder')}
-                                                                        style={{width: '100%'}}
+                                                                        className={styles.fullWidth}
                                                                     />
                                                                 </Form.Item>
                                                                 <Button
@@ -319,7 +297,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                                                     danger
                                                                     icon={<DeleteOutlined/>}
                                                                     onClick={() => remove(field.name)}
-                                                                    style={{marginLeft: '12px'}}
+                                                                    className={styles.deleteButton}
                                                                 >
                                                                     {t('backup.delete')}
                                                                 </Button>
@@ -332,10 +310,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                             {/* 批量粘贴添加 */}
                                             <div>
                                                 <Title
-                                                    style={{
-                                                        margin: 0,
-                                                        paddingBottom: 8
-                                                    }}
+                                                    className={styles.batchTitle}
                                                     level={5}
                                                 >
                                                     {t('namelist.batchAdd.title')}
@@ -347,9 +322,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                                                         onChange={(e) => setBatchText(e.target.value)}
                                                         placeholder={t('namelist.batchAdd.placeholder')}
                                                         rows={6}
-                                                        style={{
-                                                            marginBottom: 8
-                                                        }}
+                                                        className={styles.batchTextarea}
                                                     />
                                                     <Button
                                                         type="primary"

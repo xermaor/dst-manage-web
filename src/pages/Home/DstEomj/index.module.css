@@ -5,6 +5,10 @@
 .icon {
     font-family: "DstEmoji", sans-serif;
 }
+
+.emojiItem {
+    font-size: 24px;
+}
 .icon input  {
     /*color: red;*/
     font-family: "DstEmoji", sans-serif;

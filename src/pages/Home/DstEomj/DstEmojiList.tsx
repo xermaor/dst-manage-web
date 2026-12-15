@@ -59,9 +59,7 @@ export default () => {
                 <Space size={16} wrap>
                     {EmojiList.map(item => (
                         <div key={item.name}>
-                            <Paragraph key={item.name} className={style.icon} copyable style={{
-                                fontSize: 24
-                            }}>{item.code}</Paragraph>
+                            <Paragraph key={item.name} className={`${style.icon} ${style.emojiItem}`} copyable>{item.code}</Paragraph>
                         </div>
                     ))}
                 </Space>

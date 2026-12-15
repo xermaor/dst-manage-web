@@ -56,6 +56,7 @@
 
 import {useState, type ChangeEvent} from "react";
 import {Button} from "antd";
+import styles from "./index.module.css";
 
 const FileUpload = () => {
     const [files, setFiles] = useState<File[]>([]);
@@ -96,9 +97,7 @@ const FileUpload = () => {
                 webkitdirectory="true"
                 multiple
                 onChange={handleFileChange}
-                style={{
-                    padding: 6,
-                }}
+                className={styles.fileInput}
             />
             <Button onClick={handleUpload}>Upload Folder</Button>
         </div>

@@ -6,6 +6,7 @@ import EmbeddedPage from "../System/EmbeddedPage.tsx";
 import {getWebLinks, type WebLinkItem} from "../../api/validated/webLink";
 import {getErrorText} from "../../lib/http";
 import { message } from '../../lib/feedback';
+import styles from './index.module.css';
 
 export default () => {
     // "https://dstserverlist.top/"
@@ -22,10 +23,7 @@ export default () => {
     const items = links.map((link) => ({
         key: link.url,
         label: link.title,
-        children: <div style={{
-            width: '100%',
-            height: '640px'
-        }}>
+        children: <div className={styles.embedWrap}>
             <EmbeddedPage url={link.url}
                           width={link.width ?? '100%'}
                           height={link.height ?? 640}

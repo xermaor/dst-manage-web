@@ -1,0 +1,22 @@
+.shell {
+    width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+}
+
+.narrow {
+    max-width: 960px;
+}
+
+.defaultWidth {
+    max-width: 1280px;
+}
+
+.wide {
+    max-width: var(--app-max-width);
+}
+
+.fluid {
+    max-width: none;
+    margin: 0;
+}

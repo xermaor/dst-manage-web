@@ -2,6 +2,7 @@ import { Form, Input, Tooltip, Button, type FormInstance } from 'antd';
 import InstallSteamcmd from './installSteamcmd';
 import InstallDst from './installDst';
 import { useTranslation } from "react-i18next";
+import styles from './Setting.module.css';
 
 interface SettingProps {
     form: FormInstance;
@@ -34,9 +35,7 @@ const Setting = (props: SettingProps) => {
             layout="vertical"
             labelAlign={'left'}
             form={props.form}
-            style={{
-                margin: '24px',
-            }}
+            className={styles.form}
         >
             <Form.Item
                 label={t('begin.setting.steamcmd.label')}

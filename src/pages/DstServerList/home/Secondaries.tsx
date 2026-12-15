@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import {useTranslation} from "react-i18next";
 import {useTheme} from "../../../hooks/useTheme";
 import type {DstSecondary} from "./index.tsx";
+import styles from "./Secondaries.module.css";
 
 interface SecondariesProps {
     secondaries: Record<string, DstSecondary>;
@@ -18,16 +19,10 @@ export default ({secondaries}: SecondariesProps) => {
     return (
         <>
             <div className="text-base font-medium pb-2">{t('dstServerList.secondaries.layerCount', {count: Object.keys(secondaries).length})}</div>
-            <div className={'scrollbar'} style={{
-                height: '50vh',
-                overflowY: 'auto',
-            }}>
+            <div className={`scrollbar ${styles.scrollArea}`}>
                 {Object.keys(secondaries).map((key) => (
                     <div key={key}>
-                        <Card variant="borderless" style={
-                            theme !== 'dark'? {
-                                backgroundColor: '#F0F2F5'
-                            }:{}} >
+                        <Card variant="borderless" className={theme !== 'dark' ? styles.lightCard : undefined}>
                             <div>
                                 <span>{t('dstServerList.secondaries.worldId', {id: secondaries[key].id})}</span>
                             </div>

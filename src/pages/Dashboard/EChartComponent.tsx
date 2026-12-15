@@ -3,6 +3,7 @@ import { useRef, useEffect } from 'react';
 
 import * as echarts from 'echarts';
 import type {EChartsOption} from 'echarts';
+import styles from './EChartComponent.module.css';
 
 interface EChartComponentProps {
     options?: EChartsOption;
@@ -31,7 +32,7 @@ const EChartComponent = ({ options }: EChartComponentProps) => {
     }, [options]);
 
     return (
-        <div ref={chartRef} style={{ width: '100%', height: '400px' }} />
+        <div ref={chartRef} className={styles.chart} />
     );
 };
 

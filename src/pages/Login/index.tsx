@@ -10,6 +10,7 @@ import { isFirstInit, login } from '../../api/validated/auth';
 import { getErrorText } from '../../lib/http';
 import { loginFormSchema, type LoginFormValues } from '../../lib/schemas';
 import './index.css';
+import styles from './index.module.css';
 
 interface RememberedCredentials {
     username: string;
@@ -110,13 +111,13 @@ export default function Login() {
             <div className="auth-card motion-fade-in">
                 <div className="auth-brand">
                     <div className="auth-logo">D</div>
-                    <Typography.Title level={2} style={{ margin: 0 }}>
+                    <Typography.Title level={2} className={styles.title}>
                         {t('loginTitle')}
                     </Typography.Title>
                     <Typography.Text type="secondary">{t('web.title')}</Typography.Text>
                 </div>
                 {errorText ? (
-                    <Alert type="error" showIcon title={errorText} style={{ marginBottom: 16 }} />
+                    <Alert type="error" showIcon title={errorText} className={styles.errorAlert} />
                 ) : null}
                 <Form
                     form={form}
@@ -147,7 +148,7 @@ export default function Login() {
                             placeholder={t('init.password.placeholder')}
                         />
                     </Form.Item>
-                    <Form.Item name="remember" valuePropName="checked" style={{ marginBottom: 12 }}>
+                    <Form.Item name="remember" valuePropName="checked" className={styles.rememberItem}>
                         <Checkbox>
                             <span title={t('login.remember.tooltip')}>{t('login.remember.me')}</span>
                         </Checkbox>
@@ -156,7 +157,7 @@ export default function Login() {
                         {t('web.login')}
                     </Button>
                 </Form>
-                <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0, textAlign: 'center' }}>
+                <Typography.Paragraph type="secondary" className={styles.forgotPassword}>
                     <span title={t('login.forgotPassword.tooltip')}>{t('login.forgotPassword.button')}</span>
                 </Typography.Paragraph>
             </div>

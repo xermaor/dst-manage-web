@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import {Level} from "../../types";
 import {getSessionFile} from "../../api/validated/dstData.ts";
 import {useParams} from "react-router-dom";
+import styles from "./WorldProgress.module.css";
 
 interface WorldProgressProps {
     levels: Level[];
@@ -39,7 +40,7 @@ const WorldProgress: FC<WorldProgressProps> = ({levels}) => {
     }, [levels, cluster]);
 
     return (
-        <div style={{paddingTop: 12, paddingBottom: 12}}>
+        <div className={styles.worldProgress}>
             <Row gutter={[16, 16]}>
                 <Col span={12}>
                     <div>

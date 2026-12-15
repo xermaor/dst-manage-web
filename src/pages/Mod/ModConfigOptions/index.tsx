@@ -12,6 +12,7 @@ import OptionSelect from "./OptionsSelect/index.tsx";
 import i18n from "i18next";
 import {useModPreferences} from "../../../hooks/useModPreferences";
 import type {ModConfigValues, ModInfo as ModInfoType} from "../types";
+import styles from "./index.module.css";
 
 const { Paragraph } = Typography;
 
@@ -22,10 +23,7 @@ const ModInfo = ({mod}: {mod: ModInfoType}) => {
             <Space size={16} wrap>
                 <img alt="example" src={mod?.img}/>
                 <div>
-                    <span style={{
-                        fontSize: '16px',
-                        fontWeight: 500
-                    }}>
+                    <span className={styles.modName}>
                         {mod?.name.slice(0, 20)}
                     </span>
                     <br/>
@@ -134,13 +132,7 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef, 
                     <span>{t('mod.choose.please')}</span>
                 ) : (
                     <>
-                        <div
-                            style={{
-                                height: '56vh',
-                                overflowY: 'auto',
-                                overflowX: 'auto',
-                            }}
-                        >
+                        <div className={styles.configScroll}>
                             <ModInfo mod={mod}/>
                         </div>
 
@@ -155,9 +147,7 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef, 
                                 onConfirm={() => updateMod()}
                             >
                                 {mod.update && <Badge dot>
-                                    <Button style={{
-                                        backgroundColor: "#149b6e"
-                                    }} type="primary">
+                                    <Button className={styles.updateButton} type="primary">
                                         {t('mod.update')}
                                     </Button>
                                 </Badge>}

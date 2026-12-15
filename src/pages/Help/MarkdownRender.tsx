@@ -2,10 +2,8 @@ import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw'
-import {Prism as SyntaxHighlighter} from 'react-syntax-highlighter' // 代码高亮
-// 高亮的主题，还有很多别的主题，可以自行选择
-import {tomorrow} from 'react-syntax-highlighter/dist/esm/styles/prism'
-// import 'github-markdown-css';
+import {Prism as SyntaxHighlighter} from 'react-syntax-highlighter'
+import codeStyles from './markdownCode.module.css';
 
 import {useTheme} from "../../hooks/useTheme";
 
@@ -29,11 +27,11 @@ export default ({url, decode}: MarkdownRenderProps) => {
     const [mdContent, setMdContent] = useState('')
 
     useEffect(() => {
-        // url是markdown文件的路径，我在项目中是放到了media文件夹下，示例：url为'/media/xx.md'
+        // url is a path to a markdown file under the media/public directory.
         fetch(url)
             .then((res: Response) => res.text())
             .then((text: string) => setMdContent(decode ? base64ToUtf8(text) : text));
-    }, [])
+    }, [decode, url])
 
 
     return (
@@ -45,18 +43,21 @@ export default ({url, decode}: MarkdownRenderProps) => {
                 code({node, inline, className, children, ...props}: MarkdownCodeProps) {
                     void node
                     const {style, ...rest} = props
+                    void style
                     const match = /language-(\w+)/.exec(className || '')
                     return !inline && match ? (
                         <SyntaxHighlighter
-                            children={String(children).replace(/\n$/, '')}
-                            style={tomorrow}
-                            // style={dark}
+                            className={codeStyles.highlight}
+                            codeTagProps={{ className }}
+                            useInlineStyles={false}
                             language={match[1]}
                             PreTag="div"
                             {...rest}
-                        />
+                        >
+                            {String(children).replace(/\n$/, '')}
+                        </SyntaxHighlighter>
                     ) : (
-                        <code className={className} style={style} {...rest}>
+                        <code className={className} {...rest}>
                             {children}
                         </code>
                     )

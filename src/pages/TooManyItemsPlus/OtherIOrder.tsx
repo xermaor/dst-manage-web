@@ -7,6 +7,7 @@ import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../store/usePlayerListStore.tsx";
 import {dstRoles} from "../../types/dst.ts";
 import {useLevelsStore} from "../../store/useLevelsStore.tsx";
+import styles from "./OtherIOrder.module.css";
 
 export default function OtherIOrder(){
     const {t} = useTranslation()
@@ -72,9 +73,7 @@ export default function OtherIOrder(){
             </Typography.Title>
             <Space size={16} wrap>
                 <Select
-                    style={{
-                        width: 120,
-                    }}
+                    className={styles.compactField}
                     onChange={value => {
                         setLevelName(value)
                     }}
@@ -86,7 +85,7 @@ export default function OtherIOrder(){
                 />
                 <Select
                     defaultValue={kuId}
-                    style={{ width: 120 }}
+                    className={styles.compactField}
                     options={playerList.map(player => ({
                         value: player.kuId,
                         label: player.name
@@ -94,7 +93,7 @@ export default function OtherIOrder(){
                     onChange={value => setKuId(value)}
                 />
                 <InputNumber
-                    style={{ width: 120 }}
+                    className={styles.compactField}
                     min={1}
                     max={10}
                     defaultValue={1}

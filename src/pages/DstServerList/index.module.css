@@ -5,8 +5,55 @@
 .icon {
     font-family: "DstEmoji", sans-serif;
 }
+
+.emojiItem {
+    font-size: 24px;
+}
 .icon input  {
     /*color: red;*/
     font-family: "DstEmoji", sans-serif;
 }
 
+
+.detailContainer {
+    height: 600px;
+}
+
+.titleBar {
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.clusterCard {
+    height: calc(100vh - 120px);
+    min-height: 400px;
+}
+
+.clusterLayout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.clusterTabs {
+    flex: 1;
+    min-height: 0;
+}
+
+.clusterTabPane {
+    height: calc(100vh - 300px);
+    min-height: 400px;
+    max-height: 800px;
+    overflow-y: auto;
+}
+
+.clusterTabContent {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+.inputFullWidth {
+    width: 100%;
+}

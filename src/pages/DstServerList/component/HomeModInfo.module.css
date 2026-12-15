@@ -1,0 +1,27 @@
+.scrollArea {
+    height: 50vh;
+    overflow-y: auto;
+}
+
+.modRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.modName {
+    font-size: 16px;
+    color: var(--entity-color, inherit);
+}
+
+.modActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.iconLink {
+    background: url('/assets/dst/icon_button_normal.png');
+}

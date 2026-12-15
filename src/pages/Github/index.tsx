@@ -3,6 +3,7 @@ import aliPayImage from './alipay.jpg';
 import wechatpayImage from './wechatpay.png';
 import qqgroup from './qqgroup.png'
 import {useTranslation} from "react-i18next";
+import styles from './index.module.css';
 
 export default () => {
     const {t} = useTranslation()
@@ -36,13 +37,13 @@ export default () => {
             <div>
                 <h3>{t('github.buyCoffee')}</h3>
                 <Space size={32} wrap>
-                    <Image style={{borderRadius: '4px'}} width={160} src={aliPayImage}/>
-                    <Image style={{borderRadius: '4px'}} width={160} src={wechatpayImage}/>
+                    <Image className={styles.payImage} width={160} src={aliPayImage}/>
+                    <Image className={styles.payImage} width={160} src={wechatpayImage}/>
                 </Space>
             </div>
             <div>
                 <h3>{t('github.qqGroupFeedback')}</h3>
-                <Image style={{borderRadius: '4px'}} width={160} src={qqgroup}/>
+                <Image className={styles.payImage} width={160} src={qqgroup}/>
             </div>
         </div>
     )

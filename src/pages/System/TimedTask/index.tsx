@@ -8,6 +8,7 @@ import {useTranslation} from "react-i18next";
 import {addJobTask, deleteJobTask, getJobTasks, getTaskServerTime} from "../../../api/validated/system";
 import {getLevels} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
+import styles from './index.module.css';
 
 
 const { TextArea } = Input;
@@ -114,7 +115,7 @@ function TaskClocks() {
     const serverMs = sample && clockTick ? sample.serverMs + clockTick.perfNow - sample.midpoint : null;
     const delta = sample && browserMs !== null && serverMs !== null ? browserMs - serverMs : 0;
     const warn = sample && browserMs !== null && serverMs !== null && Math.abs(delta) > 5000 + sample.uncertainty;
-    return <div style={{marginBottom: 16}}>
+    return <div className={styles.clocks}>
         <Space wrap>
             <span>{t('taskClock.browser')} (UTC+8) {browserMs !== null ? taskTimeFormat.format(browserMs) : '—'}</span>
             <span>{t('taskClock.server')} (UTC+8) {serverMs !== null ? taskTimeFormat.format(serverMs) : '—'}</span>
@@ -421,7 +422,7 @@ export default ({active}: {active?: boolean}) => {
                     >
                         <InputNumber
                             suffix={t('setting.delay.unit')}
-                            style={{width: 120,}}
+                            className={styles.numberInput}
                             placeholder={t('setting.delay.placeholder')} />
                     </Form.Item>
                     <Form.Item
@@ -430,7 +431,7 @@ export default ({active}: {active?: boolean}) => {
                     >
                         <InputNumber
                             suffix={t('setting.announcementCount.unit')}
-                            style={{width: 120,}}
+                            className={styles.numberInput}
                             placeholder={t('setting.announcementCount.label')} />
                     </Form.Item>
                 </Form>

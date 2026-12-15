@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiAction, apiRequest } from '../../lib/http';
 
 export async function generateDstMap(levelName: string): Promise<void> {
-    await apiAction({ method: 'GET', url: '/api/dst/map/gen', params: { levelName } });
+    await apiAction({ method: 'POST', url: '/api/dst/map/gen', params: { levelName } });
 }
 
 export async function hasWalrusHutPlains(levelName: string): Promise<boolean> {

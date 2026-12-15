@@ -9,6 +9,7 @@ import {
 } from '../../../api/validated/backup';
 import { getErrorText } from '../../../lib/http';
 import type { BackupSnapshotSetting } from '../../../lib/schemas';
+import styles from './index.module.css';
 
 interface SnapshotFormValues {
     enable?: boolean;
@@ -63,15 +64,15 @@ export default function SnapshotBackup() {
 
     return (
         <div>
-            <Alert title={t('backup.tips2')} type="warning" showIcon style={{ marginBottom: 12 }} />
-            <Alert title={t('backup.tips3')} type="info" showIcon style={{ marginBottom: 16 }} />
-            {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+            <Alert title={t('backup.tips2')} type="warning" showIcon className={styles.alertSpacingSm} />
+            <Alert title={t('backup.tips3')} type="info" showIcon className={styles.alertSpacingMd} />
+            {error ? <Alert type="error" showIcon title={error} className={styles.alertSpacingMd} /> : null}
             <Card>
                 <Skeleton loading={loading} active>
                     <Form
                         form={form}
                         layout="vertical"
-                        style={{ maxWidth: 520 }}
+                        className={styles.form}
                         initialValues={{ interval: 36, maxSnapshots: 6 }}
                     >
                         <Form.Item label={t('backup.snapshotBackup.enable')} name="enable" valuePropName="checked">
@@ -87,7 +88,7 @@ export default function SnapshotBackup() {
                         </Form.Item>
                         <Form.Item label={t('backup.snapshotBackup.interval')} name="interval">
                             <InputNumber
-                                style={{ width: '100%' }}
+                                className={styles.fullWidth}
                                 min={1}
                                 suffix={t('backup.snapshotBackup.interval.minute')}
                                 placeholder={t('setting.detectionInterval.placeholder')}
@@ -95,7 +96,7 @@ export default function SnapshotBackup() {
                         </Form.Item>
                         <Form.Item label={t('backup.snapshotBackup.maxSnapshots')} name="maxSnapshots">
                             <InputNumber
-                                style={{ width: '100%' }}
+                                className={styles.fullWidth}
                                 min={1}
                                 placeholder={t('backup.snapshotBackup.maxSnapshots.placeholder')}
                             />

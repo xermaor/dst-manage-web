@@ -1,5 +1,7 @@
 import {Image, Listy, Tooltip} from 'antd';
 import {useTranslation} from "react-i18next";
+import styles from "./HomeModInfo.module.css";
+import EntityColor from "../../../components/ui/EntityColor.tsx";
 import type {DstHomeMod} from "../home/index.tsx";
 
 const data: DstHomeMod[] = [
@@ -21,33 +23,19 @@ const HomeModInfo = ({mods}: HomeModInfoProps) => {
 
     return (
         <>
-            <div className={'scrollbar'} style={{
-                height: '50vh',
-                overflowY: 'auto',
-            }}>
+            <div className={`scrollbar ${styles.scrollArea}`}>
                 <Listy
                     virtual={false}
                     items={mods || data}
                     rowKey={(item) => item[0]}
                     itemRender={(item) => (
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '12px 0',
-                            borderBottom: '1px solid var(--app-border)',
-                        }}>
-                            <div style={{
-                                color: `#${item.colour}`,
-                                fontSize: 16,
-                            }}>{item[1]}</div>
-                            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                        <div className={styles.modRow}>
+                            <EntityColor color={`#${item.colour}`} className={styles.modName}>{item[1]}</EntityColor>
+                            <div className={styles.modActions}>
                                 <a
                                     target={'_blank'}
-                                    href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item[0].substr(9)}`}
-                                    style={{
-                                        background: 'url(./assets/dst/icon_button_normal.png)'
-                                    }} rel="noreferrer">
+                                    href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item[0].slice(9)}`}
+                                    className={styles.iconLink} rel="noreferrer">
                                     <Tooltip title={t('dstServerList.mod.clickToSubscribe')}>
                                         <Image preview={false} width={22}
                                                src={'./assets/dst/update.png'}/>

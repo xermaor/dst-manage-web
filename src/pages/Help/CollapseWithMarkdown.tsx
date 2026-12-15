@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Collapse } from 'antd';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import codeStyles from './markdownCode.module.css';
 
 interface MarkdownCodeProps extends ComponentPropsWithoutRef<'code'> {
     node?: unknown;
@@ -27,17 +28,22 @@ const CollapseWithMarkdown = ({ markdownContent }: CollapseWithMarkdownProps) =>
             components={{
                 code({ node, inline, className, children, ...props }: MarkdownCodeProps) {
                     void node;
-                    const {style, ...rest} = props;
+                    const { style, ...rest } = props;
+                    void style;
                     const match = /language-(\w+)/.exec(className || '');
                     return !inline && match ? (
                         <SyntaxHighlighter
                             language={match[1]}
                             PreTag="div"
-                            children={String(children).replace(/\n$/, '')}
+                            className={codeStyles.highlight}
+                            codeTagProps={{ className: className }}
+                            useInlineStyles={false}
                             {...rest}
-                        />
+                        >
+                            {String(children).replace(/\n$/, '')}
+                        </SyntaxHighlighter>
                     ) : (
-                        <code className={className} style={style} {...rest}>
+                        <code className={className} {...rest}>
                             {children}
                         </code>
                     );

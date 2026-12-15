@@ -1,0 +1,11 @@
+.breakWord {
+    word-break: break-word;
+}
+
+.toolbar {
+    margin-bottom: 16px;
+}
+
+.searchInput {
+    width: 240px;
+}

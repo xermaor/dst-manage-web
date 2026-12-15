@@ -8,6 +8,7 @@ import { getCurrentUser } from '../api/validated/auth';
 import { apiAction, getErrorText } from '../lib/http';
 import { profileFormSchema } from '../lib/schemas';
 import { useUserStore } from '../store/useUserStore';
+import styles from './UserProfile.module.css';
 
 interface ProfileFormValues {
     username: string;
@@ -80,7 +81,7 @@ export default function UserProfile() {
             <PageHeader title={t('userProfile.title')} />
             <Card>
                 <Skeleton loading={loading} active>
-                    <Form form={form} layout="vertical" style={{ maxWidth: 520 }}>
+                    <Form form={form} layout="vertical" className={styles.form}>
                         <Form.Item label={t('init.photoURL')} name="photoURL">
                             <Input placeholder="https://..." />
                         </Form.Item>

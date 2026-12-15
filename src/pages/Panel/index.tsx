@@ -7,8 +7,9 @@ import RemoteControl from './RemoteControl/index';
 import TooManyItemsPlus from '../TooManyItemsPlus/index';
 import RenderCustomCommands from '../CustomCommands/RenderCustomCommands';
 import CustomCommands from '../CustomCommands/index';
+import OperationJobs from './OperationJobs/index';
 
-const TAB_KEYS = ['panel', 'remote', 'tmi', 'commands', 'commandsEdit'] as const;
+const TAB_KEYS = ['panel', 'remote', 'tmi', 'commands', 'commandsEdit', 'operations'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 function isTabKey(value: string | null): value is TabKey {
@@ -27,6 +28,7 @@ export default function Panel() {
         { key: 'tmi', label: t('panel.tooManyItemsPlus'), children: <TooManyItemsPlus /> },
         { key: 'commands', label: t('panel.customCommands'), children: <RenderCustomCommands /> },
         { key: 'commandsEdit', label: t('panel.customCommandsEdit'), children: <CustomCommands /> },
+        { key: 'operations', label: t('panel.operations'), children: <OperationJobs active={activeKey === 'operations'} /> },
     ];
 
     return (

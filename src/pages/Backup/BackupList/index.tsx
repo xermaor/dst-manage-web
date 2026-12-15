@@ -15,6 +15,7 @@ import { getErrorText } from '../../../lib/http';
 import { useQuery } from '../../../lib/query';
 import type { BackupItem } from '../../../lib/schemas';
 import BackupStatistic from './Statistic';
+import styles from './index.module.css';
 
 interface BackupListProps {
     showStatistic?: boolean;
@@ -193,7 +194,7 @@ export default function BackupList({ showStatistic, active = true }: BackupListP
             align: 'right',
             width: 300,
             render: (_, record) => (
-                <Space size={4} wrap style={{ justifyContent: 'flex-end' }}>
+                <Space size={4} wrap className={styles.actionSpace}>
                     <Button type="link" size="small" onClick={() => handleRestore(record)}>
                         {t('backup.restore')}
                     </Button>
@@ -228,9 +229,9 @@ export default function BackupList({ showStatistic, active = true }: BackupListP
     return (
         <div>
             {modalContext}
-            <Alert title={t('backup.tips1')} type="info" showIcon style={{ marginBottom: 12 }} />
+            <Alert title={t('backup.tips1')} type="info" showIcon className={styles.tipsAlert} />
             {showStatistic ? (
-                <div style={{ marginBottom: 16 }}>
+                <div className={styles.statisticWrap}>
                     <BackupStatistic size={backups.length} data={totalSize} />
                 </div>
             ) : null}
@@ -289,7 +290,7 @@ export default function BackupList({ showStatistic, active = true }: BackupListP
                     setRenaming(false);
                 }}
             >
-                <div style={{ marginBottom: 8 }}>{renameTarget?.fileName}</div>
+                <div className={styles.renameName}>{renameTarget?.fileName}</div>
                 <Form form={renameForm} layout="vertical">
                     <Form.Item
                         name="newName"

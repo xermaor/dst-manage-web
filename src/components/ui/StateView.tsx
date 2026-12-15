@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Button, Empty, Skeleton, Space } from 'antd';
+import styles from './StateView.module.css';
 
 interface LoadingStateProps {
     rows?: number;
@@ -42,7 +43,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ description = '暂无数据', action }: EmptyStateProps) {
     return (
-        <Space orientation="vertical" align="center" style={{ width: '100%', paddingBlock: 24 }}>
+        <Space orientation="vertical" align="center" className={styles.emptyState}>
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={description} />
             {action}
         </Space>

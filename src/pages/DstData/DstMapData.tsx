@@ -10,6 +10,7 @@ import i18next from "../../locales/i18n.tsx";
 import { parse } from "lua-json";
 import {Level} from "../../types";
 import {useParams} from "react-router-dom";
+import style from "./DstMapData.module.css";
 
 
 type LevelDataOverride = {
@@ -28,9 +29,8 @@ function getLevelObject(value: string): LevelDataOverride {
     value = value.replace(/\n/g, "");
     try {
         return parse(value) as LevelDataOverride;
-    } catch (error) {
+    } catch {
         message.warning(i18next.t("level.warning.lua.error"));
-        console.log(error);
         return {};
     }
 }
@@ -194,7 +194,7 @@ export default () => {
             <Row gutter={[16, 16]}>
                 {levels.map((l, idx) => (
                     <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                    <div key={l.uuid} style={{ textAlign: "center" }}>
+                    <div key={l.uuid} className={style.mapItem}>
                         <Image
                             width={isMobile ? 300 : 502}
                             height={isMobile ? 300 : 502}
@@ -212,7 +212,7 @@ export default () => {
                                 size="small"
                                 type="primary"
                                 danger
-                                style={{ marginTop: 8 }}
+                                className={style.regenerateButton}
                             >
                                 {t('panel.regenerate')}
                             </Button>

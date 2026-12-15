@@ -74,9 +74,10 @@ export async function searchMods(
 export async function getModInfo(lang: string, modId: string): Promise<ModInfo> {
     return apiRequest(
         {
-            method: 'GET',
+            method: 'POST',
             url: `/api/mod/${encodeURIComponent(modId)}`,
             params: { lang: normalizeLang(lang) },
+            data: {},
             timeout: 600000,
         },
         modInfoSchema,
@@ -109,6 +110,54 @@ export async function updateAllModInfos(lang: string): Promise<void> {
         url: '/api/mod/modinfo',
         params: { lang: normalizeLang(lang) },
     });
+}
+
+export const modDiagnosticIssueSchema = z.object({
+    severity: z.string().default('info'),
+    code: z.string(),
+    modId: z.string().optional(),
+    message: z.string().default(''),
+}).loose();
+
+export const modDiagnosticReportSchema = z.object({
+    clusterName: z.string().default(''),
+    levelName: z.string().default(''),
+    checkedAt: z.string().optional(),
+    enabledMods: z.array(z.string()).default([]),
+    issues: z.array(modDiagnosticIssueSchema).default([]),
+    healthy: z.boolean().default(false),
+}).loose();
+
+export type ModDiagnosticReport = z.infer<typeof modDiagnosticReportSchema>;
+
+export async function getModDiagnostics(levelName: string): Promise<ModDiagnosticReport> {
+    return apiRequest(
+        { method: 'GET', url: '/api/mod/diagnostics', params: { levelName } },
+        modDiagnosticReportSchema,
+    );
+}
+
+export const modUpdateCandidateSchema = z.object({
+    modId: z.string(),
+    name: z.string().default(''),
+    localUpdatedAt: z.number().default(0),
+    remoteUpdatedAt: z.number().default(0),
+}).loose();
+
+export const modUpdateCheckSchema = z.object({
+    clusterName: z.string().default(''),
+    checkedAt: z.string().optional(),
+    checked: z.number().default(0),
+    updates: z.array(modUpdateCandidateSchema).default([]),
+}).loose();
+
+export type ModUpdateCheck = z.infer<typeof modUpdateCheckSchema>;
+
+export async function checkModUpdates(lang: string): Promise<ModUpdateCheck> {
+    return apiRequest(
+        { method: 'GET', url: '/api/mod/updates', params: { lang: normalizeLang(lang) } },
+        modUpdateCheckSchema,
+    );
 }
 
 export async function getModInfoFile(modId: string) {

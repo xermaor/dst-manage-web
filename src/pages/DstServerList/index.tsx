@@ -105,7 +105,6 @@ const DstServerList = () => {
 
     const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
     const onSelectChange = (newSelectedRowKeys: Key[]) => {
-        console.log('selectedRowKeys changed: ', newSelectedRowKeys);
         setSelectedRowKeys(newSelectedRowKeys);
     };
     const rowSelection = {
@@ -147,8 +146,6 @@ const DstServerList = () => {
     };
 
     const viewHomeDetail = (record: ServerRow) => {
-        console.log(record.__rowId)
-        console.log(record.region)
 
         setIsModalOpen(true);
 
@@ -374,14 +371,13 @@ const DstServerList = () => {
                     width={800}
                 >
                     <Skeleton title loading={loading} active>
-                        <div
-                            style={{height: 600}}>
+                        <div className={style.detailContainer}>
                             <HomeDetail home={homeInfo}/>
                         </div>
                     </Skeleton>
                 </Modal>
 
-                <div style={{marginBottom: 16, fontWeight: 600}}>{t('dstServerList.title')}</div>
+                <div className={style.titleBar}>{t('dstServerList.title')}</div>
                 <Table
                     columns={tableColumns}
                     dataSource={rows}

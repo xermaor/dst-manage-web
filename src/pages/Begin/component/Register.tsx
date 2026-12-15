@@ -1,6 +1,7 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Card, Form, Input, Tooltip, type FormInstance } from 'antd';
 import {useTranslation} from "react-i18next";
+import styles from './Register.module.css';
 
 interface RegisterProps {
     form?: FormInstance;
@@ -28,9 +29,7 @@ const Register = (props: RegisterProps) => {
                 // name="normal_login"
                 // className="login-form"
                 onFinish={onFinish}
-                style={{
-                    margin: '24px',
-                }}
+                className={styles.form}
                 layout={'vertical'}
             >
                 <Form.Item

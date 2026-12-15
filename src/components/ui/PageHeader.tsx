@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Space, Typography } from 'antd';
+import styles from './PageHeader.module.css';
 
 interface PageHeaderProps {
     title: ReactNode;
@@ -10,19 +11,9 @@ interface PageHeaderProps {
 
 export default function PageHeader({ title, description, extra, className }: PageHeaderProps) {
     return (
-        <div
-            className={className}
-            style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: 16,
-                flexWrap: 'wrap',
-                marginBottom: 16,
-            }}
-        >
-            <Space orientation="vertical" size={4} style={{ minWidth: 0, flex: '1 1 280px' }}>
-                <Typography.Title level={3} style={{ margin: 0, lineHeight: 1.25 }}>
+        <div className={`${styles.header} ${className ?? ''}`}>
+            <Space orientation="vertical" size={4} className={styles.titleGroup}>
+                <Typography.Title level={3} className={styles.title}>
                     {title}
                 </Typography.Title>
                 {description ? (

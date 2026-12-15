@@ -1,0 +1,9 @@
+.fullWidth {
+    width: 100%;
+}
+
+.cardRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}

@@ -10,6 +10,7 @@ import {getErrorText} from "../../../lib/http";
 import {format} from "../../../utils/dateUitls";
 import {fShortenNumber} from "../../../utils/formatNumber";
 import type {ModInfo, WorkshopModInfo} from "../types";
+import styles from './index.module.css';
 
 
 const {Search} = Input;
@@ -43,86 +44,48 @@ const ModCard2 = ({modinfo, addModList, subscribe}: ModCard2Props) => {
             key={modinfo.id}
             hoverable
             onClick={openWorkshop}
-            style={{
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                cursor: 'pointer',
-            }}
-            cover={<div style={{padding: '12px 12px 0 12px'}}>
+            className={styles.modCard}
+            cover={<div className={styles.cardCover}>
                 <a
                     target={'_blank'}
                     href={workshopUrl}
                     rel="noreferrer"
                     onClick={(event) => event.stopPropagation()}>
-                    <img alt="example" style={{
-                        height: 160,
-                        objectFit: 'cover',
-                        width: '100%'
-                    }} src={modinfo.img} onError={(e) => {
+                    <img alt="example" className={styles.cardImage} src={modinfo.img} onError={(e) => {
                         e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Crect fill="%23f0f0f0" width="160" height="160"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23999"%3ENo Image%3C/text%3E%3C/svg%3E';
                     }}/>
                 </a>
             </div>}
         >
             <Meta
-                title={<div style={{
-                    fontSize: '14px',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                }}>{modinfo.name}</div>}
-                style={{marginBottom: 8}}
+                title={<div className={styles.modTitle}>{modinfo.name}</div>}
+                className={styles.cardMeta}
             />
 
-            <div style={{
-                fontSize: '12px',
-                color: '#999',
-                marginBottom: 4,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-            }}>
+            <div className={styles.authorRow}>
                 {t('mod.author')}: {authorText}
             </div>
 
             {modinfo.vote && (
-                <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    marginBottom: 4,
-                }}>
-                    <StarFilled style={{color: '#faad14', marginRight: 4, fontSize: '10px'}}/>
-                    {modinfo.vote.star} <span style={{marginLeft: 4}}>({fShortenNumber(modinfo.vote.num)})</span>
+                <div className={styles.metaRow}>
+                    <StarFilled className={styles.starIcon}/>
+                    {modinfo.vote.star} <span className={styles.voteCount}>({fShortenNumber(modinfo.vote.num)})</span>
                 </div>
             )}
 
-            <div style={{
-                fontSize: '12px',
-                color: '#999',
-                marginBottom: 4,
-            }}>
+            <div className={styles.metaRow}>
                 {t('mod.subscriptions')}: {fShortenNumber(modinfo.sub)}
             </div>
 
-            <div style={{
-                fontSize: '12px',
-                color: '#999',
-                marginBottom: 4,
-            }}>
+            <div className={styles.metaRow}>
                 ⭐ {t('mod.favorites')}: {fShortenNumber(favoriteCount)}
             </div>
 
-            <div style={{
-                fontSize: '12px',
-                color: '#999',
-                marginBottom: 12,
-            }}>
+            <div className={styles.lastMetaRow}>
                 {format(modinfo.time * 1000)}
             </div>
 
-            <div style={{marginTop: 'auto'}}>
+            <div className={styles.cardAction}>
                 <Button
                     loading={loading}
                     type="primary"
@@ -238,19 +201,19 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
 
     return (
         <>
-            <div style={{display: 'flex', gap: '12px', marginBottom: '24px'}}>
+            <div className={styles.toolbar}>
                 <Search
                     placeholder={t('mod.search.placeholder')}
                     allowClear
                     enterButton
                     loading={searching}
                     onSearch={onSearch}
-                    style={{flex: 1}}
+                    className={styles.searchInput}
                 />
                 <Select
                     value={sort}
                     onChange={onSortChange}
-                    style={{width: 150}}
+                    className={styles.sortSelect}
                     options={[
                         {value: 'hot', label: t('mod.sort.hot')},
                         {value: 'subscribed', label: t('mod.sort.subscribed')},
@@ -264,7 +227,7 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
                 {modList.length === 0 && !searching ? (
                     <Empty
                         description={t('mod.empty')}
-                        style={{marginTop: '100px'}}
+                        className={styles.emptyState}
                     />
                 ) : (
                     <>
@@ -286,7 +249,7 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
                                 showQuickJumper
                                 onChange={onChange}
                                 total={total}
-                                style={{marginTop: '32px', marginBottom: '24px'}}
+                                className={styles.pagination}
                             />
                         )}
                     </>

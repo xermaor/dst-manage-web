@@ -8,6 +8,7 @@ import {deleteUgcModAcfFile, getUgcModAcf} from "../../../api/validated/mod";
 import {getLevelStatuses} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
 import {formatTimestamp} from "../../../utils/dateUitls";
+import styles from "./index.module.css";
 
 interface UgcModWorkshop {
     img: string;
@@ -171,16 +172,12 @@ export default () => {
                 {!notHasLevels && (
                     <Spin spinning={spin}>
                         <Skeleton loading={loading} active>
-                            <Alert style={{
-                                marginBottom: '4px'
-                            }} title={t('mod.ugc.restart.tips')} type="info" showIcon closable />
+                            <Alert className={styles.alert} title={t('mod.ugc.restart.tips')} type="info" showIcon closable />
                             <br/>
                             <Space size={8}>
                                 <span>{t('mod.ugc.level')}</span>
                                 <Select
-                                    style={{
-                                        width: 120,
-                                    }}
+                                    className={styles.levelSelect}
                                     onChange={handleChange}
                                     defaultValue={notHasLevels?"":levels[0].levelName}
                                     options={levels.map((level)=>({

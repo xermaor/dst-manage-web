@@ -5,13 +5,12 @@ import { message } from '../../../lib/feedback';
 import { useState, useEffect, type MouseEvent } from 'react';
 import { getGameDashboard } from '../../../api/validated/system';
 import { useTranslation } from "react-i18next";
+import styles from "./Environment.module.css";
 
 
 const antIcon = (
     <LoadingOutlined
-        style={{
-            fontSize: 24,
-        }}
+        className={styles.spinnerIcon}
         spin
     />
 );
@@ -98,9 +97,6 @@ const Environment = () => {
                 </div>
             )
             }
-            {/* <div className="container-children" style={{ height: "100%", }}>
-                <div id="environmentId" ></div>
-            </div> */}
         </>
     )
 }

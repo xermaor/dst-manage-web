@@ -1,9 +1,10 @@
 import {Button, Drawer} from "antd";
-import {useState, type CSSProperties} from "react";
+import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import BackupList from "../../Backup/BackupList/index.tsx";
+import styles from "./index.module.css";
 
-export default ({block, style}: {block?: boolean; style?: CSSProperties}) => {
+export default ({block}: {block?: boolean}) => {
 
     const [open, setOpen] = useState(false);
     const showDrawer = () => {
@@ -16,7 +17,7 @@ export default ({block, style}: {block?: boolean; style?: CSSProperties}) => {
 
     return (
         <>
-            <Button block={block} type="primary" onClick={showDrawer} style={style}>{t('panel.archive')}</Button>
+            <Button block={block} type="primary" onClick={showDrawer} className={styles.actionButton}>{t('panel.archive')}</Button>
             <Drawer
                 closable={{ placement: 'end' }}
                 title={t('panel.archive')} onClose={onClose} open={open} size={1200}>

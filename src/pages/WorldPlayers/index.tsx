@@ -6,8 +6,9 @@ import PageHeader from '../../components/ui/PageHeader';
 import Adminlist from '../Home/Adminlist';
 import Whitelist from '../Home/Whitelist';
 import Blacklist from '../Home/Blacklist';
+import PlayerInventory from './PlayerInventory';
 
-const TAB_KEYS = ['admin', 'whitelist', 'blacklist'] as const;
+const TAB_KEYS = ['admin', 'whitelist', 'blacklist', 'inventory'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 export default function WorldPlayers() {
@@ -20,6 +21,7 @@ export default function WorldPlayers() {
         { key: 'admin', label: t('menu.home.adminlist'), children: <Adminlist /> },
         { key: 'whitelist', label: t('menu.home.whitelist'), children: <Whitelist /> },
         { key: 'blacklist', label: t('menu.home.blacklist'), children: <Blacklist /> },
+        { key: 'inventory', label: t('player.inventory'), children: <PlayerInventory active={activeKey === 'inventory'} /> },
     ];
 
     return (

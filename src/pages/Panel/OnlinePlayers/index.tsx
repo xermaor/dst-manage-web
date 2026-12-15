@@ -17,6 +17,7 @@ import PlayerBtn from "./PlayerBtn.tsx";
 import PlayerDetailDrawer from "./PlayerDetailDrawer.tsx";
 import {Card} from "antd";
 import type {Player} from "../../../types";
+import styles from "./index.module.css";
 
 interface LevelInfo {
     key: string;
@@ -93,9 +94,7 @@ const Online = () => {
             title={t('panel.playerList')}
             extra={<Space size={8}>
                 <Select
-                    style={{
-                        width: 120,
-                    }}
+                    className={styles.levelSelect}
                     onChange={handleChange}
                     value={activeLevelName || undefined}
                     options={levels.map((level: LevelInfo) => ({
@@ -119,14 +118,7 @@ const Online = () => {
                             items={pagedPlayers}
                             rowKey={(item) => item.key || item.kuId || item.name}
                             itemRender={(item: Player) => (
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: 16,
-                                    padding: '12px 0',
-                                    borderBottom: '1px solid var(--app-border)',
-                                }}>
+                                <div className={styles.playerRow}>
                                     <Space align="center" size={'middle'}>
                                         <div>
                                             <Image preview={false} width={48}
@@ -136,7 +128,7 @@ const Online = () => {
                                             {item.name}
                                         </div>
                                         <div>
-                                                <span style={{color: '#1677ff'}}>
+                                                <span className={styles.kuId}>
                                                     <HiddenText text={item.kuId}/>
                                                 </span>
                                         </div>
@@ -153,7 +145,7 @@ const Online = () => {
                         />
                         {playerList.length > 0 && (
                             <Pagination
-                                style={{display: 'flex', justifyContent: 'flex-end', marginTop: 12}}
+                                className={styles.pagination}
                                 current={currentPage}
                                 pageSize={pageSize}
                                 total={playerList.length}

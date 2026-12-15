@@ -5,6 +5,7 @@ import {sendLevelCommand} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
 import {dstRoles, dstRolesMap} from "../../../utils/dst.ts";
 import style from "../../DstServerList/index.module.css";
+import styles from "./PlayerBtn.module.css";
 import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../../store/usePlayerListStore";
 import type {Player} from "../../../types";
@@ -222,9 +223,7 @@ export default ({player, levelName}: PlayerBtnProps) => {
                     <Space size={8} wrap>
                         <span>{t('panel.teleportToPlayer')}</span>
                         <Select
-                            style={{
-                                width: 300,
-                            }}
+                            className={styles.teleportSelect}
                             onChange={handleChange}
                             // defaultValue={notHasLevels?"":levels[0].levelName}
                             options={playerList.map((p: Player) => ({

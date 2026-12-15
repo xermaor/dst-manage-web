@@ -1,9 +1,9 @@
-import react, {useEffect, useImperativeHandle, type CSSProperties} from 'react'
+import react, {useEffect, useImperativeHandle} from 'react'
 import '../../utils/monacoEnvironment'
 import * as monaco from 'monaco-editor'
+import styles from './index.module.css'
 
 export interface MonacoEditorProps {
-    style?: CSSProperties;
     options?: monaco.editor.IStandaloneEditorConstructionOptions;
     className?: string;
 }
@@ -51,10 +51,7 @@ export const MonacoEditor = react.forwardRef<MonacoEditorHandle, MonacoEditorPro
         }
     }, [editorRef])
     return <>
-        <div ref={editorRef} style={props.style}/>
-        <span style={{
-            marginLeft: '12px',
-            color: 'red'
-        }}/>
+        <div ref={editorRef} className={props.className}/>
+        <span className={styles.errorIndicator}/>
     </>;
 })

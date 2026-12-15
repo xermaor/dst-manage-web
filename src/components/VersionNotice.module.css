@@ -1,0 +1,7 @@
+.alert {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    max-width: min(480px, calc(100% - 32px));
+    z-index: 2100;
+}

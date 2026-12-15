@@ -1,0 +1,11 @@
+.spaceFlex {
+    display: flex;
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+.levelSelect {
+    width: 120px;
+}

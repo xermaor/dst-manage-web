@@ -4,14 +4,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createBackup } from '../../../api/validated/backup';
 import { getErrorText } from '../../../lib/http';
-import type { CSSProperties } from 'react';
+import styles from './index.module.css';
 
 interface CreateBackUpBtnProps {
     block?: boolean;
-    style?: CSSProperties;
 }
 
-export default function CreateBackUpBtn({ block, style }: CreateBackUpBtnProps) {
+export default function CreateBackUpBtn({ block }: CreateBackUpBtnProps) {
     const { t } = useTranslation();
     const [pending, setPending] = useState(false);
 
@@ -28,7 +27,7 @@ export default function CreateBackUpBtn({ block, style }: CreateBackUpBtnProps) 
     };
 
     return (
-        <Button block={block} type="primary" loading={pending} style={style} onClick={() => void onClick()}>
+        <Button block={block} type="primary" loading={pending} className={styles.actionButton} onClick={() => void onClick()}>
             {t('panel.backup.create')}
         </Button>
     );

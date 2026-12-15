@@ -7,6 +7,7 @@ import {MonacoEditor} from "../../NewEditor/index.tsx";
 import {getPanelLog} from "../../../api/validated/game";
 import {useTheme} from "../../../hooks/useTheme";
 import type * as monaco from "monaco-editor";
+import styles from "./index.module.css";
 
 interface MonacoRefHandle {
     current: monaco.editor.IStandaloneCodeEditor | null;
@@ -44,23 +45,21 @@ export default ()=>{
 
     return(
         <>
-            <Space.Compact style={{width: '100%'}}>
+            <Space.Compact className={styles.logToolbar}>
                 <Input defaultValue="100" ref={inputRef}/>
                 <Button type="primary" onClick={() => pullLog()}>{t('panel.pull')}</Button>
             </Space.Compact>
             <br/><br/>
-            <MonacoEditor
-                ref={editorRef}
-                style={{
-                    "height": "530px",
-                    "width": "100%"
-                }}
-                options={{
-                    readOnly: true,
-                    language: 'go',
-                    theme: theme === 'dark'?'vs-dark':''
-                }}
-            />
+            <div className={styles.logEditorWrapper}>
+                <MonacoEditor
+                    ref={editorRef}
+                    options={{
+                        readOnly: true,
+                        language: 'go',
+                        theme: theme === 'dark'?'vs-dark':''
+                    }}
+                />
+            </div>
             <Button onClick={()=>{
                 window.location.href = `/api/game/dst-admin-go/log/download`
             }} icon={<DownloadOutlined />} type={'link'}>

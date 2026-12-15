@@ -1,0 +1,32 @@
+.topSpacing {
+    margin-top: 16px;
+}
+
+.targetRow {
+    margin-top: 16px;
+    margin-bottom: 12px;
+}
+
+.levelSelect {
+    width: 180px;
+}
+
+.codeInput {
+    font-family: monospace;
+}
+
+.announcementInput {
+    margin-top: 12px;
+}
+
+.actionBar {
+    margin-top: 12px;
+}
+
+.broadcastBar {
+    margin-top: 25px;
+}
+
+.sendButton {
+    margin-top: 12px;
+}

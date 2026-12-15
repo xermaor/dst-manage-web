@@ -7,6 +7,7 @@ import { getErrorText } from '../../../lib/http';
 import CreateBackUpBtn from './CreateBackUpBtn';
 import ArchiveList from './ArchiveList';
 import DstMapReviewer from './DstMapReviewer';
+import styles from './index.module.css';
 
 export default function OpBtnGroup() {
     const [updatePending, setUpdatePending] = useState(false);
@@ -38,8 +39,6 @@ export default function OpBtnGroup() {
         }
     };
 
-    const btnStyle = { height: 'auto', minHeight: 32, whiteSpace: 'normal' as const, lineHeight: 1.4, padding: '4px 12px' };
-
     return (
         <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} lg={8} xl={6}>
@@ -52,26 +51,26 @@ export default function OpBtnGroup() {
                     onConfirm={() => void runUpdate(true)}
                     onCancel={() => void runUpdate(false)}
                 >
-                    <Button block type="primary" loading={updatePending} disabled={repairPending} style={btnStyle}>
+                    <Button block type="primary" loading={updatePending} disabled={repairPending} className={styles.actionButton}>
                         {t('panel.updateGame')}
                     </Button>
                 </Popconfirm>
             </Col>
             <Col xs={24} sm={12} lg={8} xl={6}>
                 <Tooltip title={t('panel.repairModDownload.tip')}>
-                    <Button block loading={repairPending} disabled={updatePending} style={btnStyle} onClick={() => void repair()}>
+                    <Button block loading={repairPending} disabled={updatePending} className={styles.actionButton} onClick={() => void repair()}>
                         {t('panel.repairModDownload')}
                     </Button>
                 </Tooltip>
             </Col>
             <Col xs={24} sm={12} lg={8} xl={6}>
-                <CreateBackUpBtn block style={btnStyle} />
+                <CreateBackUpBtn block />
             </Col>
             <Col xs={24} sm={12} lg={8} xl={6}>
-                <ArchiveList block style={btnStyle} />
+                <ArchiveList block />
             </Col>
             <Col xs={24} sm={12} lg={8} xl={6}>
-                <DstMapReviewer block style={btnStyle} />
+                <DstMapReviewer block />
             </Col>
         </Row>
     );

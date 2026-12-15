@@ -5,6 +5,7 @@ import {PlusOutlined, MinusCircleOutlined, UploadOutlined, ExportOutlined, DownO
 import {useTranslation} from 'react-i18next';
 import {getKv, saveKv} from '../../api/validated/kv';
 import RemoteImportModal from '../../components/RemoteImportModal';
+import styles from './index.module.css';
 
 interface CustomCommandItem {
     key: string;
@@ -191,8 +192,8 @@ export default function CustomCommands() {
                                 {fields.map(({key, name, ...restField}) => (
                                     <Card
                                         key={key}
+                                        className={styles.categoryCard}
                                         size="small"
-                                        style={{marginBottom: '16px'}}
                                         extra={
                                             <Button
                                                 type="text"
@@ -216,22 +217,22 @@ export default function CustomCommands() {
                                         <Form.Item label={t('customCommands.items.label')}>
                                             <Form.List name={[name, 'items']} initialValue={[]}>
                                                 {(itemFields, {add: addItem, remove: removeItem}) => (
-                                                    <div style={{marginLeft: '16px'}}>
+                                                    <div className={styles.itemsList}>
                                                         {itemFields.map(({
                                                                                key: itemKey,
                                                                                name: itemName,
                                                                                ...restItemField
                                                                            }) => (
-                                                            <Space key={itemKey} style={{marginBottom: '8px'}}
+                                                            <Space key={itemKey} className={styles.itemRow}
                                                                    align="baseline">
                                                                 <Form.Item
                                                                     {...restItemField}
                                                                     name={[itemName, 'key']}
                                                                     rules={[{required: true, message: t('customCommands.item.key.required')}]}
-                                                                    style={{marginBottom: 0}}
+                                                                    className={styles.noMargin}
                                                                 >
                                                                     <Input placeholder={t('customCommands.item.key.placeholder')}
-                                                                           style={{width: '200px'}}/>
+                                                                           className={styles.boundedInput}/>
                                                                 </Form.Item>
 
                                                                 <Form.Item
@@ -241,10 +242,10 @@ export default function CustomCommands() {
                                                                         required: true,
                                                                         message: t('customCommands.item.name.required')
                                                                     }]}
-                                                                    style={{marginBottom: 0}}
+                                                                    className={styles.noMargin}
                                                                 >
                                                                     <Input placeholder={t('customCommands.item.name.placeholder')}
-                                                                           style={{width: '200px'}}/>
+                                                                           className={styles.boundedInput}/>
                                                                 </Form.Item>
 
                                                                 <Button
@@ -261,7 +262,7 @@ export default function CustomCommands() {
                                                             onClick={() => addItem({key: '', name: ''})}
                                                             block
                                                             icon={<PlusOutlined/>}
-                                                            style={{marginBottom: '16px'}}
+                                                            className={styles.addItemButton}
                                                         >
                                                             {t('customCommands.item.add')}
                                                         </Button>
@@ -277,7 +278,7 @@ export default function CustomCommands() {
                                     onClick={() => add({key: '', items: []})}
                                     block
                                     icon={<PlusOutlined/>}
-                                    style={{marginBottom: '24px'}}
+                                    className={styles.addCategoryButton}
                                 >
                                     {t('customCommands.category.add')}
                                 </Button>

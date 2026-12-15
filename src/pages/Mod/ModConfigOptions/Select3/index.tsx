@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Form, Select } from 'antd';
 import type {ModConfigOption, ModConfigOptionItem, ModConfigValue} from '../../types';
+import styles from './index.module.css';
 
 interface SelectOption {
     value: ModConfigValue;
@@ -31,11 +32,8 @@ function Select3({ item,defaultValue }: Select3Props) {
         label={item.label}
         name={item.name ?? undefined}>
         <Select<ModConfigValue, SelectOption>
-            className={isDefault ? '' : 'selected'}
+            className={isDefault ? styles.select : `selected ${styles.select}`}
             defaultValue={defaultValue === undefined?item.default: defaultValue}
-            style={{
-                width: 120,
-            }}
             onChange={(value: ModConfigValue) => {
                 setIsDefault(value === item.default)
             }}

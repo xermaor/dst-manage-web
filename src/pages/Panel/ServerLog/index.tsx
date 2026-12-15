@@ -9,7 +9,8 @@ import {MonacoEditor} from "../../NewEditor/index.tsx";
 import {sendLevelCommand} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
 import {useTheme} from "../../../hooks/useTheme";
-import style from "../../DstServerList/index.module.css";
+import dstStyle from "../../DstServerList/index.module.css";
+import styles from "./index.module.css";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
 import {Card} from "antd";
 import {useLogStream} from "../../../hooks/useLogStream";
@@ -159,9 +160,7 @@ export default () => {
                 title={t('panel.serverLog')}
                 extra={<Space>
                     <Select
-                        style={{
-                            width: 120,
-                        }}
+                        className={styles.levelSelect}
                         onChange={handleChange}
                         defaultValue={notHasLevels ? "" : levels[0].levelName}
                         options={levels.map((level: LevelInfo) => {
@@ -171,7 +170,7 @@ export default () => {
                             }
                         })}
                     />
-                    <Button style={{float: "right"}}
+                    <Button className={styles.downloadButton}
                             onClick={() => {
                                 window.location.href = `/api/game/level/server/download?fileName=server_log.txt&clusterName=${cluster}&levelName=${currentLevelName}`
                             }}
@@ -182,16 +181,12 @@ export default () => {
                     </Button>
                 </Space>}
             >
-                <Typography.Text type="secondary" style={{display: 'block', marginBottom: 12}}>
+                <Typography.Text type="secondary" className={styles.timeExplanation}>
                     {t('panel.serverLog.timeExplanation', {elapsed: processElapsed || t('panel.serverLog.notRunning')})}
                 </Typography.Text>
                 <MonacoEditor
-                    className={style.icon}
+                    className={`${dstStyle.icon} ${styles.logEditor}`}
                     ref={editorRef}
-                    style={{
-                        "height": "304px",
-                        "width": "100%",
-                    }}
                     options={{
                         readOnly: true,
                         language: 'java',
@@ -199,12 +194,7 @@ export default () => {
                     }}
                 />
                 <br/>
-                <Space.Compact
-                    style={{
-                        width: '100%',
-                        marginBottom: 12
-                    }}
-                >
+                <Space.Compact className={styles.commandBar}>
                     <Input defaultValue="" onChange={onchange}/>
                     <Button type="primary" onClick={() => sendInstruct(command)}>{t('panel.send')}</Button>
                 </Space.Compact>

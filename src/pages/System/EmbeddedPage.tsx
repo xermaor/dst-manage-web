@@ -1,3 +1,5 @@
+import styles from './EmbeddedPage.module.css';
+
 interface EmbeddedPageProps {
     url: string;
     width: string | number;
@@ -8,11 +10,7 @@ interface EmbeddedPageProps {
 function EmbeddedPage(props: EmbeddedPageProps) {
     return (
         <iframe
-            style={{
-                border: "none",
-                display: "block",
-                // transform: "scale(0.8)",
-            }}
+            className={styles.frame}
             src={props.url}
             width={props.width}
             height={props.height}

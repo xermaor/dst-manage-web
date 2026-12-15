@@ -2,6 +2,7 @@
 import {useEffect, useState} from 'react';
 import {Form, Select} from 'antd';
 import type {ModConfigOption, ModConfigOptionItem, ModConfigValue} from '../types';
+import styles from './Select2.module.css';
 
 interface SelectOption {
     value: ModConfigValue;
@@ -33,14 +34,7 @@ function Select2({item, defaultValue}: Select2Props) {
                     key={`${item.label ?? ''}${item.name ?? ''}`}
                     label={item.label}
                     name={item.name ?? undefined}>
-                    {/*
-                    // TODO 是否允许用户自己可以直接修改
-                    <TextArea
-                        style={{
-                            width: 360,
-                        }} defaultValue={JSON.stringify(defaultValue)} rows={4} showCount/>
-                    */}
-                    <span style={{width: 360}}>
+                    <span className={styles.jsonValue}>
                         {JSON.stringify(defaultValue)}
                     </span>
                 </Form.Item>

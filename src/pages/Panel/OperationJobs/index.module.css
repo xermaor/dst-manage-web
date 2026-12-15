@@ -1,0 +1,12 @@
+.stack {
+    width: 100%;
+}
+
+.header {
+    justify-content: space-between;
+    width: 100%;
+}
+
+.title {
+    margin: 0;
+}

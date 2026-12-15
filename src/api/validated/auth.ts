@@ -23,7 +23,7 @@ export async function getCurrentUser() {
 }
 
 export async function logout() {
-    await apiAction({ method: 'GET', url: '/api/logout' });
+    await apiAction({ method: 'POST', url: '/api/logout' });
 }
 
 export async function isFirstInit(): Promise<boolean> {

@@ -1,13 +1,13 @@
 import '../../utils/monacoEnvironment'
 import * as monaco from 'monaco-editor'
-import React, {useEffect, useRef, useImperativeHandle, forwardRef} from 'react';
+import {useEffect, useRef, useImperativeHandle, forwardRef} from 'react';
+import styles from './index.module.css';
 
 interface MonacoEditorProps {
     value?: string;
     language?: string;
     theme?: string;
     options?: monaco.editor.IStandaloneEditorConstructionOptions;
-    style?: React.CSSProperties;
     onChange?: (value: string) => void;
 }
 
@@ -21,7 +21,6 @@ const MonacoEditor2 = forwardRef<MonacoEditorRef, MonacoEditorProps>(({
                                                                           language = 'lua',
                                                                           theme = 'vs-dark',
                                                                           options = {},
-                                                                          style = {},
                                                                           onChange
                                                                       }, ref) => {
     const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -54,7 +53,7 @@ const MonacoEditor2 = forwardRef<MonacoEditorRef, MonacoEditorProps>(({
         },
     }), []);
 
-    return <div ref={containerRef} style={{width: '100%', height: '100%', ...style}}/>;
+    return <div ref={containerRef} className={styles.container}/>;
 });
 
 export default MonacoEditor2;

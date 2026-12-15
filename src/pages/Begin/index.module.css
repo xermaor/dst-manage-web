@@ -1,0 +1,19 @@
+.authCardWide:global(.auth-card) {
+    width: min(460px, 100%);
+}
+
+.title {
+    margin: 0;
+}
+
+.actionsRow {
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.languageSelect {
+    width: 120px;
+}

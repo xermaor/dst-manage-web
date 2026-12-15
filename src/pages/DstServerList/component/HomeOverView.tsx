@@ -3,6 +3,7 @@ import {useTranslation} from "react-i18next";
 import type {DstHomeSuccessInfo} from "../home/index.tsx";
 
 import style from "../index.module.css"
+import styles from "./HomeOverView.module.css";
 
 const {Paragraph} = Typography;
 
@@ -14,10 +15,7 @@ const HomeOverView = ({home}: HomeOverViewProps) => {
     const {t} = useTranslation()
     return (
     <>
-        <div style={{
-            height: '50vh',
-            overflowY: 'auto',
-        }}>
+        <div className={styles.overviewScroll}>
             <h3 className={style.icon}>{home.name}</h3>
             <span>{home.desc}</span>
             <br/>
@@ -26,9 +24,7 @@ const HomeOverView = ({home}: HomeOverViewProps) => {
                 <Space>
                     <div>
                         <Form.Item label={t('dstServerList.overview.directConnect')}>
-                            <Paragraph style={{
-                                color: '#4096ff'
-                            }} copyable>{`c_connect("${home.__addr}", ${home.port})`}</Paragraph>
+                            <Paragraph className={styles.connectCommand} copyable>{`c_connect("${home.__addr}", ${home.port})`}</Paragraph>
                         </Form.Item>
 
                         <Form.Item label={t('dstServerList.overview.version')}>

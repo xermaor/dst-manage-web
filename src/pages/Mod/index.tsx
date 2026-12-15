@@ -10,6 +10,7 @@ import {getErrorText} from "../../lib/http";
 import PageShell from "../../components/ui/PageShell";
 import PageHeader from "../../components/ui/PageHeader";
 import ModList from "./ModList/index.tsx";
+import ModCatalog from "./ModCatalog/index.tsx";
 
 import Workshop from "./Workshop/index.tsx";
 import UgcAcf from "./UgcAcf/index.tsx";
@@ -94,7 +95,6 @@ export default () => {
         modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>
     ) {
         const workshopMap = parseModoverrides(modoverrides);
-        //console.log("workshopMap", workshopMap)
 
         // subscribeModList.push({
         //     mod_config: {
@@ -164,7 +164,6 @@ export default () => {
         // 如果当前世界的 modoverrides 中有未订阅/未安装的 mod，仍显示出来用于编辑或删除。
         workshopMap.forEach((_value, key) => {
             if (subscribeModMap.get(key) === undefined) {
-                console.log("not subscribe mod: ", key)
                 visibleModList.push({
                     mod_config: {
                         author: "unknown",
@@ -195,7 +194,6 @@ export default () => {
     }
 
     function parseModoverrides(modoverrides: string) {
-        console.log(modoverrides)
         try {
             const result = parse(modoverrides) as Record<string, {configuration_options?: ModConfigValues}>
             const keys = Object.keys(result)
@@ -203,7 +201,6 @@ export default () => {
             keys.forEach((workshopId: string) => {
                 workshopMap.set(workshopId.replace('workshop-', '').replace('"', '').replace('"', ''), {...(result[workshopId]?.configuration_options || {})})
             })
-            console.log("modoverrides 解析对象", workshopMap)
             return workshopMap
         } catch (error: unknown) {
             void error
@@ -211,6 +208,16 @@ export default () => {
         }
     }
 
+
+    const reloadMyMods = async () => {
+        try {
+            const modInfoList = await getMyMods() as unknown as ModInfo[]
+            setmodList([...modInfoList])
+            setModDataList([...modInfoList])
+        } catch (error) {
+            message.error(getErrorText(error, t('mod.fetch.error')))
+        }
+    }
 
     const items = [
         {
@@ -232,6 +239,11 @@ export default () => {
             key: '3',
             label: t('mod.UgcMod'),
             children: <UgcAcf />,
+        },
+        {
+            key: '4',
+            label: t('mod.Catalog'),
+            children: <ModCatalog onInstalled={reloadMyMods} />,
         },
     ];
 

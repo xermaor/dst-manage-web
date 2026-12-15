@@ -2,6 +2,7 @@ import {Card, Descriptions, Divider, Drawer, Image, Progress, Skeleton, Space, T
 import {useTranslation} from "react-i18next";
 import {dstRoles} from '../../../utils/dst';
 import style from '../../DstServerList/index.module.css';
+import styles from './PlayerDetailDrawer.module.css';
 import {useEffect, useState} from "react";
 
 import {generateUUID} from "../../../utils/dateUitls.ts";
@@ -241,21 +242,21 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                 <>
                     {/* 三维状态 */}
                     <Card title={t('panel.playerStats')} size="small" loading={loading}>
-                        <Space orientation="vertical" style={{width: '100%'}} size="middle">
+                        <Space orientation="vertical" className={styles.fullWidth} size="middle">
                             <div>
-                                <div style={{marginBottom: 8}}>
+                                <div className={styles.statLabel}>
                                     <Tag color="#ff4d4f">{t('panel.health')}</Tag> {data.health.current.toFixed(1)}/{data.health.max}
                                 </div>
                                 <Progress percent={data.health.percent} strokeColor="#ff4d4f" showInfo={false}/>
                             </div>
                             <div>
-                                <div style={{marginBottom: 8}}>
+                                <div className={styles.statLabel}>
                                     <Tag color="#faad14">{t('panel.hunger')}</Tag> {data.hunger.current.toFixed(1)}/{data.hunger.max}
                                 </div>
                                 <Progress percent={data.hunger.percent} strokeColor="#faad14" showInfo={false}/>
                             </div>
                             <div>
-                                <div style={{marginBottom: 8}}>
+                                <div className={styles.statLabel}>
                                     <Tag color="#722ed1">{t('panel.sanity')}</Tag> {data.sanity.current.toFixed(1)}/{data.sanity.max}
                                 </div>
                                 <Progress percent={data.sanity.percent} strokeColor="#722ed1" showInfo={false}/>
@@ -287,20 +288,20 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                     <Divider/>
 
                     {/* 背包物品 */}
-                    <Card title={t('panel.backpackItems')} size="small" style={{marginBottom: 16}} loading={loading} extra={<Tag color="blue">{t('panel.quantity')}: {data.stats.backpack_count}</Tag>}>
+                    <Card title={t('panel.backpackItems')} size="small" className={styles.spacedCard} loading={loading} extra={<Tag color="blue">{t('panel.quantity')}: {data.stats.backpack_count}</Tag>}>
                         {data.backpack_items.length > 0 ? (
                             <div>
                                 {data.backpack_items.map((item: PlayerItem, index: number) => (
-                                    <div key={`${item.slot}-${index}`} style={{display: 'flex', alignItems: 'center', padding: '6px 0'}}>
+                                    <div key={`${item.slot}-${index}`} className={styles.itemRow}>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
-                                        <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>
+                                        <span className={styles.itemName}>{item.name}</span>
                                         <Tag color="blue">x{item.count}</Tag>
                                         <Tag color="green">{t('panel.freshness', {n: item.freshness})}</Tag>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <div style={{textAlign: 'center', color: '#999', padding: '20px 0'}}>
+                            <div className={styles.emptyState}>
                                 {t('panel.backpackEmpty')}
                             </div>
                         )}
@@ -311,16 +312,16 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                         {data.inventory_items.length > 0 ? (
                             <div>
                                 {data.inventory_items.map((item: PlayerItem, index: number) => (
-                                    <div key={`${item.slot}-${index}`} style={{display: 'flex', alignItems: 'center', padding: '6px 0'}}>
+                                    <div key={`${item.slot}-${index}`} className={styles.itemRow}>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
-                                        <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>
+                                        <span className={styles.itemName}>{item.name}</span>
                                         <Tag color="blue">x{item.count}</Tag>
                                         <Tag color="green">{t('panel.freshness', {n: item.freshness})}</Tag>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <div style={{textAlign: 'center', color: '#999', padding: '20px 0'}}>
+                            <div className={styles.emptyState}>
                                 {t('panel.inventoryEmpty')}
                             </div>
                         )}

@@ -1,0 +1,16 @@
+.loadingWrap {
+    text-align: center;
+    padding: 24px;
+}
+
+.popoverContent {
+    max-width: 300px;
+}
+
+.adImage {
+    margin-bottom: 8px;
+}
+
+.adDescription {
+    margin: 0;
+}

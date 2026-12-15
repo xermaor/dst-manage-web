@@ -30,6 +30,10 @@ function ThemedApp() {
         syncDayjsLocale(language);
     }, [language]);
 
+    useEffect(() => {
+        document.documentElement.style.setProperty('--theme-primary', themeConfig.colorPrimary);
+    }, [themeConfig.colorPrimary]);
+
     const tokens = {
         borderRadius: themeConfig.borderRadius,
         colorPrimary: themeConfig.colorPrimary,

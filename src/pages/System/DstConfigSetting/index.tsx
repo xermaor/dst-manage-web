@@ -7,6 +7,7 @@ import i18next from "../../../locales/i18n.tsx";
 import {getDstConfig, saveDstConfig} from "../../../api/validated/system";
 import {getErrorText} from "../../../lib/http";
 import MarkdownRender from "../../Help/MarkdownRender.tsx";
+import styles from './index.module.css';
 
 interface DstConfig {
     steamcmd?: string;
@@ -142,11 +143,11 @@ export default () => {
                 <MarkdownRender url={'misc/dst-dedicated-server-guide.es.md'} />
             </Drawer>
 
-                <Alert style={{marginBottom: '12px'}}
+                <Alert className={styles.alert}
                        title={t('setting.dstConfig.tips1')}
                        type="info" showIcon/>
                 {data.container_mode && (
-                    <Alert style={{marginBottom: '12px'}}
+                    <Alert className={styles.alert}
                            title={t('setting.dstConfig.containerMode.tips')}
                            type="warning" showIcon/>
                 )}

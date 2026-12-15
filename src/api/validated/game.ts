@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { apiAction, apiRequest, ApiError } from '../../lib/http';
+import { apiAction, apiRequest } from '../../lib/http';
 import {
     clusterIniResponseSchema,
     levelDataListSchema,
@@ -11,22 +11,6 @@ import {
     type LevelStatus,
 } from '../../lib/schemas';
 
-async function postWithLegacyGetFallback(
-    postConfig: { url: string; params?: Record<string, unknown>; data?: unknown },
-    legacyGetUrl: string,
-    params?: Record<string, unknown>,
-): Promise<void> {
-    try {
-        await apiAction({ method: 'POST', ...postConfig });
-    } catch (error) {
-        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
-            await apiAction({ method: 'GET', url: legacyGetUrl, params });
-            return;
-        }
-        throw error;
-    }
-}
-
 export async function getLevelStatuses(): Promise<LevelStatus[]> {
     return apiRequest(
         { method: 'GET', url: '/api/game/8level/status', params: { _t: Date.now() } },
@@ -36,20 +20,12 @@ export async function getLevelStatuses(): Promise<LevelStatus[]> {
 
 export async function setLevelEnabled(levelName: string, enabled: boolean): Promise<void> {
     const action = enabled ? 'start' : 'stop';
-    const params = { levelName };
-    await postWithLegacyGetFallback(
-        { url: `/api/game/8level/${action}`, params },
-        `/api/game/8level/${action}`,
-        params,
-    );
+    await apiAction({ method: 'POST', url: `/api/game/8level/${action}`, params: { levelName } });
 }
 
 export async function setAllLevelsEnabled(enabled: boolean): Promise<void> {
     const action = enabled ? 'start/all' : 'stop/all';
-    await postWithLegacyGetFallback(
-        { url: `/api/game/8level/${action}` },
-        `/api/game/8level/${action}`,
-    );
+    await apiAction({ method: 'POST', url: `/api/game/8level/${action}` });
 }
 
 export async function sendLevelCommand(levelName: string, command: string): Promise<void> {
@@ -104,7 +80,7 @@ export async function getPanelLog(lines: number | string): Promise<string[]> {
 }
 
 export async function applyPreinstall(name: string): Promise<void> {
-    await apiAction({ method: 'GET', url: '/api/game/preinstall', params: { name } });
+    await apiAction({ method: 'POST', url: '/api/game/preinstall', params: { name } });
 }
 
 export async function getClusterIni(): Promise<ClusterIni> {
@@ -132,14 +108,7 @@ function nameListPath(kind: NameListKind): string {
 }
 
 export async function getNameList(kind: NameListKind): Promise<string[]> {
-    try {
-        return await apiRequest({ method: 'GET', url: nameListPath(kind) }, nameListSchema);
-    } catch (error) {
-        if (kind === 'admin' && error instanceof ApiError && (error.status === 404 || error.status === 405)) {
-            return apiRequest({ method: 'GET', url: '/api/game/8level/adminilist' }, nameListSchema);
-        }
-        throw error;
-    }
+    return apiRequest({ method: 'GET', url: nameListPath(kind) }, nameListSchema);
 }
 
 const onlinePlayerSchema = z.object({
@@ -172,7 +141,7 @@ export async function getDstConfig(): Promise<Record<string, unknown>> {
 
 export async function cleanLevel(levelUuid: string): Promise<void> {
     await apiAction({
-        method: 'GET',
+        method: 'POST',
         url: '/api/game/clean/level',
         params: { level: levelUuid },
     });
@@ -193,21 +162,9 @@ export async function repairModDownload(): Promise<void> {
 
 export async function saveNameList(kind: NameListKind, list: string[]): Promise<void> {
     const bodyKey = kind === 'admin' ? 'adminlist' : kind;
-    try {
-        await apiAction({
-            method: 'POST',
-            url: nameListPath(kind),
-            data: { [bodyKey]: list },
-        });
-    } catch (error) {
-        if (kind === 'admin' && error instanceof ApiError && (error.status === 404 || error.status === 405)) {
-            await apiAction({
-                method: 'POST',
-                url: '/api/game/8level/adminilist',
-                data: { adminlist: list },
-            });
-            return;
-        }
-        throw error;
-    }
+    await apiAction({
+        method: 'POST',
+        url: nameListPath(kind),
+        data: { [bodyKey]: list },
+    });
 }

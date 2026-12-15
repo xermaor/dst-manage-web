@@ -37,6 +37,7 @@ export const navigation: NavItem[] = [
         labelKey: 'nav.world',
         icon: <GlobalOutlined />,
         children: [
+            { key: '/world/overview', path: '/world/overview', labelKey: 'menu.world.overview' },
             { key: '/world/cluster', path: '/world/cluster', labelKey: 'menu.home.clusterIni' },
             { key: '/world/players', path: '/world/players', labelKey: 'nav.world.players' },
             { key: '/world/levels', path: '/world/levels', labelKey: 'menu.levels.levels' },
@@ -69,6 +70,7 @@ export const navigation: NavItem[] = [
         icon: <SettingOutlined />,
         children: [
             { key: '/system', path: '/system', labelKey: 'menu.setting' },
+            { key: '/fleet', path: '/fleet', labelKey: 'menu.fleet' },
             { key: '/fl-patch', path: '/fl-patch', labelKey: 'menu.flPatch' },
             { key: '/lobby', path: '/lobby', labelKey: 'menu.lobby' },
             { key: '/links', path: '/links', labelKey: 'menu.link' },

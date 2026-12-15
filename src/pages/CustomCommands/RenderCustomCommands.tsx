@@ -3,6 +3,7 @@ import {Card, Empty, Spin} from 'antd';
 import {useTranslation} from 'react-i18next';
 import ItemsManager from '../TooManyItemsPlus/ItemsManager';
 import {getKv} from '../../api/validated/kv';
+import styles from './RenderCustomCommands.module.css';
 
 export default function RenderCustomCommands() {
     const {t} = useTranslation();
@@ -49,7 +50,7 @@ export default function RenderCustomCommands() {
         return (
             <Card>
                 <Spin description={t('customCommands.loading')}>
-                    <div style={{ height: '300px' }} />
+                    <div className={styles.loadingPlaceholder} />
                 </Spin>
             </Card>
         );

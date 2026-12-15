@@ -1,0 +1,11 @@
+.templateGroup {
+    width: 100%;
+}
+
+.templateRadio {
+    display: block;
+}
+
+.alertSpaced {
+    margin-top: 8px;
+}

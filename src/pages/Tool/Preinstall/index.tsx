@@ -6,6 +6,7 @@ import {useTranslation} from "react-i18next";
 
 import {applyPreinstall} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
+import styles from "./index.module.css";
 
 interface PreinstallItem {
     key?: string;
@@ -62,11 +63,11 @@ export default ({reload}: PreinstallProps) => {
                 <Spin spinning={spin} description={t('tool.preinstall.replacing')}>
                     <Form form={form} layout="vertical" initialValues={{template: 'default'}}>
                         <Form.Item name="template" label={t('tool.preinstall.worldTemplate')}>
-                            <Radio.Group style={{width: '100%'}} onChange={(event: RadioChangeEvent) => setName(event.target.value)}>
+                            <Radio.Group className={styles.templateGroup} onChange={(event: RadioChangeEvent) => setName(event.target.value)}>
                                 <Row gutter={[16,16]}>
                                     {preinstalls.map((item, index) => (
                                         <Col key={index} xs={24} sm={12} md={12} lg={8} xl={8}>
-                                            <Radio value={item.value} style={{display: 'block'}}>
+                                            <Radio value={item.value} className={styles.templateRadio}>
                                                 <Card hoverable>
                                                     <Space align="center">
                                                         <Avatar src={item.src} size="large"/>
@@ -86,11 +87,11 @@ export default ({reload}: PreinstallProps) => {
 
                     <Alert title={t('tool.preinstall.windowsPathWarning')}
                            type="warning" showIcon/>
-                    <Alert style={{marginTop: '8px'}}
+                    <Alert className={styles.alertSpaced}
                            title={t('tool.preinstall.riskWarning')}
                            type="warning" showIcon/>
                     <br/>
-                    <Alert style={{marginTop: '8px'}}
+                    <Alert className={styles.alertSpaced}
                            title={t('tool.preinstall.templateInfoNote')}
                            type="info" showIcon/>
                     <br/><br/>

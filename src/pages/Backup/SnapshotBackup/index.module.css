@@ -1,0 +1,15 @@
+.alertSpacingSm {
+    margin-bottom: 12px;
+}
+
+.alertSpacingMd {
+    margin-bottom: 16px;
+}
+
+.form {
+    max-width: 520px;
+}
+
+.fullWidth {
+    width: 100%;
+}

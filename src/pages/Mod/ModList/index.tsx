@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import _ from "lodash";
-import { Row, Col, Button, Space, Tooltip, Alert, Popconfirm, Spin, Select } from 'antd';
+import { Row, Col, Button, Space, Tooltip, Alert, Popconfirm, Spin, Select, Modal, Tag, Typography } from 'antd';
 import { message } from '../../../lib/feedback';
 import {useNavigate, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {format} from "lua-json";
 
-import {updateAllModInfos} from '../../../api/validated/mod';
+import {checkModUpdates, getModDiagnostics, updateAllModInfos} from '../../../api/validated/mod';
 import {updateLevels} from '../../../api/validated/game';
 import {getErrorText} from '../../../lib/http';
 import ModItem from "./ModItem/index.tsx";
@@ -15,6 +15,7 @@ import {useLevelsStore} from "../../../store/useLevelsStore";
 import i18n from "i18next";
 import {useUserPreferences} from "../../../hooks/useUserPreferences.ts";
 import type {ModConfigValues, ModInfo, ModLevel} from "../types";
+import styles from './index.module.css';
 
 interface ModListProps {
     modList: ModInfo[];
@@ -36,6 +37,9 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
     const {isDismissed, dismissAlert} = useUserPreferences()
 
     const [confirmLoading, setConfirmLoading] = useState(false);
+    const [checkingUpdates, setCheckingUpdates] = useState(false);
+    const [diagnosing, setDiagnosing] = useState(false);
+    const [modal, modalContext] = Modal.useModal();
     const [mod, setMod] = useState<ModInfo>({} as ModInfo)
     const [activeDefaultConfig, setActiveDefaultConfig] = useState<ModConfigValues>({})
     const modListRef = useRef(modList)
@@ -96,12 +100,10 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                     enabled: true
                 }
             })
-            console.log("结果",workShops)
             return format(workShops, {
                 singleQuote: false
             })
         } catch (error: unknown) {
-            console.log(error)
             message.warning(t('mod.parse.error'), (error instanceof Error ? error.message : String(error)) as unknown as number | undefined)
             return "return { error }"
         }
@@ -117,7 +119,6 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             ...item,
             modoverrides,
         }))
-        console.log("save all levels modoverrides", newLevels)
         return updateLevels(newLevels)
             .then(() => {
                 message.info(t('mod.save.ok'))
@@ -125,7 +126,6 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 return true
             })
             .catch((error: unknown) => {
-                console.log(error);
                 message.error(getErrorText(error, t('mod.save.error')))
                 return false
             })
@@ -149,10 +149,8 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 void reFlushLevels(cluster || '')
             })
             .catch((error: unknown) => {
-                console.log(error)
                 message.error(getErrorText(error, t('level.save.error')))
             })
-        console.log(newLevels)
     }
 
     function updateModConfigOptions() {
@@ -165,6 +163,81 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 message.warning(getErrorText(error, t('mod.update.error')))
             })
             .finally(() => setConfirmLoading(false))
+    }
+
+    const checkUpdates = async () => {
+        setCheckingUpdates(true)
+        try {
+            const result = await checkModUpdates(lang)
+            const updateIds = new Set(result.updates.map((item) => item.modId))
+            setModList((current) => current.map((item) => ({
+                ...item,
+                update: updateIds.has(item.modid),
+            })))
+            if (result.updates.length === 0) {
+                message.success(t('mod.checkUpdates.none'))
+                return
+            }
+            void modal.info({
+                title: t('mod.checkUpdates.found', { count: result.updates.length }),
+                width: 560,
+                content: (
+                    <Space orientation="vertical" size="small" className={styles.modalList}>
+                        {result.updates.map((item) => (
+                            <div key={item.modId}>
+                                <Typography.Text strong>{item.name || item.modId}</Typography.Text>
+                                <Typography.Text type="secondary" className={styles.modId}>
+                                    {item.modId}
+                                </Typography.Text>
+                            </div>
+                        ))}
+                    </Space>
+                ),
+            })
+        } catch (error) {
+            message.error(getErrorText(error, t('mod.checkUpdates.error')))
+        } finally {
+            setCheckingUpdates(false)
+        }
+    }
+
+    const diagnoseMods = async () => {
+        if (!selectedLevelUuid) {
+            message.warning(t('level.fetch.error'))
+            return
+        }
+        setDiagnosing(true)
+        try {
+            const report = await getModDiagnostics(selectedLevelUuid)
+            if (report.healthy) {
+                message.success(t('mod.diagnostics.healthy', { count: report.enabledMods.length }))
+                return
+            }
+            void modal.info({
+                title: t('mod.diagnostics.title'),
+                width: 640,
+                content: (
+                    <Space orientation="vertical" size="small" className={styles.modalList}>
+                        <Typography.Text>
+                            {t('mod.diagnostics.enabled', { count: report.enabledMods.length })}
+                        </Typography.Text>
+                        {report.issues.map((issue, index) => (
+                            <div key={`${issue.code}-${issue.modId ?? index}`}>
+                                <Tag color={issue.severity === 'error' ? 'red' : issue.severity === 'warning' ? 'orange' : 'blue'}>
+                                    {issue.code}
+                                </Tag>
+                                {issue.modId ? <Typography.Text strong>{issue.modId} </Typography.Text> : null}
+                                <Typography.Text>{issue.message}</Typography.Text>
+                            </div>
+                        ))}
+                    </Space>
+                ),
+            })
+        } catch (error) {
+            message.error(getErrorText(error, t('mod.diagnostics.error')))
+        } finally {
+            setDiagnosing(false)
+        }
     }
 
     const removeMod = (modId: string) => {
@@ -196,7 +269,6 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 return true
             })
             .catch((error: unknown) => {
-                console.log(error)
                 message.error(getErrorText(error, t('mod.delete.error')))
                 return false
             })
@@ -253,11 +325,10 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
 
     return (
         <div translate="no">
+            {modalContext}
             <Spin spinning={confirmLoading}>
                 {showModTips1Alert && (
-                    <div style={{
-                        paddingBottom: 8
-                    }}>
+                    <div className={styles.alertWrap}>
                         <Alert
                             title={t('mod.tips1')}
                             type={'info'}
@@ -273,9 +344,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 )}
 
                     {updateModSize.length > 0 && <>
-                        <div style={{
-                            paddingBottom: 8
-                        }}>
+                        <div className={styles.alertWrap}>
                             <Alert title={t('mod.update.pending.count', {count: updateModSize.length})} type="warning" showIcon
                                    closable/>
                         </div>
@@ -290,15 +359,19 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                         >
                             <Button type="primary">{t('mod.update.all')}</Button>
                         </Popconfirm>
+                        <Button loading={checkingUpdates} onClick={() => void checkUpdates()}>
+                            {t('mod.checkUpdates')}
+                        </Button>
+                        <Button loading={diagnosing} onClick={() => void diagnoseMods()}>
+                            {t('mod.diagnostics')}
+                        </Button>
                         <Tooltip
                             title={t('mod.tips3')}>
                             <Button type="primary"
                                     onClick={() => navigate(`/mod/add/:modId`)}>{t('mod.upload.modinfo')}</Button>
                         </Tooltip>
                         <Select
-                            style={{
-                                width: 120,
-                            }}
+                            className={styles.levelSelect}
                             onChange={handleChange}
                             value={selectedLevelUuid || undefined}
                             options={levels.map((level)=>{
@@ -310,21 +383,14 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                         />
                         <Button
                             type="primary"
-                            style={{
-                                backgroundColor: '#00B96B'
-                            }}
+                            className={styles.saveLevelButton}
                             onClick={()=>saveLevelMod()}
                         >{t('mod.save.to', {name: selectedLevel?.levelName || selectedLevel?.uuid || ''})}</Button>
                     </Space>
                     <br/><br/>
                     <Row gutter={24}>
                         <Col span={10} xs={24} md={10} lg={10}>
-                            <div className={'scrollbar'} style={{
-                                height: 'calc(100vh - 320px)',
-                                minHeight: '400px',
-                                overflowY: 'auto',
-                                overflowX: 'auto'
-                            }}>
+                            <div className={`scrollbar ${styles.modListScroll}`}>
                                 {modList.length > 0 && <div>
                                     {modList.map((item) =>
                                         <ModItem

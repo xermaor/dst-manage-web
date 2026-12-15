@@ -15,6 +15,7 @@ import {createLevel, deleteLevel, getLevels, updateLevels} from "../../api/valid
 import {getErrorText, rawRequest} from "../../lib/http";
 import type {LevelData, LevelServerIni} from "../../type";
 import {cave, forest, porkland} from "../../utils/dst";
+import styles from './index.module.css';
 
 // 世界标签组件
 interface LevelTagsProps {
@@ -48,12 +49,7 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
     const items: TabsProps['items'] = [
         {
             label: t('level.leveldataoverride'),
-            children: <div className={'scrollbar'} style={{
-                height: 'calc(100vh - 280px)',
-                minHeight: '400px',
-                maxHeight: '800px',
-                overflowY: 'auto',
-            }}>
+            children: <div className={`scrollbar ${styles.scrollArea}`}>
                 <Leveldataoverride dstWorldSetting={dstWorldSetting} porklandSetting={porklandSetting}
                                    levelName={levelName}
                                    level={level} changeLevel={changeLevel} has={has}/>
@@ -62,12 +58,7 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
         },
         {
             label: t('level.modoverrides'),
-            children: <div className={'scrollbar'} style={{
-                height: 'calc(100vh - 280px)',
-                minHeight: '400px',
-                maxHeight: '800px',
-                overflowY: 'auto',
-            }}><Modoverrides dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
+            children: <div className={`scrollbar ${styles.scrollArea}`}><Modoverrides dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
                              changeLevel={changeLevel} has={has}/>
             </div>,
             key: '2',
@@ -75,12 +66,7 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
         {
             key: '3',
             label: t('level.serverIni'),
-            children: <div className={'scrollbar'} style={{
-                height: 'calc(100vh - 340px)',
-                minHeight: '400px',
-                maxHeight: '800px',
-                overflowY: 'auto',
-            }}><ServerIni dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
+            children: <div className={`scrollbar ${styles.scrollAreaCompact}`}><ServerIni dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
                           changeLevel={changeLevel} has={has}/>
             </div>,
         },
@@ -129,15 +115,9 @@ const Leveldataoverride: React.FC<LevelItemProps> = (props) => {
             forceRender: true,
             key: '2',
             label: t('level.edit'),
-            children: <div>
+            children: <div className={styles.editor}>
                 <MonacoEditor2 ref={editorRef}
                                theme={theme === 'dark' ? 'vs-dark' : ''}
-                               style={{
-                                   "height": "calc(100vh - 340px)",
-                                   "minHeight": "300px",
-                                   "maxHeight": "600px",
-                                   "width": "100%"
-                               }}
                                onChange={updateOverride}
                 />
             </div>,
@@ -159,15 +139,9 @@ const Modoverrides: React.FC<LevelItemProps> = (props) => {
         editorRef.current?.setValue(props.level?.modoverrides || '')
     }, [props.level?.modoverrides]);
     return (<>
-        <div>
+        <div className={styles.editor}>
             <MonacoEditor2 ref={editorRef}
                            theme={theme === 'dark' ? 'vs-dark' : ''}
-                           style={{
-                               "height": "calc(100vh - 340px)",
-                               "minHeight": "300px",
-                               "maxHeight": "600px",
-                               "width": "100%"
-                           }}
                            onChange={value => {
                                if (props.changeLevel) {
                                    props.changeLevel(props.levelName || '', {modoverrides: value})
@@ -228,9 +202,7 @@ const ServerIni: React.FC<LevelItemProps> = (props) => {
                 name="server_port"
                 tooltip={t('serverini.tooltip.server_port')}
             >
-                <InputNumber style={{
-                    width: '100%',
-                }} placeholder={t('serverini.placeholder.server_port')} disabled={!props.has('allowEditingServerIni')}/>
+                <InputNumber className={styles.fullWidth} placeholder={t('serverini.placeholder.server_port')} disabled={!props.has('allowEditingServerIni')}/>
             </Form.Item>
 
             <Form.Item
@@ -255,9 +227,7 @@ const ServerIni: React.FC<LevelItemProps> = (props) => {
                 tooltip={t('serverini.tooltip.id')}
             >
                 <InputNumber
-                    style={{
-                        width: '100%',
-                    }}
+                    className={styles.fullWidth}
                     placeholder={t('serverini.id')}/>
             </Form.Item>
 
@@ -275,9 +245,7 @@ const ServerIni: React.FC<LevelItemProps> = (props) => {
                 name='authentication_port'
                 tooltip={t('serverini.authentication_port')}
             >
-                <InputNumber style={{
-                    width: '100%',
-                }} placeholder={t('serverini.authentication_port')} disabled={!props.has('allowEditingServerIni')}/>
+                <InputNumber className={styles.fullWidth} placeholder={t('serverini.authentication_port')} disabled={!props.has('allowEditingServerIni')}/>
             </Form.Item>
 
             <Form.Item
@@ -286,9 +254,7 @@ const ServerIni: React.FC<LevelItemProps> = (props) => {
                 tooltip={t('serverini.master_server_port')}
             >
                 <InputNumber
-                    style={{
-                        width: '100%',
-                    }}
+                    className={styles.fullWidth}
                     placeholder={t('serverini.master_server_port')} disabled={!props.has('allowEditingServerIni')}/>
             </Form.Item>
         </Form>
@@ -406,7 +372,7 @@ const Level2 = () => {
                                         renameForm.setFieldsValue({newLevelName: updatedLevel.levelName})
                                         setOpenRename(true)
                                     }}
-                                    style={{cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}
+                                    className={styles.tabLabel}
                                 >
                                     <span>{updatedLevel.levelName}</span>
                                     <LevelTags
@@ -487,7 +453,7 @@ const Level2 = () => {
                                             renameForm.setFieldsValue({newLevelName: level.levelName})
                                             setOpenRename(true)
                                         }}
-                                        style={{cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}
+                                        className={styles.tabLabel}
                                     >
                                         <span>{level.levelName}</span>
                                         <LevelTags
@@ -649,7 +615,7 @@ const Level2 = () => {
                                             renameForm.setFieldsValue({newLevelName: level.levelName})
                                             setOpenRename(true)
                                         }}
-                                        style={{cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}
+                                        className={styles.tabLabel}
                                     >
                                         <span>{level.levelName}</span>
                                         <LevelTags
@@ -725,7 +691,7 @@ const Level2 = () => {
                             renameForm.setFieldsValue({newLevelName: levelName})
                             setOpenRename(true)
                         }}
-                        style={{cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}
+                        className={styles.tabLabel}
                     >
                         <span>{levelName}</span>
                         <LevelTags
@@ -928,7 +894,7 @@ const Level2 = () => {
                                             renameForm.setFieldsValue({newLevelName: level.levelName})
                                             setOpenRename(true)
                                         }}
-                                        style={{cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}
+                                        className={styles.tabLabel}
                                     >
                                         <span>{newLevelName}</span>
                                         <LevelTags
@@ -973,7 +939,7 @@ const Level2 = () => {
                     closable
                     onClose={() => {
                     }}
-                    style={{marginBottom: 12}}
+                    className={styles.renameTip}
                     action={[
                         <Button type={'link'} onClick={() => {
                             localStorage.setItem('level2-rename-tip-dismissed', 'true')
@@ -988,10 +954,7 @@ const Level2 = () => {
             </>)}
             <Tabs
                 tabPlacement={'top'}
-                style={{
-                    height: 'calc(100vh - 240px)',
-                    minHeight: '500px',
-                }}
+                className={styles.levelTabs}
                 hideAdd
                 type="editable-card"
                 onChange={onChange}

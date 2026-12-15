@@ -7,6 +7,7 @@ import {saveAutoCheck2} from "../../../api/validated/system";
 import {getErrorText} from "../../../lib/http";
 import DstEmoji from "../../DstServerList/DstEmoji/index.tsx";
 import style from "../../DstServerList/index.module.css";
+import styles from './Recovery.module.css';
 
 
 const {TextArea} = Input;
@@ -115,7 +116,7 @@ export default ({isGameUpdate, isMod, autoCheck, checkType}: RecoveryProps) => {
                     >
                         <InputNumber
                             suffix={t('setting.delay.unit')}
-                            style={{width: 120,}}
+                            className={styles.numberInput}
                             min={1}
                             placeholder={t('setting.delay.placeholder')}/>
                     </Form.Item>
@@ -125,7 +126,7 @@ export default ({isGameUpdate, isMod, autoCheck, checkType}: RecoveryProps) => {
                     >
                         <InputNumber
                             suffix={t('setting.announcementCount.unit')}
-                            style={{width: 120,}}
+                            className={styles.numberInput}
                             min={1}
                             placeholder={t('setting.announcementCount.label')}/>
                     </Form.Item>
@@ -136,7 +137,7 @@ export default ({isGameUpdate, isMod, autoCheck, checkType}: RecoveryProps) => {
                 >
                     <InputNumber
                         suffix={t('backup.snapshotBackup.interval.minute')}
-                        style={{width: 120,}}
+                        className={styles.numberInput}
                         min={1}
                         placeholder={t('setting.detectionInterval.placeholder')}/>
                 </Form.Item>

@@ -4,6 +4,7 @@ import { message } from '../../../lib/feedback';
 import type { ColorPickerProps, GetProp } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useThemeConfigStore, type ThemeData } from '../../../store/useThemeConfigStore';
+import styles from './index.module.css';
 
 
 type Color = Extract<GetProp<ColorPickerProps, 'value'>, { cleared: boolean }>;
@@ -29,7 +30,7 @@ const ThemeSetting: React.FC = () => {
     };
 
     return (
-        <div style={{ padding: '24px' }}>
+        <div className={styles.page}>
             <Space>
                 <Input placeholder={t('setting.theme.testInput.placeholder')} />
                 <Button type="primary">{t('setting.theme.previewButton')}</Button>

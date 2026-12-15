@@ -8,6 +8,7 @@ import { getErrorText } from '../../../lib/http';
 import { useLevelsStore } from '../../../store/useLevelsStore';
 import OtherIOrder from '../../TooManyItemsPlus/OtherIOrder';
 import PageShell from '../../../components/ui/PageShell';
+import styles from './index.module.css';
 
 interface LevelInfo {
     key: string;
@@ -59,17 +60,17 @@ export default function RemoteControl() {
         <PageShell>
             <Spin spinning={pending} description={t('panel.command.sending')}>
                 <OtherIOrder />
-                <div style={{ marginTop: 16 }}>
+                <div className={styles.topSpacing}>
                     <Alert
                         type="info"
                         showIcon
                         title={t('panel.remote.target', { defaultValue: '命令将发送到当前选择的世界' })}
                     />
                 </div>
-                <Space wrap style={{ marginTop: 16, marginBottom: 12 }}>
+                <Space wrap className={styles.targetRow}>
                     <Select
                         value={activeLevelUuid || undefined}
-                        style={{ width: 180 }}
+                        className={styles.levelSelect}
                         placeholder={t('panel.levelName')}
                         onChange={setLevelUuid}
                         options={levels.map((level) => ({ value: level.key, label: level.levelName }))}
@@ -80,9 +81,9 @@ export default function RemoteControl() {
                     value={command}
                     onChange={(event) => setCommand(event.target.value)}
                     placeholder={t('panel.remote.commandPlaceholder', { defaultValue: '输入控制台命令' })}
-                    style={{ fontFamily: 'monospace' }}
+                    className={styles.codeInput}
                 />
-                <div style={{ marginTop: 12 }}>
+                <div className={styles.actionBar}>
                     <Space wrap>
                         <Button
                             type="primary"
@@ -101,7 +102,7 @@ export default function RemoteControl() {
                         </Button>
                     </Space>
                 </div>
-                <div style={{ marginTop: 25 }}>
+                <div className={styles.broadcastBar}>
                     <Alert
                         type="info"
                         showIcon
@@ -113,14 +114,14 @@ export default function RemoteControl() {
                     value={announcement}
                     onChange={(event) => setAnnouncement(event.target.value)}
                     placeholder={t('panel.remote.messagePlaceholder', { defaultValue: '输入广播消息' })}
-                    style={{ marginTop: 12 }}
+                    className={styles.announcementInput}
                 />
                 <Button
                     type="primary"
                     icon={<SendOutlined />}
                     onClick={() => void runCommand(`c_announce("${announcement}")`)}
                     disabled={pending || !announcement.trim()}
-                    style={{ marginTop: 12 }}
+                    className={styles.sendButton}
                 >
                     {t('panel.remote.send.message')}
                 </Button>

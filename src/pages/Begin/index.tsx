@@ -9,6 +9,7 @@ import { initFirst, login } from '../../api/validated/auth';
 import { getErrorText } from '../../lib/http';
 import { LANGUAGES } from '../../layout/Language.tsx';
 import '../Login/index.css';
+import styles from './index.module.css';
 
 interface InitFormValues {
     username: string;
@@ -67,22 +68,14 @@ export default function Begin() {
 
     return (
         <div className="auth-page">
-            <div className="auth-card motion-fade-in" style={{ width: 'min(460px, 100%)' }}>
+            <div className={`auth-card motion-fade-in ${styles.authCardWide}`}>
                 <div className="auth-brand">
-                    <Typography.Title level={3} style={{ margin: 0 }}>
+                    <Typography.Title level={3} className={styles.title}>
                         {t('begin.welcome.title')}
                     </Typography.Title>
                 </div>
                 {current < 1 ? <Welcome /> : <Register form={form} />}
-                <div
-                    style={{
-                        marginTop: 24,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        flexWrap: 'wrap',
-                    }}
-                >
+                <div className={styles.actionsRow}>
                     <div>
                         {current > 0 && (
                             <Button onClick={() => setCurrent(current - 1)} disabled={submitting}>
@@ -95,7 +88,7 @@ export default function Begin() {
                                 onChange={changeLanguage}
                                 options={LANGUAGES}
                                 fieldNames={{ value: 'key', label: 'label' }}
-                                style={{ width: 120 }}
+                                className={styles.languageSelect}
                                 aria-label="language"
                             />
                         )}

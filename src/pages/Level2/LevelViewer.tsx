@@ -3,6 +3,7 @@ import { Alert, Col, Row, Select, Tabs } from "antd";
 import { message } from '../../lib/feedback';
 import {parse, format} from "lua-json";
 import './index.css';
+import styles from './LevelViewer.module.css';
 import {useTranslation} from "react-i18next";
 import i18n from "../../locales/i18n.tsx";
 
@@ -64,6 +65,22 @@ function getLevelObject(value: string): LevelObject {
     }
 }
 
+interface AtlasIconProps {
+    imageUrl: string;
+    x: number;
+    y: number;
+}
+
+const AtlasIcon: React.FC<AtlasIconProps> = ({ imageUrl, x, y }) => {
+    const setNode = React.useCallback((node: HTMLDivElement | null) => {
+        if (!node) return;
+        node.style.setProperty('--atlas-image', `url(${imageUrl})`);
+        node.style.setProperty('--atlas-x', `${x}%`);
+        node.style.setProperty('--atlas-y', `${y}%`);
+    }, [imageUrl, x, y]);
+    return <div ref={setNode} className={styles.itemIcon} />;
+};
+
 interface GroupProps {
     leveldataoverride?: string;
     data?: SettingGroups;
@@ -113,7 +130,7 @@ const Group: React.FC<GroupProps> = ({
             {Object.keys(data)
                 .sort((a, b) => data[a].order - data[b].order)
                 .map(key =>
-                    <div key={key} style={{ overflow: 'hidden' }}>
+                    <div key={key} className={styles.groupSection}>
                         <h3>{data[key].text}</h3>
                         <Row gutter={[16, 16]}>
                             {Object.entries(data[key].items)
@@ -132,15 +149,13 @@ const Group: React.FC<GroupProps> = ({
                                                 : undefined
                                     return (
                                         <Col key={key2} xs={24} sm={12} md={8} lg={8} xl={4}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                                <div style={{
-                                                    width: '64px',
-                                                    height: '64px',
-                                                    flexShrink: 0,
-                                                    backgroundImage: `url(${getWebp(key, key2)})`,
-                                                    backgroundPosition: `-${Math.round(value.image.x * data[key].atlas.width / data[key].atlas.item_size) * 100}% -${Math.round(value.image.y * data[key].atlas.height / data[key].atlas.item_size) * 100}%`
-                                                }}/>
-                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div className={styles.itemRow}>
+                                                    <AtlasIcon
+                                                        imageUrl={getWebp(key, key2)}
+                                                        x={-(Math.round(value.image.x * data[key].atlas.width / data[key].atlas.item_size) * 100)}
+                                                        y={-(Math.round(value.image.y * data[key].atlas.height / data[key].atlas.item_size) * 100)}
+                                                    />
+                                                    <div className={styles.itemContent}>
                                                     <span>{value.text}</span>
                                                     <Item
                                                         options={options}
@@ -204,11 +219,10 @@ const Item: React.FC<ItemProps> = ({
     return (
         <div>
             <Select
-                style={{width: '100%'}}
                 value={currentValue}
                 defaultValue={defaultValue}
                 onChange={handleChange}
-                className={selectClassName}
+                className={`${styles.fullWidthSelect} ${selectClassName}`}
                 options={options}
             />
         </div>
@@ -359,16 +373,12 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
 
     return (
         <>
-            <div className={'scrollbar'} style={{
-                "height": "calc(100vh - 420px)",
-                "minHeight": "300px",
-                overflowY: 'auto',
-            }}>
+            <div className={`scrollbar ${styles.editorScroll}`}>
                 {levelType === 'forest' && <Tabs items={forestItems}/>}
                 {levelType === 'cave' && <Tabs items={caveItems}/>}
                 {levelType === 'porkland' && <Tabs items={porklandItems}/>}
                 {(levelType !== 'forest' && levelType !== 'cave' && levelType !== 'porkland') && (
-                    <Alert style={{marginBottom: '4px'}} title={`${t("level.warning.not.support.view")} ${levelType}`}
+                    <Alert className={styles.supportAlert} title={`${t("level.warning.not.support.view")} ${levelType}`}
                            type="info" showIcon closable/>
                 )}
             </div>

@@ -1,0 +1,7 @@
+.actionButton {
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+    line-height: 1.4;
+    padding: 4px 12px;
+}

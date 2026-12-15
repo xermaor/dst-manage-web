@@ -1,0 +1,22 @@
+.levelSelect {
+    width: 120px;
+}
+
+.playerRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.kuId {
+    color: #1677ff;
+}
+
+.pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}

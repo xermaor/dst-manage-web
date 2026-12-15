@@ -8,6 +8,7 @@ import HiddenText from '../../Home/HiddenText/HiddenText';
 import { dstSeason, dstSegs, getDstMod } from '../../../utils/dst';
 import { usePlayerListStore } from '../../../store/usePlayerListStore';
 import OpBtnGroup from '../OpBtnGroup';
+import styles from './index.module.css';
 
 interface ArchiveSeason {
     ElapsedDaysInSeason?: number;
@@ -94,8 +95,8 @@ export default function GameArchive() {
     return (
         <Card title={t('panel.serverInfo')}>
             <OpBtnGroup />
-            <div style={{ marginTop: 16 }} />
-            {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} /> : null}
+            <div className={styles.spacer} />
+            {error ? <Alert type="error" showIcon title={error} className={styles.errorAlert} /> : null}
             {dstConfig.beta !== 1 && archive.version !== archive.lastVersion && archive.version !== 0 && archive.version !== undefined ? (
                 <Alert
                     action={(

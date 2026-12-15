@@ -14,6 +14,7 @@ import { useQuery } from '../../lib/query';
 import { getErrorText } from '../../lib/http';
 import { translateFormat } from '../../utils/dateUitls';
 import { dstRolesMap } from '../../utils/dst';
+import styles from './index.module.css';
 
 const { RangePicker } = DatePicker;
 
@@ -89,7 +90,7 @@ export default function Dashboard() {
 
     return (
         <PageShell maxWidth="fluid">
-            <Card style={{ marginBottom: 16 }}>
+            <Card className={styles.toolbarCard}>
                 <Space wrap size={16}>
                     <RangePicker
                         value={range}
@@ -118,7 +119,7 @@ export default function Dashboard() {
             <UserStatistic />
 
             {stats.error ? (
-                <div style={{ marginTop: 16 }}>
+                <div className={styles.errorState}>
                     <ErrorState
                         title="统计数据加载失败"
                         description={getErrorText(stats.error)}
@@ -127,7 +128,7 @@ export default function Dashboard() {
                 </div>
             ) : null}
 
-            <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+            <Row gutter={[16, 16]} className={styles.statsRow}>
                 <Col xs={24} xl={12}>
                     <Card title={t('playerActiveOfThisWeek')}>
                         {stats.loading && !stats.data ? (

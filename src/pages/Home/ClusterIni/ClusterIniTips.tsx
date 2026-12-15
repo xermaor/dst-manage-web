@@ -4,6 +4,7 @@ import type {CSSProperties} from "react";
 import {useTranslation} from "react-i18next";
 import {CaretRightOutlined} from "@ant-design/icons";
 import {useTheme} from "../../../hooks/useTheme";
+import styles from "./ClusterIniTips.module.css";
 
 
 const { Title, Paragraph, Text, Link } = Typography;
@@ -14,11 +15,8 @@ export default ()=>{
 
     const { token } = antTheme.useToken();
     const panelStyle = {
-        marginBottom: 24,
         background: token.colorFillAlter,
         borderRadius: token.borderRadiusLG,
-        border: 'none',
-        marginRight: '8px'
     };
 
     const getTips = (panelStyle: CSSProperties) => [
@@ -51,6 +49,7 @@ export default ()=>{
                     </Paragraph>
                 </Typography>,
             style: panelStyle,
+            className: styles.panel,
         },
         {
             key: '2',
@@ -63,6 +62,7 @@ export default ()=>{
                     {t('clusterIniTips.serverTandem.explanation')}
                 </>,
             style: panelStyle,
+            className: styles.panel,
         },
     ]
 
@@ -72,9 +72,7 @@ export default ()=>{
                 bordered={false}
                 // defaultActiveKey={['1']}
                 expandIcon={({ isActive }: { isActive?: boolean }) => <CaretRightOutlined rotate={isActive ? 90 : 0} />}
-                style={{
-                    background: theme === 'dark'?'#1E1E1E':'#FFFFFF',
-                }}
+                className={theme === 'dark' ? styles.collapseDark : styles.collapseLight}
                 items={getTips(panelStyle)}
             />
 

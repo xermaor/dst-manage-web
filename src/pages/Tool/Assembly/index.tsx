@@ -9,6 +9,7 @@ import {MinusCircleOutlined, PlusOutlined} from "@ant-design/icons";
 import {getLevels, updateLevels} from "../../../api/validated/game";
 import {getErrorText} from "../../../lib/http";
 import type {LevelData} from "../../../type";
+import styles from "./index.module.css";
 
 
 type WorldConfigItem = {
@@ -251,9 +252,7 @@ const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveW
                                 <div key={key}>
                                     <Space
                                         key={key}
-                                        style={{
-                                            display: 'flex',
-                                        }}
+                                        className={styles.spaceFlex}
                                         align="baseline"
                                         size={[8, 16]}
                                         wrap
@@ -366,11 +365,7 @@ const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveW
             />
             <br/>
             <Space size={16} wrap>
-                <Space.Compact
-                    style={{
-                        width: '100%',
-                    }}
-                >
+                <Space.Compact className={styles.fullWidth}>
                     <Input defaultValue={workshopId} ref={inputRef} placeholder={t('tool.assembly.modIdPlaceholder')}/>
                     <Button type="primary" onClick={() => {
                         updateWorkshopId(inputRef.current?.input?.value || '')
@@ -404,9 +399,7 @@ const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: SyncConfigProps)=
             <Space size={16} wrap>
                 <Select
                     defaultValue={levels[0]?.uuid}
-                    style={{
-                        width: 120,
-                    }}
+                    className={styles.levelSelect}
                     // onChange={handleChange}
                     options={levels.map((level)=>{
                         return{
@@ -419,9 +412,7 @@ const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: SyncConfigProps)=
                 <Select
                     mode="multiple"
                     defaultValue={levels[0]?.uuid}
-                    style={{
-                        width: 120,
-                    }}
+                    className={styles.levelSelect}
                     // onChange={handleChange}
                     options={levels.map((level)=>{
                         return{

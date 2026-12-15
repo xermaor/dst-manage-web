@@ -1,0 +1,31 @@
+.stack {
+    width: 100%;
+    padding-block: 8px;
+}
+
+.header {
+    justify-content: space-between;
+    width: 100%;
+}
+
+.title {
+    margin: 0;
+}
+
+.modeSelect {
+    width: 180px;
+}
+
+.urlRow {
+    width: 100%;
+}
+
+.urlInput {
+    width: 420px;
+    max-width: 100%;
+}
+
+.shaInput {
+    width: 360px;
+    max-width: 100%;
+}

@@ -1,5 +1,6 @@
 import {useTranslation} from "react-i18next";
 import type {ChangeEvent} from "react";
+import styles from "./SwitchLanguage.module.css";
 
 const langs = {
     en: {nativeName: 'English'},
@@ -17,7 +18,7 @@ export default () => {
             }}>
                 {(Object.keys(langs) as Array<keyof typeof langs>).map((lng) => (
                     <option key={lng} value={lng} label={langs[lng].nativeName}
-                            style={{fontWeight: i18n.resolvedLanguage === lng ? 'bold' : 'normal'}}/>
+                            className={i18n.resolvedLanguage === lng ? styles.activeOption : undefined}/>
                 ))}
             </select>
         </div>
