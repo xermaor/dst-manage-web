@@ -18,7 +18,6 @@ interface PlayersProps {
     players?: DstHomePlayer[];
 }
 
-// eslint-disable-next-line react/prop-types
 const Players = ({ players }: PlayersProps) =>  {
     
     return (

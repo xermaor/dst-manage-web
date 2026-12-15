@@ -9,7 +9,6 @@ interface BackupStatisticProps {
     data: number | string;
 }
 
-// eslint-disable-next-line react/prop-types
 const BackupStatistic = ({size, data}: BackupStatisticProps) => {
     const {t} = useTranslation()
     return (

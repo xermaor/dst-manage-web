@@ -111,6 +111,7 @@ export interface LevelData {
   leveldataoverride: string;
   modoverrides: string;
   server_ini: LevelServerIni;
+  [key: string]: unknown;
 }
 
 export interface CreateLevelData {

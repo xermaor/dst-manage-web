@@ -1,6 +1,7 @@
 import {Typography, Popover, Image, Spin} from "antd";
 import {useEffect, useState} from "react";
-import axios from "axios";
+import {z} from "zod";
+import {rawRequest} from "../../lib/http";
 import {base64ToUtf8} from "../../utils/encoding.ts";
 import {AdData} from "../../types";
 
@@ -11,9 +12,9 @@ export const Ad = () => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        axios.get('/api/dst-static/ad/ad.json')
-            .then(response => {
-                return JSON.parse(base64ToUtf8(response.data))
+        rawRequest({url: '/api/dst-static/ad/ad.json', responseType: 'text'}, z.string())
+            .then(encoded => {
+                return JSON.parse(base64ToUtf8(encoded)) as AdData
             })
             .then(data => {
                 setAdData(data)

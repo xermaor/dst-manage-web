@@ -3,12 +3,10 @@ import {useTranslation} from "react-i18next";
 import {dstRoles} from '../../../utils/dst';
 import style from '../../DstServerList/index.module.css';
 import {useEffect, useState} from "react";
-import {sendCommandApi} from "../../../api/commdApi.ts";
-import {useParams} from "react-router-dom";
+
 import {generateUUID} from "../../../utils/dateUitls.ts";
-import {readLevelServerLogApi} from "../../../api/levelApi.ts";
+import {getLevelServerLog, sendLevelCommand} from "../../../api/validated/game";
 import type {Player} from "../../../types";
-import type {ApiResponse} from "../../../type";
 
 interface PlayerStat {
     max: number;
@@ -169,7 +167,7 @@ interface PlayerDetailDrawerProps {
 export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) => {
     if (!player) return null;
     const {t} = useTranslation();
-    const {cluster} = useParams();
+;
     const [data, setData] = useState<PlayerDetailData | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -180,20 +178,18 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                 setLoading(true);
                 const uuid = generateUUID() + player.kuId;
                 // 注意：模板字符串中的转义字符可能需要根据实际语言环境调整
-                // 原代码: GetPlayerData(\"${player.kuId}\", \"${uuid}\")
+                // 原代码: GetPlayerData("${player.kuId}", "${uuid}")
                 // 如果这是发送给 Lua/特定脚本引擎的命令，请确保引号转义正确
-                const command = `print(ToJSONStr(GetPlayerData(\"${player.kuId}\", \"${uuid}\")))`;
+                const command = `print(ToJSONStr(GetPlayerData("${player.kuId}", "${uuid}")))`;
 
-                const commandResp: ApiResponse<void> = await sendCommandApi(cluster || "", levelName, command);
-
-                if (commandResp.code === 200) {
+                await sendLevelCommand(levelName, command);
+                {
                     // 2. 使用 setTimeout 包裹异步逻辑
                     setTimeout(async () => {
                         try {
-                            const logResp = await readLevelServerLogApi(cluster || "", levelName, 1000);
-                            if (logResp.code === 200) {
-                                const lines = (logResp.data ?? []) as unknown as string[];
-                                for (let line of lines) {
+                            const lines = await getLevelServerLog(levelName, 1000);
+                            {
+                                for (const line of lines) {
                                     if (line.includes("uuid") && line.includes(uuid)) {
                                         const jsonStr = line.slice(12)
                                         const parse = JSON.parse(jsonStr) as { data?: PlayerDetailData };
@@ -245,7 +241,7 @@ export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) 
                 <>
                     {/* 三维状态 */}
                     <Card title={t('panel.playerStats')} size="small" loading={loading}>
-                        <Space direction="vertical" style={{width: '100%'}} size="middle">
+                        <Space orientation="vertical" style={{width: '100%'}} size="middle">
                             <div>
                                 <div style={{marginBottom: 8}}>
                                     <Tag color="#ff4d4f">{t('panel.health')}</Tag> {data.health.current.toFixed(1)}/{data.health.max}

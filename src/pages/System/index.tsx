@@ -1,56 +1,47 @@
-import { useState } from "react";
+import { useTranslation } from 'react-i18next';
+import { Card, Tabs, type TabsProps } from 'antd';
+import { useSearchParams } from 'react-router-dom';
+import PageShell from '../../components/ui/PageShell';
+import PageHeader from '../../components/ui/PageHeader';
+import DstConfigSetting from './DstConfigSetting';
+import TimedTask from './TimedTask';
+import AutoGameUpdate from './AutoGameUpdate';
+import AutoGameDown from './AutoGameDown';
+import AutoModUpdate from './AutoModUpdate';
+import ThemeSetting from './ThemeSetting';
 
-import {Tabs} from "antd";
-import {useTranslation} from "react-i18next";
-import DstConfigSetting from "./DstConfigSetting/index.tsx";
-import TimedTask from "./TimedTask/index.tsx";
-import AutoGameUpdate from "./AutoGameUpdate/index.tsx";
-import AutoGameDown from "./AutoGameDown/index.tsx";
-import AutoModUpdate from "./AutoModUpdate/index.tsx";
-import ThemeSetting from "./ThemeSetting/index";
+const TAB_KEYS = ['config', 'tasks', 'autoUpdate', 'autoRestart', 'autoMod', 'theme'] as const;
+type TabKey = (typeof TAB_KEYS)[number];
 
-
-const System = () => {
-
-    const {t} = useTranslation()
-
-    const [activeTab, setActiveTab] = useState('1');
-    const items = [
-        {
-            key: '1',
-            label: t('setting.dstConfig'),
-            children: <DstConfigSetting/>,
-        },
-        {
-            key: '2',
-            label: t('setting.timedTask'),
-            children: <TimedTask active={activeTab === '2'}/>,
-        },
-        {
-            key: '3',
-            label: t('setting.autoGameUpdate'),
-            children: <AutoGameUpdate/>,
-        },
-        {
-            key: '4',
-            label: t('setting.autoGameDown'),
-            children: <AutoGameDown/>,
-        },
-        {
-            key: '5',
-            label: t('setting.autoModUpdate'),
-            children: <AutoModUpdate />,
-        },
-        {
-            key: '6',
-            label: t('setting.theme'),
-            children: <ThemeSetting />,
-        },
-    ];
-    return (
-        <Tabs activeKey={activeTab} onChange={setActiveTab} items={items}/>
-
-    )
+function isTabKey(value: string | null): value is TabKey {
+    return Boolean(value && (TAB_KEYS as readonly string[]).includes(value));
 }
 
-export default System
+export default function System() {
+    const { t } = useTranslation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const queryTab = searchParams.get('tab');
+    const activeKey: TabKey = isTabKey(queryTab) ? queryTab : 'config';
+
+    const items: TabsProps['items'] = [
+        { key: 'config', label: t('setting.dstConfig'), children: <DstConfigSetting /> },
+        { key: 'tasks', label: t('setting.timedTask'), children: <TimedTask active={activeKey === 'tasks'} /> },
+        { key: 'autoUpdate', label: t('setting.autoGameUpdate'), children: <AutoGameUpdate /> },
+        { key: 'autoRestart', label: t('setting.autoGameDown'), children: <AutoGameDown /> },
+        { key: 'autoMod', label: t('setting.autoModUpdate'), children: <AutoModUpdate /> },
+        { key: 'theme', label: t('setting.theme'), children: <ThemeSetting /> },
+    ];
+
+    return (
+        <PageShell>
+            <PageHeader title={t('menu.setting')} />
+            <Card styles={{ body: { paddingTop: 8 } }}>
+                <Tabs
+                    activeKey={activeKey}
+                    onChange={(key) => setSearchParams({ tab: key }, { replace: true })}
+                    items={items}
+                />
+            </Card>
+        </PageShell>
+    );
+}

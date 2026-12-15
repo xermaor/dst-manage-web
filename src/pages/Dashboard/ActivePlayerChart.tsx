@@ -1,8 +1,7 @@
-import {useTranslation} from "react-i18next";
-
-import EChartComponent from "./EChartComponent.tsx";
-import {Card} from "antd";
-import type {EChartsOption} from "echarts";
+import { useTranslation } from 'react-i18next';
+import EChartComponent from './EChartComponent.tsx';
+import { Card } from 'antd';
+import type { EChartsOption } from 'echarts';
 
 export interface ActivePlayerChartData {
     xData: string[];
@@ -13,83 +12,46 @@ export interface ActivePlayerChartData {
 interface ActivePlayerChartProps {
     chartData: ActivePlayerChartData;
     title: string;
+    embedded?: boolean;
 }
 
-export default ({chartData, title}: ActivePlayerChartProps) => {
-    const {t} = useTranslation()
-
-    console.log(chartData)
+export default function ActivePlayerChart({ chartData, title, embedded = false }: ActivePlayerChartProps) {
+    const { t } = useTranslation();
     const options: EChartsOption = {
-        tooltip: {
-            trigger: 'axis'
-        },
-        legend: {
-            data: [t('activePlayer'), t('joinPlayer')],
-        },
-        grid: {
-            left: '3%',
-            right: '4%',
-            bottom: '3%',
-            containLabel: true
-        },
-        toolbox: {
-            feature: {
-                saveAsImage: {}
-            }
-        },
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0, left: 'center', data: [t('activePlayer'), t('joinPlayer')] },
+        grid: { left: '3%', right: '4%', top: 44, bottom: '3%', containLabel: true },
+        toolbox: { feature: { saveAsImage: {} } },
         xAxis: {
             type: 'category',
             boundaryGap: false,
-            data: chartData?.xData,
-            // axisLabel: {
-            //     rotate: 45, // 设置 X 轴标签的旋转角度
-            //     textStyle: {
-            //         color: '#333', // 设置标签颜色
-            //         fontSize: 12 // 设置标签字体大小
-            //     }
-            // }
+            data: chartData.xData,
         },
-        yAxis: {
-            type: 'value',
-            // type: 'dashed' // 设置 y 轴轴线类型，可选值：'solid', 'dashed', 'dotted'
-        },
+        yAxis: { type: 'value' },
         series: [
             {
                 name: t('activePlayer'),
                 type: 'line',
                 smooth: true,
                 data: chartData.y1,
-                lineStyle: {
-                    // color: '#ff0000',
-                    width: 3,
-                    // type: 'dashed'
-                },
-                itemStyle: {
-                    color: '#edc82d',
-                    // borderColor: '#0000ff',
-                    borderWidth: 8,
-                },
-                // symbol: 'circle',
-                // symbolSize: 8,
-                areaStyle: {
-                    color: 'rgba(237,200,45, 0.1)' // 设置折线图区域填充颜色及透明度
-                }
+                lineStyle: { width: 3 },
+                itemStyle: { color: '#edc82d' },
+                areaStyle: { color: 'rgba(237,200,45,0.12)' },
             },
             {
                 name: t('joinPlayer'),
                 type: 'bar',
                 data: chartData.y2,
-                barWidth: '24%',
-                itemStyle: {
-                    color: '#2265d0', // 设置柱子的颜色
-                    borderRadius: [5, 5, 0, 0]
-                },
+                barMaxWidth: 24,
+                itemStyle: { color: '#2265d0', borderRadius: [5, 5, 0, 0] },
             },
         ],
-    }
-    return (<>
+    };
+
+    if (embedded) return <EChartComponent options={options} />;
+    return (
         <Card title={title}>
-            <EChartComponent options={options} title={title}/>
+            <EChartComponent options={options} title={title} />
         </Card>
-    </>)
+    );
 }

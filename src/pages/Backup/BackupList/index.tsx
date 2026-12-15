@@ -1,414 +1,319 @@
-/* eslint-disable no-unused-vars */
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-import {Alert, Button, Input, message, Modal, Space, Table, Upload, type InputRef, type TableColumnsType, type TableRef, type UploadFile, type UploadProps} from 'antd';
-import type { RcFile } from 'antd/es/upload/interface';
-import { useEffect, useRef, useState, type Key } from 'react';
-import {useParams} from "react-router-dom";
-import {UploadOutlined} from '@ant-design/icons';
-import axios, {type AxiosError} from 'axios';
-import {useTranslation} from "react-i18next";
-
+import { useEffect, useMemo, useState } from 'react';
 import {
-    deleteBackupApi,
-    getBackupApi,
-    renameBackupApi,
-    restoreBackupApi
-} from '../../../api/backupApi.tsx';
-import BackupStatistic from "./Statistic/index.tsx";
-import CreateBackUpBtn from "../../Panel/OpBtnGroup/CreateBackUpBtn.tsx";
+    Alert,
+    Button,
+    Card,
+    Empty,
+    Form,
+    Input,
+    Modal,
+    Popconfirm,
+    Skeleton,
+    Space,
+    Table,
+    Upload,
+    message,
+    type TableColumnsType,
+    type UploadProps,
+} from 'antd';
+import { DeleteOutlined, EditOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
+import {
+    createBackup,
+    deleteBackups,
+    getBackups,
+    renameBackup,
+    restoreBackup,
+    uploadBackup,
+} from '../../../api/validated/backup';
+import { getErrorText } from '../../../lib/http';
+import { useQuery } from '../../../lib/query';
+import type { BackupItem } from '../../../lib/schemas';
+import BackupStatistic from './Statistic';
 
-import style from "../../DstServerList/index.module.css";
-
-interface UploadResponse {
-    data?: {
-        code?: number;
-        msg?: string;
-    };
-}
-
-interface BackupItem {
-    key: number;
-    fileName: string;
-    fileSize: number;
-    createTime: number;
-}
-
-interface BackupListResponse {
-    code?: number;
-    data?: BackupItem[];
-}
-
-interface BackupMutationResponse {
-    code: number;
-    msg?: string;
-    data?: unknown;
-}
-
-interface MyUploadFileProps {
-    reload: () => void;
-}
-
-const MyUploadFile = ({reload}: MyUploadFileProps) => {
-    const {t} = useTranslation()
-
-    const [fileList, setFileList] = useState<RcFile[]>([]);
-    const [uploading, setUploading] = useState(false);
-
-    const handleUpload = () => {
-        const formData = new FormData();
-        fileList.forEach((file) => {
-            formData.append('file', file);
-        });
-
-        setUploading(true);
-        // 发送上传请求
-        // 这里使用了axios库，你可以使用你喜欢的库
-        axios.post('/api/game/backup/upload', formData)
-            .then((response: { data?: UploadResponse['data'] }) => {
-                console.log(response.data);
-                if (response?.data?.code === 200) {
-                    message.success(t('backup.upload.ok'))
-                }
-                setFileList([]);
-                setUploading(false);
-                reload()
-            })
-            .catch((error: AxiosError<{ msg?: string }>) => {
-                message.error(error.response?.data?.msg || error.message);
-                if (error.response?.status === 409) reload();
-                setUploading(false);
-            });
-    };
-
-    const handleRemove = (file: UploadFile) => {
-        const index = fileList.indexOf(file as RcFile);
-        const newFileList = fileList.slice();
-        newFileList.splice(index, 1);
-        setFileList(newFileList);
-    };
-
-    const handleBeforeUpload: UploadProps['beforeUpload'] = (file) => {
-        setFileList([...fileList, file]);
-        return false;
-    };
-
-    return (
-        <div>
-            <Space>
-                <Upload
-                    fileList={fileList}
-                    beforeUpload={handleBeforeUpload}
-                    onRemove={handleRemove}
-                >
-                    <Button icon={<UploadOutlined/>}>{t('backup.select.File')}</Button>
-                </Upload>
-                <Button
-                    type="primary"
-                    onClick={handleUpload}
-                    disabled={fileList.length === 0 || uploading}
-                    loading={uploading}
-                    // style={{ marginTop: 16 }}
-                >
-                    {uploading ? t('backup.uploading') : t('backup.upload')}
-                </Button>
-            </Space>
-        </div>
-    );
-};
-
-
-interface BackupProps {
+interface BackupListProps {
     showStatistic?: boolean;
     active?: boolean;
 }
 
-const Backup = ({showStatistic, active = true}: BackupProps) => {
+interface BackupTableItem extends BackupItem {
+    key: number;
+}
 
-    const {t} = useTranslation()
-    const {cluster} = useParams()
-    const actionRef = useRef<TableRef>(null);
+export default function BackupList({ showStatistic, active = true }: BackupListProps) {
+    const { t } = useTranslation();
+    const [modal, modalContext] = Modal.useModal();
+    const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
+    const [creating, setCreating] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [renaming, setRenaming] = useState(false);
+    const [renameTarget, setRenameTarget] = useState<BackupTableItem | null>(null);
+    const [renameForm] = Form.useForm<{ newName: string }>();
 
-    const [, setLoading] = useState(true)
+    const backupsQuery = useQuery({
+        queryKey: ['backups'],
+        queryFn: getBackups,
+        enabled: active,
+        staleTime: 0,
+        onError: (error) => message.error(getErrorText(error, t('backup.fetch.error', { defaultValue: '获取备份列表失败' }))),
+    });
 
-    // 选中的备份文件
-    const [selectBackup, setSelectBackup] = useState<BackupItem[]>([])
-    const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
-
-    const [backupData, setBackupData] = useState<BackupItem[]>([])
-
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [deleteBackup, setDeleteBackup] = useState<BackupItem>({key: -1, fileName: '', fileSize: 0, createTime: 0});
-
-    const [confirmLoading, setConfirmLoading] = useState(false);
-
-    const inputRef = useRef<InputRef>(null);
-
-    const updateBackupData = () => {
-        getBackupApi(cluster)
-            .then((data: BackupListResponse) => {
-                const backupList: BackupItem[] = data.data || []
-                // eslint-disable-next-line no-plusplus
-                for (let i = 0; i < backupList.length; i++) {
-                    backupList[i].key = i
-                }
-                backupList.sort((a: BackupItem, b: BackupItem) => {
-                    return b.createTime < a.createTime ? -1 : 1
-                })
-                setBackupData(backupList)
-                setData(backupList)
-                setLoading(false)
-            })
-    }
+    const backups = useMemo<BackupTableItem[]>(() => {
+        const list = [...(backupsQuery.data ?? [])];
+        list.sort((a, b) => b.createTime - a.createTime);
+        return list.map((item, index) => ({ ...item, key: index }));
+    }, [backupsQuery.data]);
 
     useEffect(() => {
-        if (active) updateBackupData()
-    }, [active, cluster])
+        if (active) void backupsQuery.refetch();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [active]);
 
-    const rowSelection = {
-        selectedRowKeys,
-        onChange: (selectedRowKeys: Key[], selectedRows: BackupItem[]) => {
-            console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows)
-            setSelectedRowKeys(selectedRowKeys)
-            setSelectBackup(selectedRows)
-        },
-    }
+    const selectedBackups = backups.filter((item) => selectedKeys.includes(item.key));
 
-    const deleteSelectBackup = () => {
-        const {length} = selectBackup
-        if (length < 1) {
-            message.warning(t('backup.select.empty'))
-            return
+    const handleCreate = async () => {
+        setCreating(true);
+        try {
+            await createBackup();
+            message.success(t('panel.backup.success'));
+            await backupsQuery.refetch();
+        } catch (error) {
+            message.error(getErrorText(error, t('panel.backup.error')));
+        } finally {
+            setCreating(false);
         }
-        const fileNames = selectBackup.map((item) => item.fileName)
-        deleteBackupApi(cluster, fileNames)
-            .then((data: BackupMutationResponse) => {
-                console.log(data);
-                message.success(t("backup.delete.ok"))
+    };
 
-                setSelectBackup([])
-                setSelectedRowKeys([])
-                updateBackupData()
-            })
-    }
-
-    const deletBackupItem = (value: BackupItem) => {
-        setConfirmLoading(true);
-        const oldBackupData = backupData
-        const newBackupData = oldBackupData.filter((item) => value.key !== item.key)
-
-        const newData = data.filter((item) => value.key !== item.key)
-
-        deleteBackupApi(cluster, [value.fileName])
-            .then((data: BackupMutationResponse) => {
-                if (data.code === 200) {
-                    setTimeout(() => {
-                        message.success(t("backup.delete.ok"))
-                        setConfirmLoading(false);
-                        setIsDeleteModalOpen(false)
-                        setBackupData(newBackupData)
-
-                        setData(newData)
-                    }, 100);
-
-                }
-            })
-    }
-
-    const renameBackupItem = (value: BackupItem) => {
-        setConfirmLoading(true);
-        const data = {
-            fileName: value.fileName,
-            newName: `${inputRef.current?.input?.value || ''}.zip`
+    const handleDelete = (items: BackupItem[]) => {
+        if (!items.length) {
+            message.warning(t('backup.select.empty'));
+            return;
         }
-        renameBackupApi(cluster, data)
-            .then((data: BackupMutationResponse) => {
-                if (data.code === 200) {
-                    setTimeout(() => {
-                        message.success(t("backup.rename.ok"))
-                        updateBackupData()
-                    }, 1000);
+        void modal.confirm({
+            title: t('backup.delete.title'),
+            content: (
+                <div>
+                    <p>{items.length === 1 ? items[0].fileName : `${items.length} 个备份`}</p>
+                    <p>{t('backup.delete.desc', { defaultValue: '删除后无法恢复，请确认。' })}</p>
+                </div>
+            ),
+            okText: t('panel.y'),
+            cancelText: t('panel.n'),
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                try {
+                    await deleteBackups(items.map((item) => item.fileName));
+                    message.success(t('backup.delete.ok'));
+                    setSelectedKeys([]);
+                    await backupsQuery.refetch();
+                } catch (error) {
+                    message.error(getErrorText(error, t('backup.delete.error', { defaultValue: '删除备份失败' })));
+                    throw error;
                 }
-            }).catch((_error: unknown) => {
-            message.error(t("backup.rename.error"))
-        }).finally(() => {
-            setConfirmLoading(false);
-            setIsEditModalOpen(false)
+            },
         });
-    }
+    };
 
-    const restoreArchive = (fileName: string) => {
-        restoreBackupApi(cluster, fileName)
-            .then((data: BackupMutationResponse) => {
-                if (data.code === 200) {
-                    message.success(t("backup.restore.ok"))
+    const handleRestore = (item: BackupItem) => {
+        void modal.confirm({
+            title: t('backup.restore.title'),
+            content: (
+                <div>
+                    <p><strong>{item.fileName}</strong></p>
+                    <p>{t('backup.restore.desc')}</p>
+                </div>
+            ),
+            okText: t('panel.y'),
+            cancelText: t('panel.n'),
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                try {
+                    await restoreBackup(item.fileName);
+                    message.success(t('backup.restore.ok'));
+                } catch (error) {
+                    message.error(getErrorText(error, t('backup.restore.error')));
+                    throw error;
                 }
-            }).catch((error: unknown) => {
-            console.log(error)
-            message.error(t("backup.restore.error"))
-        })
-    }
+            },
+        });
+    };
 
-    const columns: TableColumnsType<BackupItem> = [
+    const openRename = (item: BackupTableItem) => {
+        setRenameTarget(item);
+        const baseName = item.fileName.replace(/\.zip$/i, '');
+        renameForm.setFieldsValue({ newName: baseName });
+        setRenaming(true);
+    };
+
+    const submitRename = async () => {
+        if (!renameTarget) return;
+        try {
+            const { newName } = await renameForm.validateFields();
+            setRenaming(true);
+            await renameBackup(renameTarget.fileName, newName.trim());
+            message.success(t('backup.rename.ok'));
+            setRenameTarget(null);
+            await backupsQuery.refetch();
+        } catch (error) {
+            if (error && typeof error === 'object' && 'errorFields' in error) return;
+            message.error(getErrorText(error, t('backup.rename.error')));
+        } finally {
+            setRenaming(false);
+        }
+    };
+
+    const handleUpload: UploadProps['customRequest'] = (options) => {
+        const file = options.file as File;
+        setUploading(true);
+        void uploadBackup(file)
+            .then(() => {
+                options.onSuccess?.('ok');
+                message.success(t('backup.upload.ok'));
+                return backupsQuery.refetch();
+            })
+            .catch((error) => {
+                options.onError?.(error as Error);
+                message.error(getErrorText(error, t('backup.upload.error', { defaultValue: '上传备份失败' })));
+            })
+            .finally(() => {
+                setUploading(false);
+            });
+    };
+
+    const columns: TableColumnsType<BackupTableItem> = [
         {
             title: t('backup.fileName'),
             dataIndex: 'fileName',
             key: 'fileName',
-            render: (text: string) => <Button type="link" className={style.icon}>{text}</Button>,
+            ellipsis: true,
+            render: (text: string) => <span>{text}</span>,
         },
         {
             title: t('backup.fileSize'),
             dataIndex: 'fileSize',
             key: 'fileSize',
-            render: (fileSize: number) => <span>{`${(fileSize / 1024 / 1024).toFixed(2)} MB`}</span>,
-            sorter: (a: BackupItem, b: BackupItem) => b.fileSize - a.fileSize,
+            render: (fileSize: number) => `${(fileSize / 1024 / 1024).toFixed(2)} MB`,
+            sorter: (a, b) => a.fileSize - b.fileSize,
         },
         {
             title: t('backup.createTime'),
             dataIndex: 'createTime',
             key: 'createTime',
-            render: (createTime: number) => <span>{new Date(createTime).toLocaleString()}</span>,
-            sorter: (a: BackupItem, b: BackupItem) => b.createTime - a.createTime,
+            render: (createTime: number) => new Date(createTime).toLocaleString(),
+            sorter: (a, b) => a.createTime - b.createTime,
         },
         {
             title: t('backup.action'),
             key: 'action',
             align: 'right',
-            render: (_: unknown, record: BackupItem) => (
-                <Space size="middle" style={{ justifyContent: 'flex-end', display: 'flex', width: '100%' }}>
-                    <Button type="link" onClick={() => {
-                        Modal.confirm({
-                            title: t('backup.restore.title'),
-                            content: (
-                                <div>
-                                    <p><strong>{record.fileName}</strong></p>  {/* 显示备份文件名 */}
-                                    <p>{t('backup.restore.desc')}</p>
-                                    <CreateBackUpBtn/>
-                                </div>
-                            ),
-                            okText: t('panel.y'),
-                            cancelText: t('panel.n'),
-                            onOk: () => restoreArchive(record.fileName),
-                        });
-                    }}>
+            width: 300,
+            render: (_, record) => (
+                <Space size={4} wrap style={{ justifyContent: 'flex-end' }}>
+                    <Button type="link" size="small" onClick={() => handleRestore(record)}>
                         {t('backup.restore')}
                     </Button>
-
-                    <Button type="link" onClick={() => {
-                        setIsEditModalOpen(true);
-                        setDeleteBackup(record)
-                    }}>{t('backup.edit')}</Button>
-
-                    <Button type="link" onClick={() => {
-                        window.location.href = `/api/game/backup/download?fileName=${record.fileName}`;
-                    }}>{t('backup.download')}</Button>
-
-                    <Button type="text" danger onClick={() => {
-                        setIsDeleteModalOpen(true);
-                        setDeleteBackup(record)
-                    }}>{t('backup.delete')}</Button>
+                    <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openRename(record)}>
+                        {t('backup.edit')}
+                    </Button>
+                    <Button
+                        type="link"
+                        size="small"
+                        href={`/api/game/backup/download?fileName=${encodeURIComponent(record.fileName)}`}
+                    >
+                        {t('backup.download')}
+                    </Button>
+                    <Popconfirm
+                        title={t('backup.delete.title')}
+                        description={record.fileName}
+                        okText={t('panel.y')}
+                        cancelText={t('panel.n')}
+                        onConfirm={() => handleDelete([record])}
+                    >
+                        <Button type="text" danger size="small" icon={<DeleteOutlined />}>
+                            {t('backup.delete')}
+                        </Button>
+                    </Popconfirm>
                 </Space>
             ),
         },
-    ]
+    ];
 
-    const HeaderTitle = () => (
-        <Space wrap style={{
-            paddingBottom: 12
-        }}>
-            <MyUploadFile reload={updateBackupData}/>
-            <Button type="primary" danger onClick={deleteSelectBackup}>
-                {t('backup.delete')}
-            </Button>
-            <Button onClick={updateBackupData}>
-                {t('backup.refresh')}
-            </Button>
-            <CreateBackUpBtn/>
-        </Space>
-
-    )
-
-    const EditModal = () => (
-        <Modal title={t('backup.edit.title')}
-               open={isEditModalOpen}
-               confirmLoading={confirmLoading}
-               getContainer={false}
-               onOk={() => {
-                   renameBackupItem(deleteBackup)
-               }}
-               onCancel={() => {
-                   setIsEditModalOpen(false)
-               }}>
-            <br/>
-            <div>{t('backup.cur.filename')}: </div>
-            <div>
-                {deleteBackup.fileName}
-            </div>
-            <br/>
-            <Input allowClear placeholder={t('backup.newBackupName')} ref={inputRef}/>
-        </Modal>
-    )
-
-    const DeletetModal = () => (
-        <Modal title={t('backup.delete.title')}
-               open={isDeleteModalOpen}
-               confirmLoading={confirmLoading}
-               getContainer={false}
-               onOk={() => {
-                   deletBackupItem(deleteBackup)
-               }}
-               onCancel={() => {
-                   setIsDeleteModalOpen(false)
-               }}>
-            <p>{t('backup.cur.filename')}</p>
-            <p>{deleteBackup.fileName || ""}</p>
-        </Modal>
-    )
-
-    const backupDataSize = (backupData
-        .map((backup) => backup.fileSize)
-        // eslint-disable-next-line no-restricted-globals
-        .reduce((prev: number, curr: number) => !isNaN(Number(curr)) ? prev + curr : prev, 0) / 1024 / 1024 / 1024).toFixed(4)
-
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<BackupItem[]>([]);
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = startIndex + pageSize;
-
-    const dataSource = data.slice(startIndex, endIndex);
+    const totalSize = (backups.reduce((sum, item) => sum + item.fileSize, 0) / 1024 / 1024 / 1024).toFixed(4);
 
     return (
-        <>
-            <DeletetModal/>
-            <div style={{
-                paddingBottom: 12
-            }}>
-                <Alert message={t('backup.tips1')} type="info" showIcon/>
-            </div>
+        <div>
+            {modalContext}
+            <Alert title={t('backup.tips1')} type="info" showIcon style={{ marginBottom: 12 }} />
+            {showStatistic ? (
+                <div style={{ marginBottom: 16 }}>
+                    <BackupStatistic size={backups.length} data={totalSize} />
+                </div>
+            ) : null}
 
-            {showStatistic && <BackupStatistic size={backupData.length} data={backupDataSize}/>}
-            <HeaderTitle/>
-            <Table
-                ref={actionRef}
-                rowSelection={rowSelection}
-                scroll={{
-                    x: 600,
-                }}
-                columns={columns}
-                dataSource={dataSource}
-                pagination={{
-                    current: currentPage,
-                    pageSize,
-                    total: data.length,
-                    onChange: setCurrentPage,
-                    showSizeChanger: true,
-                    onShowSizeChange: (_current: number, size: number) => setPageSize(size),
-                }}
-            />
+            <Card
+                title={t('backup.BackupList')}
+                extra={(
+                    <Space wrap>
+                        <Upload accept=".zip" showUploadList={false} customRequest={handleUpload} disabled={uploading}>
+                            <Button icon={<UploadOutlined />} loading={uploading}>
+                                {t('backup.upload')}
+                            </Button>
+                        </Upload>
+                        <Button type="primary" loading={creating} onClick={() => void handleCreate()}>
+                            {t('panel.backup.create')}
+                        </Button>
+                        <Button icon={<ReloadOutlined />} onClick={() => void backupsQuery.refetch()} loading={backupsQuery.loading}>
+                            {t('backup.refresh')}
+                        </Button>
+                        <Button danger disabled={!selectedKeys.length} onClick={() => handleDelete(selectedBackups)}>
+                            {t('backup.delete')}
+                        </Button>
+                    </Space>
+                )}
+            >
+                {backupsQuery.loading && !backupsQuery.data ? (
+                    <Skeleton active paragraph={{ rows: 5 }} />
+                ) : backups.length === 0 ? (
+                    <Empty description={t('backup.empty', { defaultValue: '暂无备份' })} />
+                ) : (
+                    <Table
+                        rowKey="key"
+                        rowSelection={{
+                            selectedRowKeys: selectedKeys,
+                            onChange: (keys) => setSelectedKeys(keys),
+                        }}
+                        columns={columns}
+                        dataSource={backups}
+                        pagination={{
+                            defaultPageSize: 10,
+                            showSizeChanger: true,
+                            pageSizeOptions: [10, 20, 50, 100],
+                        }}
+                        scroll={{ x: 760 }}
+                    />
+                )}
+            </Card>
 
-            <EditModal/>
-        </>
-    )
-};
-export default Backup;
+            <Modal
+                title={t('backup.edit.title')}
+                open={renaming && Boolean(renameTarget)}
+                confirmLoading={renaming && Boolean(renameTarget)}
+                onOk={() => void submitRename()}
+                onCancel={() => {
+                    setRenameTarget(null);
+                    setRenaming(false);
+                }}
+            >
+                <div style={{ marginBottom: 8 }}>{renameTarget?.fileName}</div>
+                <Form form={renameForm} layout="vertical">
+                    <Form.Item
+                        name="newName"
+                        rules={[{ required: true, message: t('backup.newBackupName') }]}
+                    >
+                        <Input suffix=".zip" placeholder={t('backup.newBackupName')} />
+                    </Form.Item>
+                </Form>
+            </Modal>
+        </div>
+    );
+}

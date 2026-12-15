@@ -3,8 +3,8 @@ import { Button, Form, Input, message, Skeleton, Radio, Segmented, Drawer, Space
 import {useTranslation} from "react-i18next";
 import i18next from "../../../locales/i18n.tsx";
 
-import {readDstConfigSync, writeDstConfigSync} from "../../../api/dstConfigApi.tsx";
-import type {ApiResponse} from "../../../types";
+import {getDstConfig, saveDstConfig} from "../../../api/validated/system";
+import {getErrorText} from "../../../lib/http";
 import MarkdownRender from "../../Help/MarkdownRender.tsx";
 
 interface DstConfig {
@@ -60,13 +60,16 @@ export default () => {
     const [data, setData] = useState<DstConfig>({})
     useEffect(() => {
         // 获取配置文件
-        readDstConfigSync()
-            .then((data: ApiResponse<DstConfig>) => {
-                console.log('dst_config', data);
-                form.setFieldsValue(data.data)
-                setData(data.data)
-                setLoading(false)
+        getDstConfig()
+            .then((config) => {
+                const dstConfig = config as DstConfig;
+                form.setFieldsValue(dstConfig)
+                setData(dstConfig)
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error));
+            })
+            .finally(() => setLoading(false))
     }, [form])
 
 
@@ -81,14 +84,13 @@ export default () => {
             values.ugc_directory = data.ugc_directory
         }
         setData((current) => ({...current, ...values}))
-        writeDstConfigSync(values)
-            .then((resp: ApiResponse<unknown>) => {
-                if (resp.code === 200) {
-                    message.success(t('setting.dstConfig.save.ok'))
-                } else {
-                    message.warning(resp.msg)
-                }
-        })
+        void saveDstConfig(values as DstConfig)
+            .then(() => {
+                message.success(t('setting.dstConfig.save.ok'))
+            })
+            .catch((error: unknown) => {
+                message.warning(getErrorText(error))
+            })
     };
 
     const [open, setOpen] = useState(false);
@@ -140,11 +142,11 @@ export default () => {
             </Drawer>
 
                 <Alert style={{marginBottom: '12px'}}
-                       message={t('setting.dstConfig.tips1')}
+                       title={t('setting.dstConfig.tips1')}
                        type="info" showIcon/>
                 {data.container_mode && (
                     <Alert style={{marginBottom: '12px'}}
-                           message={t('setting.dstConfig.containerMode.tips')}
+                           title={t('setting.dstConfig.containerMode.tips')}
                            type="warning" showIcon/>
                 )}
                 <Form
@@ -290,7 +292,7 @@ export default () => {
                         <Form.Item
                             label={t('setting.dstConfig.bin')}
                             name="bin"
-                            extra={!loading && !data.fl_patch_supported ? <Alert type="warning" showIcon message={t('setting.dstConfig.bin.patch.disabledHint')}/> : undefined}
+                            extra={!loading && !data.fl_patch_supported ? <Alert type="warning" showIcon title={t('setting.dstConfig.bin.patch.disabledHint')}/> : undefined}
                             rules={[
                                 {
                                     required: true,

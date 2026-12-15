@@ -44,6 +44,6 @@ export default function VersionNotice() {
     if (backend === null || backend === __APP_VERSION__) return null;
     return <Alert type="warning" showIcon role="alert"
         style={{ position: 'fixed', bottom: 16, right: 16, maxWidth: 'min(480px, calc(100% - 32px))', zIndex: 2100 }}
-        message={t(backend ? 'version.mismatch' : 'version.missing', { frontend: __APP_VERSION__, backend })}
+        title={t(backend ? 'version.mismatch' : 'version.missing', { frontend: __APP_VERSION__, backend })}
     />;
 }

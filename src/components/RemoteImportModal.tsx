@@ -1,7 +1,7 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {Modal, Image, Row, Col, message, Empty, Button, Card, Radio} from 'antd';
 import {useTranslation} from 'react-i18next';
-import {getModCommandIndexApi, getModCommandFileApi, ModCommandItem} from '../api/modCommandApi';
+import {getModCommandFile, getModCommandIndex, type ModCommandItem} from '../api/validated/mod';
 import {base64ToUtf8} from '../utils/encoding';
 
 interface RemoteImportModalProps {
@@ -17,18 +17,11 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
     const [fetchingFile, setFetchingFile] = useState<boolean>(false);
     const [selectedFile, setSelectedFile] = useState<ModCommandItem | null>(null);
 
-    useEffect(() => {
-        if (open) {
-            loadModCommands();
-        }
-    }, [open]);
-
-    const loadModCommands = async () => {
-        setLoading(true);
+    const loadModCommands = useCallback(async () => {
         try {
-            const response = await getModCommandIndexApi();
-            if (response.data) {
-                const decoded = base64ToUtf8(response.data);
+            const encoded = await getModCommandIndex();
+            if (encoded) {
+                const decoded = base64ToUtf8(encoded);
                 const data = JSON.parse(decoded) as ModCommandItem[];
                 setModCommands(data);
             } else {
@@ -40,14 +33,20 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
         } finally {
             setLoading(false);
         }
-    };
+    }, [t]);
+
+    useEffect(() => {
+        if (open) {
+            void Promise.resolve().then(() => loadModCommands());
+        }
+    }, [open, loadModCommands]);
 
     const handleSelect = async (command: ModCommandItem) => {
         setFetchingFile(true);
         try {
-            const response = await getModCommandFileApi(command.file);
-            if (response.data) {
-                const data = JSON.parse(base64ToUtf8(response.data)) as Record<string, unknown>;
+            const encoded = await getModCommandFile(command.file);
+            if (encoded) {
+                const data = JSON.parse(base64ToUtf8(encoded)) as Record<string, unknown>;
                 onImport(data);
             } else {
                 message.error(t('remoteImport.fetchFileError'));
@@ -94,13 +93,7 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
                 </Radio.Group>
                 <br/>
                 <Button type="primary" loading={fetchingFile} disabled={!selectedFile} block onClick={() => {
-                    if (selectedFile) handleSelect(selectedFile);
-                }}>
-                    {t('remoteImport.import')}
-                </Button>
-                <br/>
-                <Button type="primary" loading={fetchingFile} disabled={!selectedFile} block onClick={()=>{
-                    if (selectedFile) handleSelect(selectedFile);
+                    if (selectedFile) void handleSelect(selectedFile);
                 }}>
                     {t('remoteImport.import')}
                 </Button>

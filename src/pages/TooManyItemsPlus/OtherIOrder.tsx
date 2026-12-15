@@ -1,6 +1,6 @@
-import {sendCommandApi} from "../../api/commdApi.ts";
+import {sendLevelCommand} from "../../api/validated/game";
+import {getErrorText} from "../../lib/http";
 import {Button, Divider, Image, Input, InputNumber, message, Select, Space, Typography} from "antd";
-import {useParams} from "react-router-dom";
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../store/usePlayerListStore.tsx";
@@ -10,16 +10,13 @@ import {useLevelsStore} from "../../store/useLevelsStore.tsx";
 export default function OtherIOrder(){
     const {t} = useTranslation()
 
-    const {cluster} = useParams()
-
-    function send(command:string) {
-        sendCommandApi(cluster || "", "Master", command)
-            .then(resp =>{
-                if (resp.code === 200) {
-                    message.success(t('tooManyItems.sendSuccess'))
-                } else {
-                    message.warning(t('tooManyItems.sendFailed'))
-                }
+    function send(command: string) {
+        void sendLevelCommand("Master", command)
+            .then(() => {
+                message.success(t('tooManyItems.sendSuccess'))
+            })
+            .catch((error: unknown) => {
+                message.warning(getErrorText(error, t('tooManyItems.sendFailed')))
             })
     }
 
@@ -33,14 +30,13 @@ export default function OtherIOrder(){
     const [levelName, setLevelName] = useState(notHasLevels?"":levels[0].key)
 
     function give(prefab: string, amount: number, kuId: string) {
-        const command = `ThePlayer = UserToPlayer(\"${kuId}\")   c_give(\"${prefab}\", ${amount}) ThePlayer = nil`
-        sendCommandApi(cluster || "", levelName ?? "", command)
-            .then(resp =>{
-                if (resp.code === 200) {
-                    message.success(t('tooManyItems.sendSuccess'))
-                } else {
-                    message.warning(t('tooManyItems.sendFailed'))
-                }
+        const command = `ThePlayer = UserToPlayer("${kuId}")   c_give("${prefab}", ${amount}) ThePlayer = nil`
+        void sendLevelCommand(levelName ?? "", command)
+            .then(() => {
+                message.success(t('tooManyItems.sendSuccess'))
+            })
+            .catch((error: unknown) => {
+                message.warning(getErrorText(error, t('tooManyItems.sendFailed')))
             })
     }
 
@@ -50,24 +46,24 @@ export default function OtherIOrder(){
                 {t('tooManyItems.timeButtons')}
             </Typography.Title>
             <Space wrap size={16}>
-                <Button type={'primary'} onClick={() => send('TheWorld:PushEvent(\"ms_nextcycle\")')}>{t('tooManyItems.skipDay')}</Button>
-                <Button type={'primary'} onClick={() => send('TheWorld:PushEvent(\"ms_nextphase\")')}>{t('tooManyItems.skipPhase')}</Button>
+                <Button type={'primary'} onClick={() => send('TheWorld:PushEvent("ms_nextcycle")')}>{t('tooManyItems.skipDay')}</Button>
+                <Button type={'primary'} onClick={() => send('TheWorld:PushEvent("ms_nextphase")')}>{t('tooManyItems.skipPhase')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_setseason\", \"summer\")')}>{t('tooManyItems.enterSummer')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_setseason", "summer")')}>{t('tooManyItems.enterSummer')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_setseason\", \"winter\")')}>{t('tooManyItems.enterWinter')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_setseason", "winter")')}>{t('tooManyItems.enterWinter')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_setseason\", \"spring\")')}>{t('tooManyItems.enterSpring')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_setseason", "spring")')}>{t('tooManyItems.enterSpring')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_setseason\", \"autumn\")')}>{t('tooManyItems.enterAutumn')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_setseason", "autumn")')}>{t('tooManyItems.enterAutumn')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_forceprecipitation\")')}>{t('tooManyItems.startRain')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_forceprecipitation")')}>{t('tooManyItems.startRain')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_forceprecipitation\", false)')}>{t('tooManyItems.stopRain')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_forceprecipitation", false)')}>{t('tooManyItems.stopRain')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_startthemoonstorms\")')}>{t('tooManyItems.enableMoonStorm')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_startthemoonstorms")')}>{t('tooManyItems.enableMoonStorm')}</Button>
                 <Button type={'primary'}
-                        onClick={() => send('TheWorld:PushEvent(\"ms_stopthemoonstorms\")')}>{t('tooManyItems.disableMoonStorm')}</Button>
+                        onClick={() => send('TheWorld:PushEvent("ms_stopthemoonstorms")')}>{t('tooManyItems.disableMoonStorm')}</Button>
             </Space>
             <Divider />
             <Typography.Title level={5}>
@@ -102,7 +98,7 @@ export default function OtherIOrder(){
                     max={10}
                     defaultValue={1}
                     onChange={value => setAmount(value || 1)}
-                    addonAfter={t('tooManyItems.quantity')}
+                    suffix={t('tooManyItems.quantity')}
                 />
                 {kuId && (
                     <>

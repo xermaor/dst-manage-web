@@ -1,15 +1,16 @@
 import {useState, type Dispatch, type RefObject, type SetStateAction} from "react";
 import { Badge, Button, Drawer, message, Popconfirm, Space, Spin, Typography } from "antd";
 import {useTranslation} from "react-i18next";
-import {useParams} from "react-router-dom";
+
 
 import {timestampToString} from "../../../utils/dateUitls";
-import {updateModApi} from "../../../api/modApi.tsx";
+import {updateMod as updateModApi} from "../../../api/validated/mod";
+import {getErrorText} from "../../../lib/http";
 
 import OptionSelect from "./OptionsSelect/index.tsx";
 import i18n from "i18next";
 import {useModPreferences} from "../../../hooks/useModPreferences";
-import type {ApiResult, ModConfigValues, ModInfo as ModInfoType} from "../types";
+import type {ModConfigValues, ModInfo as ModInfoType} from "../types";
 
 const { Paragraph } = Typography;
 
@@ -55,11 +56,12 @@ interface ModConfigOptionsProps {
     setModList: Dispatch<SetStateAction<ModInfoType[]>>;
     defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>;
     modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>;
+    defaultConfigOptions: ModConfigValues;
 }
 
-export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}: ModConfigOptionsProps) => {
+export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef, defaultConfigOptions}: ModConfigOptionsProps) => {
 
-    const {cluster} = useParams()
+
     const {t} = useTranslation()
     const lang = i18n.language
 
@@ -71,29 +73,30 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}:
 
     function updateMod() {
         setSpinning(true)
-        updateModApi(cluster, mod.modid, lang)
-            .then((resp: ApiResult<ModInfoType>) => {
-                if (resp.code === 200) {
-                    const newMod = resp.data
-                    newMod.installed = true
-                    setModList((current) => {
-                        let index = 0;
-                        // eslint-disable-next-line no-plusplus
-                        for (let i = 0; i < current.length; i++) {
-                            if (current[i].modid === newMod.modid) {
-                                index = i
-                                if ((current as ModInfoType[] & {enable?: boolean}).enable) {
-                                    newMod.enable = true
-                                }
+        void updateModApi(lang, mod.modid)
+            .then((updated) => {
+                const newMod = updated as unknown as ModInfoType
+                newMod.installed = true
+                setModList((current) => {
+                    let index = 0;
+                    // eslint-disable-next-line no-plusplus
+                    for (let i = 0; i < current.length; i++) {
+                        if (current[i].modid === newMod.modid) {
+                            index = i
+                            if ((current as ModInfoType[] & {enable?: boolean}).enable) {
+                                newMod.enable = true
                             }
                         }
-                        current[index] = newMod
-                        return [...current]
-                    })
-                    setSpinning(false)
-                    message.success(t('mod.update.ok'))
-                }
+                    }
+                    current[index] = newMod
+                    return [...current]
+                })
+                message.success(t('mod.update.ok'))
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('mod.update.error')))
+            })
+            .finally(() => setSpinning(false))
     }
 
     async function _handleSavePreference() {
@@ -182,7 +185,7 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}:
                     open={open}
                     onClose={() => setOpen(false)}
                     width={860}
-                    destroyOnClose
+                    destroyOnHidden
                     footer={null}
                     // extra={
                     //     <Button
@@ -197,7 +200,9 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}:
                     <div>
                         {mod?.mod_config?.configuration_options !== undefined && (
                             <OptionSelect
+                                key={mod.modid}
                                 mod={mod}
+                                defaultConfigOptions={defaultConfigOptions}
                                 defaultConfigOptionsRef={defaultConfigOptionsRef}
                                 modConfigOptionsRef={modConfigOptionsRef}
                             />

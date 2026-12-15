@@ -1,107 +1,44 @@
-import { useEffect, useState } from "react";
-import {useTranslation} from "react-i18next";
-import {Skeleton, Tabs} from 'antd';
-import type {TabsProps} from 'antd';
-import type {ApiResponse} from "../../type";
-import {useLevelsStore} from "../../store/useLevelsStore.tsx";
-import type {Level as StoreLevel} from "../../store/useLevelsStore.tsx";
-import {getLevelStatusApi} from "../../api/level.tsx";
-import GameOperator from "./GameOperator/index.tsx";
-import RemoteControl from "./RemoteControl/index.tsx";
-import TooManyItemsPlus from "../TooManyItemsPlus/index";
-import {useParams} from "react-router-dom";
-import RenderCustomCommands from "../CustomCommands/RenderCustomCommands.tsx";
-import CustomCommands from "../CustomCommands/index.tsx";
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Card, Tabs, type TabsProps } from 'antd';
+import PageShell from '../../components/ui/PageShell';
+import GameOperator from './GameOperator/index';
+import RemoteControl from './RemoteControl/index';
+import TooManyItemsPlus from '../TooManyItemsPlus/index';
+import RenderCustomCommands from '../CustomCommands/RenderCustomCommands';
+import CustomCommands from '../CustomCommands/index';
 
-interface LevelStatusRecord {
-    uuid: string;
-    levelName: string;
-    ps?: unknown;
-    Ps?: unknown;
-    status: boolean;
-    modoverrides?: string;
+const TAB_KEYS = ['panel', 'remote', 'tmi', 'commands', 'commandsEdit'] as const;
+type TabKey = (typeof TAB_KEYS)[number];
+
+function isTabKey(value: string | null): value is TabKey {
+    return Boolean(value && (TAB_KEYS as readonly string[]).includes(value));
 }
 
-interface PanelLevel {
-    key: string;
-    uuid: string;
-    levelName: string;
-    location: string;
-    ps?: unknown;
-    Ps?: unknown;
-    status: boolean;
-    modoverrides?: string;
-    [key: string]: unknown;
-}
-
-const Panel = () => {
-
-    const { t } = useTranslation()
-    const { cluster, name } = useParams()
-    const setLevels = useLevelsStore((state) => state.setLevels)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(()=>{
-        setLoading(true)
-        getLevelStatusApi(undefined)
-            .then((resp: ApiResponse<LevelStatusRecord[]>) => {
-                if (resp.code === 200) {
-                    const levels = resp.data ?? []
-                    const items: PanelLevel[] = []
-                    levels.forEach((level: LevelStatusRecord)=>{
-                        const item = {
-                            key: level.uuid,
-                            uuid: level.uuid,
-                            levelName: level.levelName,
-                            location: '未知',
-                            ps: level.ps,
-                            Ps: level.Ps,
-                            status: level.status,
-                            modoverrides: level.modoverrides
-                        }
-                        items.push(item)
-                    })
-                    setLevels(items as unknown as StoreLevel[])
-                }
-                setLoading(false)
-            })
-    }, [cluster, name])
+export default function Panel() {
+    const { t } = useTranslation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initial = searchParams.get('tab');
+    const activeKey: TabKey = isTabKey(initial) ? initial : 'panel';
 
     const items: TabsProps['items'] = [
-        {
-            key: '1',
-            label: t('panel.panel'),
-            children: <GameOperator/>
-        },
-        {
-            key: '2',
-            label: t('panel.remote'),
-            children: <RemoteControl/>,
-        },
-        {
-            key: '3',
-            label: 'TooManyItemsPlus',
-            children: <TooManyItemsPlus />,
-        },
-        {
-            key: '5',
-            label: t('panel.customCommands'),
-            children: <RenderCustomCommands />,
-        },
-        {
-            key: '6',
-            label: t('panel.customCommandsEdit'),
-            children: <CustomCommands />,
-        },
+        { key: 'panel', label: t('panel.panel'), children: <GameOperator /> },
+        { key: 'remote', label: t('panel.remote'), children: <RemoteControl /> },
+        { key: 'tmi', label: t('panel.tooManyItemsPlus'), children: <TooManyItemsPlus /> },
+        { key: 'commands', label: t('panel.customCommands'), children: <RenderCustomCommands /> },
+        { key: 'commandsEdit', label: t('panel.customCommandsEdit'), children: <CustomCommands /> },
     ];
 
     return (
-        <>
-            <Skeleton loading={loading} >
-                <Tabs items={items}/>
-            </Skeleton>
-        </>
-    )
-};
-
-export default Panel
+        <PageShell maxWidth="fluid">
+            <Card styles={{ body: { paddingTop: 8 } }}>
+                <Tabs
+                    activeKey={activeKey}
+                    onChange={(key) => setSearchParams({ tab: key }, { replace: true })}
+                    items={items}
+                    destroyOnHidden={false}
+                />
+            </Card>
+        </PageShell>
+    );
+}

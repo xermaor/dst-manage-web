@@ -1,42 +1,37 @@
-import { useEffect, useState } from "react";
-import {Skeleton, Tabs} from "antd";
+import { useEffect, useState } from 'react';
+import { Skeleton, Tabs } from 'antd';
+import { getAutoCheck2 } from '../../../api/validated/system';
+import Recovery, { type AutoCheckItem } from './Recovery';
 
-import {useParams} from "react-router-dom";
-import {autoCheck2Api} from "../../../api/autoCheckApi.tsx";
-import type {ApiResponse} from "../../../types";
-import Recovery, {type AutoCheckItem} from "./Recovery.tsx";
+export default function AutoGameDown() {
+    const [autoChecks, setAutoChecks] = useState<AutoCheckItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
-
-export default () => {
-
-    const {cluster} = useParams()
-    const [autoChecks, setAutoChecks] = useState<AutoCheckItem[]>([])
-    const [loading, setLoading] = useState(true)
     useEffect(() => {
-        setLoading(true)
-        autoCheck2Api(cluster, "LEVEL_DOWN")
-            .then((resp: ApiResponse<AutoCheckItem[]>) => {
-                if (resp.code === 200) {
-                    setAutoChecks(resp.data)
-                }
-                setLoading(false)
+        let active = true;
+        void getAutoCheck2('LEVEL_DOWN')
+            .then((data) => {
+                if (active) setAutoChecks(data as AutoCheckItem[]);
             })
-    }, [])
-    return (
-        <>
-            <Skeleton loading={loading} active>
-                        <Tabs
-                            defaultActiveKey="1"
+            .catch(() => undefined)
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
-                            items={autoChecks.map((autoCheck, index) => {
-                                return {
-                                    label: autoCheck.levelName,
-                                    key: String(index),
-                                    children: <Recovery key={index} autoCheck={autoCheck}/>,
-                                }
-                            })}
-                        />
-            </Skeleton>
-        </>
-    )
+    return (
+        <Skeleton loading={loading} active>
+            <Tabs
+                defaultActiveKey="1"
+                items={autoChecks.map((autoCheck, index) => ({
+                    label: autoCheck.levelName,
+                    key: String(index),
+                    children: <Recovery key={index} autoCheck={autoCheck} checkType="LEVEL_DOWN" />,
+                }))}
+            />
+        </Skeleton>
+    );
 }

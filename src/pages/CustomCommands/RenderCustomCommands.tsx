@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {Card, Empty, Spin} from 'antd';
 import {useTranslation} from 'react-i18next';
 import ItemsManager from '../TooManyItemsPlus/ItemsManager';
-import {getKv} from '../../api/clusterApi';
+import {getKv} from '../../api/validated/kv';
 
 export default function RenderCustomCommands() {
     const {t} = useTranslation();
@@ -13,12 +13,10 @@ export default function RenderCustomCommands() {
     const [tips, setTips] = useState<string | null>(null);
 
     const loadData = async () => {
-        setLoading(true);
         try {
-            const response = await getKv('custom-commands');
-            if (response.code === 200 && response.data) {
-                const jsonString = response.data as string;
-                const kvData = JSON.parse(jsonString);
+            const value = await getKv('custom-commands');
+            if (value) {
+                const kvData = JSON.parse(value);
                 setTips(kvData['_tips'])
                 const itemsData: Record<string, Record<string, string>> = {};
                 Object.entries(kvData).forEach(([key, value]) => {
@@ -44,13 +42,13 @@ export default function RenderCustomCommands() {
     };
 
     useEffect(() => {
-        loadData();
+        void Promise.resolve().then(() => loadData());
     }, []);
 
     if (loading) {
         return (
             <Card>
-                <Spin tip={t('customCommands.loading')}>
+                <Spin description={t('customCommands.loading')}>
                     <div style={{ height: '300px' }} />
                 </Spin>
             </Card>

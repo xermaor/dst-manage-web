@@ -24,7 +24,7 @@ export default ({secondaries}: SecondariesProps) => {
             }}>
                 {Object.keys(secondaries).map((key) => (
                     <div key={key}>
-                        <Card bordered={false} style={
+                        <Card variant="borderless" style={
                             theme !== 'dark'? {
                                 backgroundColor: '#F0F2F5'
                             }:{}} >

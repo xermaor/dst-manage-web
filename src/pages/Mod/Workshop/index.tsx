@@ -1,14 +1,15 @@
-/* eslint-disable react/prop-types */
+
 import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
 import {Row, Col, Card, Input, Pagination, Button, message, Empty, Spin, Select} from 'antd';
 import {StarFilled} from '@ant-design/icons';
-import {useParams} from "react-router-dom";
+
 import {useTranslation} from "react-i18next";
 
-import {getModInfo, searchMod} from '../../../api/modApi.tsx';
+import {getModInfo, searchMods} from '../../../api/validated/mod';
+import {getErrorText} from "../../../lib/http";
 import {format} from "../../../utils/dateUitls";
 import {fShortenNumber} from "../../../utils/formatNumber";
-import type {ApiResult, ModInfo, WorkshopModInfo, WorkshopSearchPage} from "../types";
+import type {ModInfo, WorkshopModInfo} from "../types";
 
 
 const {Search} = Input;
@@ -154,7 +155,6 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
     const [searching, setSearching] = useState(false)
 
     const [messageApi, contextHolder] = message.useMessage();
-    const {cluster} = useParams()
 
     useEffect(() => {
         updateModList("", 1, pageSize, "hot")
@@ -173,16 +173,17 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
         });
         setLoading(true)
         // message.info(`正在订阅 ${modName}`)
-        getModInfo(lang, cluster, modId).then((data: ApiResult<ModInfo>) => {
-            data.data.installed = true
+        getModInfo(lang, modId).then((modData) => {
+            const data = modData as unknown as ModInfo
+            data.installed = true
             addModList((current) => {
                 const newData: ModInfo[] = []
                 current.forEach((item)=>{
-                    if (item.modid !== data.data.modid) {
+                    if (item.modid !== data.modid) {
                         newData.push(item)
                     }
                 })
-                newData.push(data.data)
+                newData.push(data)
                 return [... newData]
             })
 
@@ -200,14 +201,14 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
 
     const updateModList = (text: string, page: number, pageSize: number, sortBy: string = sort) => {
         setSearching(true)
-        searchMod(lang, cluster, text, page, pageSize, sortBy).then((data: ApiResult<WorkshopSearchPage>) => {
-            setModList(data.data.data)
-            setPage(data.data.page)
-            setPageSize(data.data.size)
-            setTotal(data.data.total)
+        searchMods(lang, text, page, pageSize, sortBy).then((result) => {
+            setModList(result.data as unknown as WorkshopModInfo[])
+            setPage(result.page)
+            setPageSize(result.size)
+            setTotal(result.total)
         }).catch((error: unknown) => {
             console.log(error)
-            message.error(`${t('mod.search.error')}: ${error instanceof Error ? error.message : String(error)}`)
+            message.error(`${t('mod.search.error')}: ${getErrorText(error)}`)
         }).finally(() => {
             setSearching(false)
         })

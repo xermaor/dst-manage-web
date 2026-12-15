@@ -56,7 +56,6 @@
 
 import {useState, type ChangeEvent} from "react";
 import {Button} from "antd";
-import axios from "axios";
 
 const FileUpload = () => {
     const [files, setFiles] = useState<File[]>([]);
@@ -76,11 +75,14 @@ const FileUpload = () => {
         });
 
         try {
-            await axios.post('/api/file/ugc/upload', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
+            const response = await fetch('/api/file/ugc/upload', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include',
             });
+            if (!response.ok) {
+                throw new Error(`Upload failed: HTTP ${response.status}`);
+            }
             alert('Upload successful');
         } catch (error: unknown) {
             console.error('Error uploading files:', error);

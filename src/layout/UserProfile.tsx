@@ -1,99 +1,115 @@
-import {Card, Button, Form, Input, message, Skeleton, Typography} from 'antd';
-import {useEffect, useState} from "react";
-import {getUserInfoApi, updateUserApi} from "../api/userApi.tsx";
-import type {ApiResponse} from "../types";
-import {useTranslation} from "react-i18next";
+import { useEffect, useState } from 'react';
+import { Button, Card, Form, Input, Skeleton, message } from 'antd';
+import { useTranslation } from 'react-i18next';
+import PageShell from '../components/ui/PageShell';
+import PageHeader from '../components/ui/PageHeader';
+import { getCurrentUser } from '../api/validated/auth';
+import { apiAction, getErrorText } from '../lib/http';
+import { profileFormSchema } from '../lib/schemas';
+import { useUserStore } from '../store/useUserStore';
 
-interface UserInfo {
-    username?: string;
-    displayName?: string;
+interface ProfileFormValues {
+    username: string;
+    displayName: string;
     password?: string;
     photoURL?: string;
 }
 
-interface FormValidationError {
-    errorFields: { errors: string[] }[];
-}
-
-export default () => {
-    const {t} = useTranslation();
-
-    const [loading, setLoading] = useState(false)
-    const [form] = Form.useForm<UserInfo>();
+export default function UserProfile() {
+    const { t } = useTranslation();
+    const [form] = Form.useForm<ProfileFormValues>();
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const fetchUser = useUserStore((state) => state.fetchUser);
 
     useEffect(() => {
-        setLoading(true)
-        getUserInfoApi(undefined)
-            .then((resp: ApiResponse<UserInfo>) => {
-                if (resp.code === 200) {
-                    form.setFieldsValue(resp.data)
-                }
-                setLoading(false)
+        let active = true;
+        void getCurrentUser()
+            .then((user) => {
+                if (!active) return;
+                form.setFieldsValue({
+                    username: user.username,
+                    displayName: user.displayName ?? '',
+                    photoURL: user.photoURL ?? '',
+                    password: '',
+                });
             })
-    }, [])
+            .catch((error) => {
+                if (active) message.error(getErrorText(error));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [form]);
 
-    function updateUserInfo() {
-        form.validateFields().then(() => {
-            const data = form.getFieldsValue()
-            updateUserApi("", data)
-                .then((resp: ApiResponse<unknown>) => {
-                    if (resp.code === 200) {
-                        message.success(t('userProfile.save.ok'))
-                    } else {
-                        message.error(t('userProfile.save.error'))
-                    }
-                })
-        }).catch((err: FormValidationError) => {
-            // 验证不通过时进入
-            message.error(err.errorFields[0].errors[0])
-        });
+    const submit = async () => {
+        try {
+            const values = await form.validateFields();
+            const parsed = profileFormSchema.safeParse(values);
+            if (!parsed.success) {
+                message.error(parsed.error.issues[0]?.message || t('userProfile.save.error'));
+                return;
+            }
+            setSaving(true);
+            await apiAction({
+                method: 'POST',
+                url: '/api/user',
+                data: {
+                    username: parsed.data.username,
+                    displayName: parsed.data.displayName,
+                    password: parsed.data.password,
+                    photoURL: parsed.data.photoURL ?? '',
+                },
+            });
+            message.success(t('userProfile.save.ok'));
+            await fetchUser();
+        } catch (error) {
+            if (error && typeof error === 'object' && 'errorFields' in error) return;
+            message.error(getErrorText(error, t('userProfile.save.error')));
+        } finally {
+            setSaving(false);
+        }
+    };
 
-    }
-
-    return <>
-        <Card>
-            <Typography.Title level={4}>{t('userProfile.title')}</Typography.Title>
-            <Skeleton loading={loading} active>
-                <Form
-                    form={form}
-                    initialValues={{}}
-                    layout="vertical"
-                >
-                    <Form.Item
-                        label={t('init.photoURL')}
-                        name="photoURL"
-                    >
-                        <Input/>
-                    </Form.Item>
-                    <Form.Item
-                        label={t('init.username')}
-                        name="username"
-                        rules={[{required: true, message: t('userProfile.username.required'),},]}
-                    >
-                        <Input/>
-                    </Form.Item>
-                    <Form.Item
-                        label={t('init.displayName')}
-                        name="displayName"
-                        rules={[{required: true, message: t('userProfile.displayName.required'),},]}
-                    >
-                        <Input/>
-                    </Form.Item>
-                    <Form.Item
-                        label={t('init.password')}
-                        name="password"
-                        rules={[{required: true, message: t('userProfile.password.required'),},]}
-                    >
-                        <Input/>
-                    </Form.Item>
-
-                </Form>
-                <Button style={{margin: "0 auto", display: "block"}} type="primary" onClick={() => {
-                    updateUserInfo()
-                }}>
-                    {t('cluster.save')}
-                </Button>
-            </Skeleton>
-        </Card>
-    </>
+    return (
+        <PageShell maxWidth="narrow">
+            <PageHeader title={t('userProfile.title')} />
+            <Card>
+                <Skeleton loading={loading} active>
+                    <Form form={form} layout="vertical" style={{ maxWidth: 520 }}>
+                        <Form.Item label={t('init.photoURL')} name="photoURL">
+                            <Input placeholder="https://..." />
+                        </Form.Item>
+                        <Form.Item
+                            label={t('init.username')}
+                            name="username"
+                            rules={[{ required: true, message: t('userProfile.username.required') }]}
+                        >
+                            <Input autoComplete="username" />
+                        </Form.Item>
+                        <Form.Item
+                            label={t('init.displayName')}
+                            name="displayName"
+                            rules={[{ required: true, message: t('userProfile.displayName.required') }]}
+                        >
+                            <Input />
+                        </Form.Item>
+                        <Form.Item
+                            label={t('init.password')}
+                            name="password"
+                            rules={[{ required: true, message: t('userProfile.password.required') }]}
+                        >
+                            <Input.Password autoComplete="new-password" />
+                        </Form.Item>
+                        <Button type="primary" loading={saving} onClick={() => void submit()}>
+                            {t('cluster.save')}
+                        </Button>
+                    </Form>
+                </Skeleton>
+            </Card>
+        </PageShell>
+    );
 }

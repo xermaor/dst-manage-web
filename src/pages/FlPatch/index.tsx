@@ -4,11 +4,11 @@ import {
     Row, Select, Space, Spin, Switch, Table, Tabs, Tag, Tooltip, Typography, Upload, message,
 } from 'antd';
 import {DownloadOutlined, QuestionCircleOutlined, ReloadOutlined, SaveOutlined, UndoOutlined, UploadOutlined} from '@ant-design/icons';
-import {isAxiosError} from 'axios';
 import {
-    getFlPatch, installFlPatch, saveFlPatchConfig, setFlPatchEnabled,
-    type PatchField, type PatchStatus,
-} from '../../api/flPatchApi';
+    getFlPatchStatus as getFlPatch, installFlPatch, saveFlPatchConfig, setFlPatchEnabled,
+} from '../../api/validated/flPatch';
+import { getErrorText } from '../../lib/http';
+import type {PatchField, PatchStatus} from '../../lib/schemas';
 
 const groupNames: Record<string, string> = {
     unchanged: '不影响行为', behavior: '影响行为', advanced: '高级设置',
@@ -57,8 +57,7 @@ function updateValue(text: string, key: string, value: string, aliases: Record<s
 }
 
 function errorText(error: unknown): string {
-    if (isAxiosError<{msg?: string}>(error)) return error.response?.data?.msg || error.message;
-    return error instanceof Error ? error.message : '操作失败';
+    return getErrorText(error);
 }
 
 export default function FlPatch() {
@@ -74,8 +73,7 @@ export default function FlPatch() {
     const disabled = busy || loading || !status?.supported;
     const values = useMemo(() => parseValues(config, status?.aliases ?? {}), [config, status?.aliases]);
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const fetchStatus = useCallback(async () => {
         try {
             const data = await getFlPatch();
             setStatus(data);
@@ -86,7 +84,12 @@ export default function FlPatch() {
         finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { void load(); }, [load]);
+    const load = useCallback(async () => {
+        setLoading(true);
+        await fetchStatus();
+    }, [fetchStatus]);
+
+    useEffect(() => { void Promise.resolve().then(() => fetchStatus()); }, [fetchStatus]);
 
     const confirmDiscard = async () => !dirty || await modal.confirm({
         title: '放弃尚未保存的配置？', content: '刷新或安装后会重新读取服务器配置。',
@@ -162,7 +165,7 @@ export default function FlPatch() {
         else control = <Input value={value} disabled={fieldDisabled} onChange={event => change(event.target.value)} allowClear/>;
         return <Col xs={24} lg={12} key={field.key}>
             <div style={{borderBottom: '1px solid var(--ant-color-border-secondary, #eee)', padding: '16px 0', height: '100%'}}>
-                <Space direction="vertical" style={{width: '100%'}}>
+                <Space orientation="vertical" style={{width: '100%'}}>
                     <Space style={{width: '100%', justifyContent: 'space-between'}}>
                         <Space wrap>
                             <Tooltip title={description}>
@@ -185,16 +188,16 @@ export default function FlPatch() {
         </Col>;
     };
 
-    if (loading && !status) return <Spin tip="读取补丁状态"><div style={{minHeight: 240}}/></Spin>;
-    if (!status) return <Alert type="error" showIcon message="无法读取补丁状态" description={failure} action={<Button onClick={() => void load()}>重试</Button>}/>;
+    if (loading && !status) return <Spin description="读取补丁状态"><div style={{minHeight: 240}}/></Spin>;
+    if (!status) return <Alert type="error" showIcon title="无法读取补丁状态" description={failure} action={<Button onClick={() => void load()}>重试</Button>}/>;
 
     if (status.metadata_source !== 'patch') return <>
         {modalContext}{messageContext}
         <Card title="FL 性能补丁" extra={formatDownload}>
-            <Space direction="vertical" size="middle" style={{width: '100%'}}>
-                {failure && <Alert type="error" showIcon message={failure}/>}
-                {status.config_error && <Alert type="warning" showIcon message={status.config_error}/>}
-                {!status.supported && <Alert type="warning" showIcon message={status.reason}/>}
+            <Space orientation="vertical" size="middle" style={{width: '100%'}}>
+                {failure && <Alert type="error" showIcon title={failure}/>}
+                {status.config_error && <Alert type="warning" showIcon title={status.config_error}/>}
+                {!status.supported && <Alert type="warning" showIcon title={status.reason}/>}
                 <Upload accept=".zip,application/zip" maxCount={1} showUploadList={false} beforeUpload={upload} disabled={disabled}>
                     <Button type="primary" icon={<UploadOutlined/>} disabled={disabled} loading={busy}>安装 / 更新补丁</Button>
                 </Upload>
@@ -202,7 +205,7 @@ export default function FlPatch() {
         </Card>
     </>;
 
-    return <Space direction="vertical" size="large" style={{width: '100%'}}>
+    return <Space orientation="vertical" size="large" style={{width: '100%'}}>
         {modalContext}{messageContext}
         <div style={{display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap'}}>
             <div><Typography.Title level={3} style={{margin: 0}}>FL 性能补丁</Typography.Title>
@@ -212,14 +215,14 @@ export default function FlPatch() {
                 <Button icon={<ReloadOutlined/>} disabled={busy || loading} onClick={async () => { if (await confirmDiscard()) void load(); }}>刷新状态</Button>
             </Space>
         </div>
-        {failure && <Alert type="error" showIcon message={failure}/>}
-        {!status.supported && <Alert type="warning" showIcon message={status.reason}/>}
-        {status.supported && <Alert type="info" showIcon message="修改加载设置、配置或更新库后，需重启对应世界。保存操作不会重启游戏。" description="仅支持 Linux x86-64 官方专服；每台机器一个集群，可包含多个分片。"/>}
-        {status.supported && <Alert type="info" showIcon message="加载设置与系统设置中的启动模式同步" description="64位+性能补丁、LuaJIT+性能补丁会启用 FL。LuaJIT 的安装、配置和启动仍沿用原有方式；组合加载时，LuaJIT 启动脚本需保留传入的 LD_PRELOAD。"/>}
-        {status.supported && status.reason && <Alert type="warning" showIcon message={status.reason}/>}
-        {status.config_error && <Alert type="warning" showIcon message="当前配置需要修正" description={status.config_error}/>}
+        {failure && <Alert type="error" showIcon title={failure}/>}
+        {!status.supported && <Alert type="warning" showIcon title={status.reason}/>}
+        {status.supported && <Alert type="info" showIcon title="修改加载设置、配置或更新库后，需重启对应世界。保存操作不会重启游戏。" description="仅支持 Linux x86-64 官方专服；每台机器一个集群，可包含多个分片。"/>}
+        {status.supported && <Alert type="info" showIcon title="加载设置与系统设置中的启动模式同步" description="64位+性能补丁、LuaJIT+性能补丁会启用 FL。LuaJIT 的安装、配置和启动仍沿用原有方式；组合加载时，LuaJIT 启动脚本需保留传入的 LD_PRELOAD。"/>}
+        {status.supported && status.reason && <Alert type="warning" showIcon title={status.reason}/>}
+        {status.config_error && <Alert type="warning" showIcon title="当前配置需要修正" description={status.config_error}/>}
         <Card title="安装与加载" extra={<Tag color={status.installed ? 'green' : 'default'}>{status.installed ? '已安装' : '未安装'}</Tag>}>
-            <Space direction="vertical" size="middle" style={{width: '100%'}}>
+            <Space orientation="vertical" size="middle" style={{width: '100%'}}>
                 <Descriptions size="small" column={{xs: 1, md: 2}} items={[
                     {key: 'version', label: '磁盘补丁版本', children: status.version || '—'},
                     {key: 'mode', label: '当前启动模式', children: ({64: '64位', 100: 'LuaJIT', 164: '64位+性能补丁', 200: 'LuaJIT+性能补丁'} as Record<number, string>)[status.bin] || String(status.bin)},
@@ -232,7 +235,7 @@ export default function FlPatch() {
                         <Button icon={<UploadOutlined/>} disabled={disabled} loading={busy}>{status.installed ? '上传 ZIP 更新' : '上传 ZIP 安装'}</Button>
                     </Upload>
                 </Space>
-                {![64, 100, 164, 200].includes(status.bin) && status.supported && <Alert type="warning" showIcon message="启用前，请在系统设置中选择 Linux 64 位或原有 LuaJIT 启动方式。"/>}
+                {![64, 100, 164, 200].includes(status.bin) && status.supported && <Alert type="warning" showIcon title="启用前，请在系统设置中选择 Linux 64 位或原有 LuaJIT 启动方式。"/>}
                 <Typography.Paragraph type="secondary" style={{margin: 0}}>ZIP 根目录或 fl_server_patch/ 内必须有 fl_server_patch.so，可附带 fl_server_patch.conf 和 fl_server_patch_cpu.conf。最大 64 MiB。配置元数据随补丁库更新，现有配置保留。</Typography.Paragraph>
             </Space>
         </Card>
@@ -241,9 +244,9 @@ export default function FlPatch() {
             <Button icon={<UndoOutlined/>} disabled={disabled || !status.default_config} onClick={() => void restoreDefaults()}>恢复默认</Button>
             <Button type="primary" icon={<SaveOutlined/>} disabled={disabled || (!dirty && status.config_exists)} onClick={() => void save()} loading={busy}>保存配置</Button>
         </Space>}>
-            {!status.config_exists && status.supported && <Alert type="info" showIcon message={`当前显示补丁库提供的 ${status.default_version} 默认配置，可直接保存到服务器。`} style={{marginBottom: 16}}/>}
+            {!status.config_exists && status.supported && <Alert type="info" showIcon title={`当前显示补丁库提供的 ${status.default_version} 默认配置，可直接保存到服务器。`} style={{marginBottom: 16}}/>}
             <Tabs items={[
-                {key: 'features', label: '功能配置', children: <Space direction="vertical" size="middle" style={{width: '100%'}}>
+                {key: 'features', label: '功能配置', children: <Space orientation="vertical" size="middle" style={{width: '100%'}}>
                     <Typography.Text type="secondary">悬浮在补丁名称或问号上可查看说明。配置说明和推荐状态由当前补丁库提供，具体配置需结合运行环境。</Typography.Text>
                     <Row gutter={[32, 0]} style={{width: '100%'}}>{status.schema.filter(isTopField).map(renderField)}</Row>
                     <Collapse defaultActiveKey={[]} items={Object.entries(groupNames).map(([group, label]) => {
@@ -251,27 +254,27 @@ export default function FlPatch() {
                         return {
                             key: group,
                             label: <Space><Typography.Text strong>{label}</Typography.Text><Tag>{groupFields.length} 项</Tag></Space>,
-                            children: <Space direction="vertical" style={{width: '100%'}}>
+                            children: <Space orientation="vertical" style={{width: '100%'}}>
                                 <Typography.Text type="secondary">{groupDescriptions[group]}</Typography.Text>
                                 <Row gutter={[32, 0]} style={{width: '100%'}}>{groupFields.map(renderField)}</Row>
                             </Space>,
                         };
                     })}/>
                 </Space>},
-                {key: 'cpu', label: 'CPU / NUMA 配置', children: <Space direction="vertical" style={{width: '100%'}}>
-                    <Alert type="warning" showIcon message="不懂请勿操作" description="修改前请先了解 CPU / NUMA 绑定规则及本机硬件拓扑，错误配置可能导致世界启动失败或性能下降。"/>
-                    <Alert type="info" showIcon message="按本机拓扑和 server.ini 中的真实分片 ID 配置" description="这里保存原始配置文本，不会自动分配 CPU，也不验证硬件拓扑。补丁会在世界启动时校验；请通过启动日志确认绑定结果。"/>
+                {key: 'cpu', label: 'CPU / NUMA 配置', children: <Space orientation="vertical" style={{width: '100%'}}>
+                    <Alert type="warning" showIcon title="不懂请勿操作" description="修改前请先了解 CPU / NUMA 绑定规则及本机硬件拓扑，错误配置可能导致世界启动失败或性能下降。"/>
+                    <Alert type="info" showIcon title="按本机拓扑和 server.ini 中的真实分片 ID 配置" description="这里保存原始配置文本，不会自动分配 CPU，也不验证硬件拓扑。补丁会在世界启动时校验；请通过启动日志确认绑定结果。"/>
                     <Input.TextArea value={cpu} onChange={event => setCPU(event.target.value)} rows={22} spellCheck={false} disabled={disabled} style={{fontFamily: 'monospace'}} placeholder={'[global]\nenabled = true\nisolation = false\n# 按实际 CPU 拓扑填写 game_cpus、housekeeping_cpus 和 [world:<分片ID>]'} />
                 </Space>},
-                {key: 'raw', label: '主配置文本', children: <Space direction="vertical" style={{width: '100%'}}>
-                    <Alert type="warning" showIcon message="不懂请勿操作" description="修改前请先了解配置项的含义，错误配置可能导致世界启动失败或运行异常。建议通过“功能配置”调整常用选项。"/>
-                    <Alert type="info" showIcon message="与功能配置同步，保存时会校验配置项" description="可在此填写 migration_host.<分片ID> 等高级设置。CPU 配置路径固定为 fl_server_patch_cpu.conf。"/>
+                {key: 'raw', label: '主配置文本', children: <Space orientation="vertical" style={{width: '100%'}}>
+                    <Alert type="warning" showIcon title="不懂请勿操作" description="修改前请先了解配置项的含义，错误配置可能导致世界启动失败或运行异常。建议通过“功能配置”调整常用选项。"/>
+                    <Alert type="info" showIcon title="与功能配置同步，保存时会校验配置项" description="可在此填写 migration_host.<分片ID> 等高级设置。CPU 配置路径固定为 fl_server_patch_cpu.conf。"/>
                     <Input.TextArea value={config} onChange={event => setConfig(event.target.value)} rows={26} spellCheck={false} disabled={disabled} style={{fontFamily: 'monospace'}}/>
                 </Space>},
             ]}/>
         </Card>
         <Card title="当前世界的库加载状态">
-            {status.process_error && <Alert type="warning" showIcon message={status.process_error} style={{marginBottom: 16}}/>}
+            {status.process_error && <Alert type="warning" showIcon title={status.process_error} style={{marginBottom: 16}}/>}
             <Typography.Paragraph type="secondary">来自当前集群进程的内存映射。已加载库不代表每项功能已安装成功，也不能证明运行中的库已更新到磁盘版本；具体功能请查看世界启动日志。</Typography.Paragraph>
             <Table rowKey="pid" size="small" pagination={false} dataSource={status.processes} locale={{emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="未发现当前集群的运行进程"/>}} columns={[
                 {title: '世界目录', dataIndex: 'shard'}, {title: 'PID', dataIndex: 'pid'},

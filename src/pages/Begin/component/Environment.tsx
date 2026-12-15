@@ -2,7 +2,7 @@ import { LoadingOutlined } from '@ant-design/icons';
 import { Spin, message, Popconfirm } from 'antd';
 
 import { useState, useEffect, type MouseEvent } from 'react';
-import { getGameDashboardApi } from '../../../api/gameDashboardApi';
+import { getGameDashboard } from '../../../api/validated/system';
 import { useTranslation } from "react-i18next";
 
 
@@ -22,11 +22,6 @@ interface HostInfo {
     platform: string;
 }
 
-interface DashboardResponse {
-    data: {
-        host: HostInfo;
-    };
-}
 
 const Environment = () => {
     const { t } = useTranslation();
@@ -46,12 +41,12 @@ const Environment = () => {
 
     useEffect(() => {
         // const terminal = newTerminal(config, "", "environmentId")
-        getGameDashboardApi(undefined)
-            .then((reponse: DashboardResponse) => {
-                console.log(reponse.data.host)
-                setCheckLoading(false)
-                setHost(reponse.data.host)
+        getGameDashboard()
+            .then((dashboard) => {
+                setHost(dashboard.host as HostInfo)
             })
+            .catch(() => undefined)
+            .finally(() => setCheckLoading(false))
     }, [])
 
     return (

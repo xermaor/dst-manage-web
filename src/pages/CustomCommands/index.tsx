@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {Form, Input, Button, message, Space, Card, Empty, Dropdown} from 'antd';
 import {PlusOutlined, MinusCircleOutlined, UploadOutlined, ExportOutlined, DownOutlined} from '@ant-design/icons';
 import {useTranslation} from 'react-i18next';
-import {getKv, saveKv} from '../../api/clusterApi';
+import {getKv, saveKv} from '../../api/validated/kv';
 import RemoteImportModal from '../../components/RemoteImportModal';
 
 interface CustomCommandItem {
@@ -28,16 +28,14 @@ interface CustomCommandsData {
 export default function CustomCommands() {
     const {t} = useTranslation();
     const [form] = Form.useForm();
-    const [loading, setLoading] = useState<boolean>(false);
+    const [loading, setLoading] = useState<boolean>(true);
     const [remoteImportOpen, setRemoteImportOpen] = useState<boolean>(false);
 
     const loadData = async () => {
-        setLoading(true);
         try {
-            const response = await getKv('custom-commands');
-            if (response.code === 200 && response.data) {
-                const jsonString = response.data as string;
-                const data = JSON.parse(jsonString) as CustomCommandsData;
+            const value = await getKv('custom-commands');
+            if (value) {
+                const data = JSON.parse(value) as CustomCommandsData;
                 const tips = data._tips || '';
 
                 const categoriesList = Object.entries(data)
@@ -94,10 +92,7 @@ export default function CustomCommands() {
 
             const savedData = values.tips ? { _tips: values.tips, ...categoriesMap } : categoriesMap;
 
-            await saveKv({
-                key: 'custom-commands',
-                value: JSON.stringify(savedData)
-            });
+            await saveKv('custom-commands', JSON.stringify(savedData));
             message.success(t('customCommands.save.ok'));
         } catch (error) {
             console.error('Error saving custom commands:', error);

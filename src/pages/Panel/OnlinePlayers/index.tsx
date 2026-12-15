@@ -1,7 +1,6 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable react/prop-types */
-import {useParams} from "react-router-dom";
-import { useEffect, useState } from "react";
+
+import {useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 
 import { Image, Skeleton, Button, Space, Spin, Select, List, Tag } from 'antd';
@@ -11,12 +10,13 @@ import style from "../../DstServerList/index.module.css";
 import HiddenText from "../../Home/HiddenText/HiddenText";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
 import {usePlayerListStore} from "../../../store/usePlayerListStore.tsx";
-import {getAllOnlinePlayersApi, getOnlinePlayersApi} from "../../../api/onlinPlayerApi";
+import {getOnlinePlayers} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
+import {message} from "antd";
 import PlayerBtn from "./PlayerBtn.tsx";
 import PlayerDetailDrawer from "./PlayerDetailDrawer.tsx";
 import {Card} from "antd";
 import type {Player} from "../../../types";
-import type {ApiResponse} from "../../../type";
 
 interface LevelInfo {
     key: string;
@@ -28,7 +28,6 @@ interface LevelInfo {
 const Online = () => {
     const {t} = useTranslation()
 
-    const {cluster} = useParams()
     const [loading, setLoading] = useState(true)
     const [spin, setSpin] = useState(false)
 
@@ -37,41 +36,45 @@ const Online = () => {
     const setPlayerList = usePlayerListStore((state) => state.setPlayerList)
 
     const notHasLevels = levels === undefined || levels === null || levels.length === 0
-    const [levelName, setLevelName] = useState(notHasLevels ? "" : levels[0].key)
+    const [levelName, setLevelName] = useState("")
+    const activeLevelName = levelName || levels[0]?.key || ""
     const [detailPlayer, setDetailPlayer] = useState<Player | null>(null)
 
     useEffect(() => {
-        setLoading(true)
-        getAllOnlinePlayersApi(cluster || "")
-            .then((resp: ApiResponse<Player[]>) => {
-                if (resp.code === 200) {
-                    setPlayerList(resp.data ?? [])
-                }
+        getOnlinePlayers()
+            .then((players) => {
+                setPlayerList(players as unknown as Player[])
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error))
+            })
+            .finally(() => {
                 setLoading(false)
             })
-    }, [])
+    }, [setPlayerList])
 
-
-    function queryPlayers() {
+    const queryPlayers = async () => {
         setSpin(true)
-        getOnlinePlayersApi(cluster || "", levelName)
-            .then((resp: ApiResponse<Player[]>) => {
-                if (resp.code === 200) {
-                    setPlayerList(resp.data ?? [])
-                }
-                setSpin(false)
-            })
+        try {
+            const players = await getOnlinePlayers(activeLevelName)
+            setPlayerList(players as unknown as Player[])
+        } catch (error) {
+            message.error(getErrorText(error))
+        } finally {
+            setSpin(false)
+        }
     }
 
-    function queryAllPlayers() {
+    const queryAllPlayers = async () => {
         setSpin(true)
-        getAllOnlinePlayersApi(cluster || "")
-            .then((resp: ApiResponse<Player[]>) => {
-                if (resp.code === 200) {
-                    setPlayerList(resp.data ?? [])
-                }
-                setSpin(false)
-            })
+        try {
+            const players = await getOnlinePlayers()
+            setPlayerList(players as unknown as Player[])
+        } catch (error) {
+            message.error(getErrorText(error))
+        } finally {
+            setSpin(false)
+        }
     }
 
     const handleChange = (value: string) => {
@@ -87,18 +90,14 @@ const Online = () => {
                         width: 120,
                     }}
                     onChange={handleChange}
-                    defaultValue={notHasLevels ? "" : levels[0].levelName}
+                    value={activeLevelName || undefined}
                     options={levels.map((level: LevelInfo) => ({
                         value: level.key,
                         label: level.levelName,
                     }))}
                 />
-                <Button type={'primary'} size={'small'} onClick={() => {
-                    queryPlayers()
-                }}>{t('panel.query')}</Button>
-                <Button type={'primary'} size={'small'} onClick={() => {
-                    queryAllPlayers()
-                }}>{t('panel.query_all')}</Button>
+                <Button type={'primary'} size={'small'} onClick={() => void queryPlayers()}>{t('panel.query')}</Button>
+                <Button type={'primary'} size={'small'} onClick={() => void queryAllPlayers()}>{t('panel.query_all')}</Button>
                 <Tag color={'green'}>{playerList.length}</Tag>
             </Space>}>
             {notHasLevels && (
@@ -135,7 +134,7 @@ const Online = () => {
                                     </Space>
                                     <div>{item.day}{t('panel.day')}</div>
                                     <Space>
-                                        <PlayerBtn player={item} levelName={levelName}/>
+                                        <PlayerBtn player={item} levelName={activeLevelName}/>
                                         <Button type="default" size="small" onClick={() => setDetailPlayer(item)}>
                                             {t('panel.playerDetails')}
                                         </Button>
@@ -152,7 +151,7 @@ const Online = () => {
                 player={detailPlayer}
                 visible={!!detailPlayer}
                 onClose={() => setDetailPlayer(null)}
-                levelName={levelName}
+                levelName={activeLevelName}
             />
 
         </Card>

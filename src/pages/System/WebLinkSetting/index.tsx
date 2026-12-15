@@ -1,8 +1,8 @@
 import {Button, Form, Input, message, Modal, Popconfirm, Space, Table, type TableColumnsType} from "antd";
 import { useEffect, useState } from "react";
 import {useTranslation} from "react-i18next";
-import {addWebLinkApi, deleteWebLinkApi, getWebLinkListApi} from "../../../api/WebLinkApi.tsx";
-import type {ApiResponse} from "../../../types";
+import {addWebLink, deleteWebLink, getWebLinks} from "../../../api/validated/webLink";
+import {getErrorText} from "../../../lib/http";
 
 interface WebLinkItem {
     ID: number | string;
@@ -41,9 +41,12 @@ export default () => {
     const [isOpenAddJobTask, setIsOpenAddJobTask] = useState(false)
 
     function getJobTaskList() {
-        getWebLinkListApi("")
-            .then((resp: ApiResponse<WebLinkItem[]>) => {
-                setData(resp.data || [])
+        getWebLinks()
+            .then((links) => {
+                setData(links as WebLinkItem[])
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error))
             })
     }
 
@@ -82,14 +85,13 @@ export default () => {
                         title={t('setting.webLinkSetting.delete.title')}
                         description={t('setting.webLinkSetting.delete.desc')}
                         onConfirm={() => {
-                            deleteWebLinkApi("", record.ID)
-                                .then((resp: ApiResponse<unknown>) => {
-                                    if (resp.code !== 200) {
-                                        message.error(t('setting.webLinkSetting.delete.error'))
-                                    } else {
-                                        message.success(t('setting.webLinkSetting.delete.ok'))
-                                        getJobTaskList()
-                                    }
+                            void deleteWebLink(record.ID)
+                                .then(() => {
+                                    message.success(t('setting.webLinkSetting.delete.ok'))
+                                    getJobTaskList()
+                                })
+                                .catch((error: unknown) => {
+                                    message.error(getErrorText(error, t('setting.webLinkSetting.delete.error')))
                                 })
                         }}
                         onCancel={() => {
@@ -116,13 +118,14 @@ export default () => {
                 message.error(err.errorFields[0].errors[0])
             });
             const data = form.getFieldsValue()
-            addWebLinkApi("", data).then(((response: ApiResponse<unknown>) => {
-                if (response.code !== 200) {
-                    message.error(t('setting.webLinkSetting.create.error'))
-                }
-                getJobTaskList()
-                message.success(t('setting.webLinkSetting.create.ok'))
-            })).catch((err: unknown) => console.log(err))
+            void addWebLink(data)
+                .then(() => {
+                    getJobTaskList()
+                    message.success(t('setting.webLinkSetting.create.ok'))
+                })
+                .catch((err: unknown) => {
+                    message.error(getErrorText(err, t('setting.webLinkSetting.create.error')))
+                })
         };
 
         return (

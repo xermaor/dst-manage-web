@@ -10,21 +10,16 @@ import type {ModConfigOption, ModConfigValue, ModConfigValues, ModInfo} from "..
 
 interface OptionSelectProps {
     mod: ModInfo;
+    defaultConfigOptions: ModConfigValues;
     defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>;
     modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>;
 }
 
-const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: OptionSelectProps) => {
+const OptionSelect = ({mod, defaultConfigOptions, defaultConfigOptionsRef, modConfigOptionsRef}: OptionSelectProps) => {
 
     const {t} = useTranslation()
-    const defaultConfigOptions = defaultConfigOptionsRef.current
 
-    useEffect(() => {
-
-    }, []);
-
-    // eslint-disable-next-line no-unused-vars
-    const handleFormChange = (changedValues: Record<string, ModConfigValue>, _allValues: Record<string, ModConfigValue>) => {
+    const handleFormChange = (changedValues: Record<string, ModConfigValue>) => {
         const root = modConfigOptionsRef.current
         // eslint-disable-next-line no-restricted-syntax
         for (const fieldName in changedValues) {
@@ -119,7 +114,7 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: Optio
                             }
 
                             let defaultValue: ModConfigValue
-                            const modDefaultOptions = defaultConfigOptions.get(`${mod.modid}`)
+                            const modDefaultOptions = defaultConfigOptions
                             if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
                                 defaultValue = modDefaultOptions[`${item.name}`]
                             } else {
@@ -137,7 +132,6 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: Optio
                     mod.mod_config.configuration_options
                         .filter((item: ModConfigOption) => item.options !== undefined)
                         .map((item: ModConfigOption) =>
-                                // eslint-disable-next-line react/jsx-key
                             {
                                 // 例如2928810007,2334209327都是这样的,options只有一个,而且就只是默认值,并且该项的description没有内容
                                 if (item?.options?.length === 1 && item?.options[0]?.data === item?.default && !item?.options[0]?.description) {
@@ -157,14 +151,14 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: Optio
                                 }
 
                                 let defaultValue: ModConfigValue
-                                const modDefaultOptions = defaultConfigOptions.get(`${mod.modid}`)
+                                const modDefaultOptions = defaultConfigOptions
                                 if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
                                     console.log(modDefaultOptions)
                                     defaultValue = modDefaultOptions[`${item.name}`]
                                 } else {
                                     defaultValue = undefined
                                 }
-                                return <Tooltip title={item?.hover}>
+                                return <Tooltip key={item.name} title={item?.hover}>
                                     <div>
                                         <Select2 key={generateUUID()} item={item} defaultValue={defaultValue}/>
                                     </div>

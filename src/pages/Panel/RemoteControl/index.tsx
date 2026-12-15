@@ -1,168 +1,137 @@
-import { useEffect, useState } from "react";
-import {useTranslation} from "react-i18next";
-
-import {Button, Input, Select, Space, message, Spin, Divider, Tag} from 'antd';
-import {sendCommandApi} from "../../../api/level.tsx";
-import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
-import {Card} from "antd";
-import OtherIOrder from "../../TooManyItemsPlus/OtherIOrder.tsx";
-import type {ChangeEvent} from "react";
-import type {ApiResponse} from "../../../type";
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+    Alert,
+    Button,
+    Input,
+    Select,
+    Space,
+    Spin,
+    message,
+} from 'antd';
+import { ReloadOutlined, SendOutlined } from '@ant-design/icons';
+import { sendLevelCommand } from '../../../api/validated/game';
+import { getErrorText } from '../../../lib/http';
+import { useLevelsStore } from '../../../store/useLevelsStore';
+import OtherIOrder from '../../TooManyItemsPlus/OtherIOrder';
+import PageShell from '../../../components/ui/PageShell';
 
 interface LevelInfo {
     key: string;
     levelName: string;
-    [key: string]: unknown;
 }
 
-
-const {TextArea} = Input;
-
-export default () => {
-    const {t} = useTranslation()
-    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[]
-
-    useEffect(() => {
-        const historyJson = localStorage.getItem('history');
-        const parsed = JSON.parse(historyJson ?? 'null') as string[] | null;
-        const history = parsed === null ? [] : parsed;
-        setHistoryCommand(history)
-    }, [])
-
-    function addHistory(command: string) {
-        const h = [...historyCommand]
-        h.push(command)
-        setHistoryCommand(h)
-        localStorage.setItem("history", JSON.stringify(h))
-    }
-
-    function removeHistory(command: string) {
-        const h = [...historyCommand]
-        const j = h.filter((o) => command !== o)
-        setHistoryCommand(j)
-        localStorage.setItem("history", JSON.stringify(j))
-    }
-
-    const [historyCommand, setHistoryCommand] = useState<string[]>([])
-
+export default function RemoteControl() {
+    const { t } = useTranslation();
+    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[];
+    const [levelUuid, setLevelUuid] = useState('');
     const [command, setCommand] = useState('');
-    const [command2, setCommand2] = useState('');
-    const [spin, setSpin] = useState(false)
-
-    const onchange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-        setCommand(e.target.value);
-    };
-    const onchange2 = (e: ChangeEvent<HTMLTextAreaElement>) => {
-        setCommand2(e.target.value);
-    };
-
-    const notHasLevels = levels?.length === 0
-    const [levelName, setLevelName] = useState(notHasLevels ? "" : levels[0]?.key)
-
-    function sendInstructOrder() {
-        if (command === "") {
-            message.warning(t('panel.command.required'))
-            return
+    const [announcement, setAnnouncement] = useState('');
+    const [pending, setPending] = useState(false);
+    const [history, setHistory] = useState<string[]>(() => {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('history') ?? 'null') as string[] | null;
+            return parsed ?? [];
+        } catch {
+            return [];
         }
-        console.log(levelName, command)
-        setSpin(true)
-        addHistory(command)
-        sendCommandApi("", levelName, command)
-            .then((resp: ApiResponse<void>) => {
-                if (resp.code === 200) {
-                    message.success(t('panel.command.send.success'))
-                } else {
-                    message.error(t('panel.command.send.error'))
-                }
-                setSpin(false)
-            })
-    }
+    });
+    const activeLevelUuid = levelUuid || levels[0]?.key || '';
 
-    function SentBroad() {
-        if (command2 === "") {
-            message.warning(t('panel.command.required'))
-            return
+    const addHistory = (text: string) => {
+        if (!text || history.includes(text)) return;
+        const next = [...history, text].slice(-50);
+        setHistory(next);
+        localStorage.setItem('history', JSON.stringify(next));
+    };
+
+    const runCommand = async (text: string, recordHistory = true) => {
+        if (!activeLevelUuid) {
+            message.warning(t('panel.command.levelRequired', { defaultValue: '请选择世界' }));
+            return;
         }
-        console.log(levelName, command2)
-        setSpin(true)
-        const cmd = `c_announce"${command2}"`
-        addHistory(command2)
-        sendCommandApi("", levelName, cmd)
-            .then((resp: ApiResponse<void>) => {
-                if (resp.code === 200) {
-                    message.success(t('panel.command.send.success'))
-                } else {
-                    message.error(t('panel.command.send.error'))
-                }
-                setSpin(false)
-            })
-    }
-
-    const handleChange = (value: string) => {
-        setLevelName(value)
-    }
+        setPending(true);
+        try {
+            await sendLevelCommand(activeLevelUuid, text);
+            message.success(t('panel.command.send.success'));
+            if (recordHistory) addHistory(text);
+        } catch (error) {
+            message.error(getErrorText(error, t('panel.command.send.error')));
+        } finally {
+            setPending(false);
+        }
+    };
 
     return (
-        <Card>
-
-            <OtherIOrder />
-            <Divider/>
-            <Spin spinning={spin} tip={t('panel.command.sending')}>
-                <Space size={8}>
+        <PageShell>
+            <Spin spinning={pending} description={t('panel.command.sending')}>
+                <OtherIOrder />
+                <div style={{ marginTop: 16 }}>
+                    <Alert
+                        type="info"
+                        showIcon
+                        title={t('panel.remote.target', { defaultValue: '命令将发送到当前选择的世界' })}
+                    />
+                </div>
+                <Space wrap style={{ marginTop: 16, marginBottom: 12 }}>
                     <Select
-                        defaultValue={notHasLevels ? "" : levels[0].levelName}
-                        style={{
-                            width: 120,
-                        }}
-                        onChange={handleChange}
-                        options={levels.map((level: LevelInfo) => {
-                            return {
-                                value: level.key,
-                                label: level.levelName,
-                            }
-                        })}
+                        value={activeLevelUuid || undefined}
+                        style={{ width: 180 }}
+                        placeholder={t('panel.levelName')}
+                        onChange={setLevelUuid}
+                        options={levels.map((level) => ({ value: level.key, label: level.levelName }))}
                     />
                 </Space>
-                <br/><br/>
-                <TextArea onChange={onchange} rows={3}/>
-                <br/><br/>
-                <Button type="primary" onClick={() => sendInstructOrder()}>
-                    {t('panel.remote.send.command')}
-                </Button>
-
-                <Divider/>
-
-
-                <Space size={8}>
-                    <Select
-                        defaultValue={notHasLevels ? "" : levels[0].levelName}
-                        style={{
-                            width: 120,
-                        }}
-                        onChange={handleChange}
-                        options={levels.map((level: LevelInfo) => {
-                            return {
-                                value: level.key,
-                                label: level.levelName,
-                            }
-                        })}
+                <Input.TextArea
+                    rows={4}
+                    value={command}
+                    onChange={(event) => setCommand(event.target.value)}
+                    placeholder={t('panel.remote.commandPlaceholder', { defaultValue: '输入控制台命令' })}
+                    style={{ fontFamily: 'monospace' }}
+                />
+                <div style={{ marginTop: 12 }}>
+                    <Space wrap>
+                        <Button
+                            type="primary"
+                            icon={<SendOutlined />}
+                            onClick={() => void runCommand(command)}
+                            disabled={pending || !command.trim()}
+                        >
+                            {t('panel.remote.send.command')}
+                        </Button>
+                        <Button
+                            icon={<ReloadOutlined />}
+                            onClick={() => void runCommand(command)}
+                            disabled={pending || !command.trim()}
+                        >
+                            {t('panel.remote.runAgain', { defaultValue: '再次发送' })}
+                        </Button>
+                    </Space>
+                </div>
+                <div style={{ marginTop: 25 }}>
+                    <Alert
+                        type="info"
+                        showIcon
+                        title={t('panel.remote.broadcast', { defaultValue: '向大厅广播公告' })}
                     />
-                </Space>
-                <br/><br/>
-                <TextArea onChange={onchange2} rows={3}/>
-                <br/><br/>
-                <Button type="primary" onClick={() => SentBroad()}>
+                </div>
+                <Input.TextArea
+                    rows={4}
+                    value={announcement}
+                    onChange={(event) => setAnnouncement(event.target.value)}
+                    placeholder={t('panel.remote.messagePlaceholder', { defaultValue: '输入广播消息' })}
+                    style={{ marginTop: 12 }}
+                />
+                <Button
+                    type="primary"
+                    icon={<SendOutlined />}
+                    onClick={() => void runCommand(`c_announce("${announcement}")`)}
+                    disabled={pending || !announcement.trim()}
+                    style={{ marginTop: 12 }}
+                >
                     {t('panel.remote.send.message')}
                 </Button>
             </Spin>
-            <br/>
-            <div>
-                {t('panel.remote.send.history')}:
-                {historyCommand.map((c) => (
-                    <Tag key={c} closeIcon onClose={() => removeHistory(c)}>{c}</Tag>
-                ))}
-            </div>
-
-        </Card>
+        </PageShell>
     );
 }

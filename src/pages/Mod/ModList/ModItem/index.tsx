@@ -1,12 +1,12 @@
-/* eslint-disable react/prop-types */
-import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
+
+import {useState, type Dispatch, type SetStateAction} from 'react';
 import {Card, Switch, Popconfirm, Row, Col, Button, message, Spin, Badge} from 'antd';
 import type {TFunction} from "i18next";
 
 import './mod.css';
 import {useTranslation} from "react-i18next";
-import {getModInfo} from "../../../../api/modApi.tsx";
-import type {ApiResult, ModInfo} from "../../types";
+import {getModInfo} from "../../../../api/validated/mod";
+import type {ModInfo} from "../../types";
 
 function subscribeMod(
     lang: string,
@@ -17,31 +17,21 @@ function subscribeMod(
     setStartLoading: Dispatch<SetStateAction<boolean>>
 ) {
     setStartLoading(true)
-    getModInfo(lang, "", modid).then((data: ApiResult<ModInfo>) => {
-        console.log(data.data);
-        if (data.code !== 200) {
-            message.warning(t('mod.subscribe.error'))
-        } else {
-            setStartLoading(false)
-            setModList((current) => {
-                // return [...current, data.data]
-                const newModList = []
-                // eslint-disable-next-line no-restricted-syntax
-                for (const mod of current) {
-                    if (mod.modid !== modid) {
-                        newModList.push(mod)
-                    }
-                }
-                data.data.installed = true
-                data.data.enable = true
-                newModList.push(data.data)
-                console.log("newModList: ", newModList)
-                return newModList
-            })
-            message.success(`${t('mod.subscribe.ok')} ${modid}`)
-        }
+    getModInfo(lang, modid).then((data) => {
+        const modInfo = data as unknown as ModInfo
+        modInfo.installed = true
+        modInfo.enable = true
+        setModList((current) => {
+            const newModList = current.filter((mod) => mod.modid !== modid)
+            newModList.push(modInfo)
+            return newModList
+        })
+        message.success(`${t('mod.subscribe.ok')} ${modid}`)
     }).catch((error: unknown) => {
         console.log(error)
+        message.warning(t('mod.subscribe.error'))
+    }).finally(() => {
+        setStartLoading(false)
     })
 
 }
@@ -62,14 +52,10 @@ const ModItem = (props: ModItemProps) => {
     const lang = i18n.language
 
     const {removeMod, modList, setModList} = props
-    const [mod, setMod] = useState<ModInfo>({} as ModInfo)
+    const mod = props.mod
     const [startLoading, setStartLoading] = useState(false)
 
-    useEffect(()=>{
-        setMod({...props.mod})
-    }, [props?.mod])
-
-    return <Spin spinning={startLoading} tip={t('mod.subscribing')}>
+    return <Spin spinning={startLoading} description={t('mod.subscribing')}>
         <Card className='mod' style={{margin: ' 0 0 16px', backgroundColor: mod?.update ? "#583D23" : ""}}>
             <Row onClick={() => {
                 props.changeMod(mod)
@@ -124,7 +110,7 @@ const ModItem = (props: ModItemProps) => {
                                     >
                                         <Button type="text" danger onClick={(event) => {
                                             event.stopPropagation()
-                                            setMod(props.mod)
+                                            
                                         }}>
                                             {t('mod.delete')}
                                         </Button>
@@ -166,7 +152,7 @@ const ModItem = (props: ModItemProps) => {
                                 >
                                     <Button type="primary" onClick={(event) => {
                                         event.stopPropagation()
-                                        setMod(props.mod)
+                                        
                                     }}>
                                         {t('mod.install')}
                                     </Button>
@@ -179,7 +165,7 @@ const ModItem = (props: ModItemProps) => {
                                 >
                                     <Button type="text" danger onClick={(event) => {
                                         event.stopPropagation()
-                                        setMod(props.mod)
+                                        
                                     }}>
                                         {t('mod.delete')}
                                     </Button>

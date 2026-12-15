@@ -35,15 +35,22 @@ export interface UseSystemInfoStreamOptions {
 export function useSystemInfoStream(options: UseSystemInfoStreamOptions) {
     const { onData, onError, onOpen } = options
 
-    // 防止 onData 变化导致重复创建 EventSource
+    // 防止回调变化导致重复创建 EventSource
     const onDataRef = useRef(onData)
-    onDataRef.current = onData
+    const onErrorRef = useRef(onError)
+    const onOpenRef = useRef(onOpen)
+
+    useEffect(() => {
+        onDataRef.current = onData
+        onErrorRef.current = onError
+        onOpenRef.current = onOpen
+    }, [onData, onError, onOpen])
 
     useEffect(() => {
         const es = new EventSource('/api/game/system/info/stream')
 
         es.addEventListener("open", () => {
-            onOpen?.()
+            onOpenRef.current?.()
         })
 
         es.addEventListener("message", (e: MessageEvent<string>) => {
@@ -58,7 +65,7 @@ export function useSystemInfoStream(options: UseSystemInfoStreamOptions) {
         })
 
         es.addEventListener("error", (e) => {
-            onError?.(e)
+            onErrorRef.current?.(e)
         })
 
         return () => {

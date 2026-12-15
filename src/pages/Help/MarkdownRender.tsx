@@ -43,6 +43,7 @@ export default ({url, decode}: MarkdownRenderProps) => {
             rehypePlugins={[rehypeRaw]}
             components={{
                 code({node, inline, className, children, ...props}: MarkdownCodeProps) {
+                    void node
                     const {style, ...rest} = props
                     const match = /language-(\w+)/.exec(className || '')
                     return !inline && match ? (

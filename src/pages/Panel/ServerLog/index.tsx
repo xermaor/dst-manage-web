@@ -5,7 +5,8 @@ import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
 import {MonacoEditor} from "../../NewEditor/index.tsx";
-import {sendCommandApi} from "../../../api/level.tsx";
+import {sendLevelCommand} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 import {useTheme} from "../../../hooks/useTheme";
 import style from "../../DstServerList/index.module.css";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
@@ -15,7 +16,7 @@ import type {ButtonProps} from "antd";
 import type {ReactNode, ChangeEvent} from "react";
 import type {TFunction} from "i18next";
 import type * as monaco from "monaco-editor";
-import type {ApiResponse} from "../../../type";
+
 
 interface ConfirmButtonProps extends Omit<ButtonProps, 'title'> {
     title?: ReactNode;
@@ -119,15 +120,14 @@ export default () => {
             return
         }
         setSpinLoading(true)
-        sendCommandApi(cluster, currentLevelName, command)
-            .then((resp: ApiResponse<void>) => {
-                if (resp.code === 200) {
-                    message.success(t('panel.command.send.success'))
-                } else {
-                    message.error(t('panel.command.send.error'))
-                }
-                setSpinLoading(false)
+        void sendLevelCommand(currentLevelName, command)
+            .then(() => {
+                message.success(t('panel.command.send.success'))
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('panel.command.send.error')))
+            })
+            .finally(() => setSpinLoading(false))
     }
 
     // 使用 useLogStream 处理实时日志流

@@ -11,9 +11,16 @@ export interface UseLogStreamOptions {
 export function useLogStream(options: UseLogStreamOptions) {
     const { clusterName, levelName, onLog, onError, onOpen } = options
 
-    // 防止 onLog 变化导致重复创建 EventSource
+    // 防止回调变化导致重复创建 EventSource
     const onLogRef = useRef(onLog)
-    onLogRef.current = onLog
+    const onErrorRef = useRef(onError)
+    const onOpenRef = useRef(onOpen)
+
+    useEffect(() => {
+        onLogRef.current = onLog
+        onErrorRef.current = onError
+        onOpenRef.current = onOpen
+    }, [onLog, onError, onOpen])
 
     useEffect(() => {
         // if (!clusterName || !levelName) return
@@ -25,7 +32,7 @@ export function useLogStream(options: UseLogStreamOptions) {
         )
 
         es.addEventListener("open", () => {
-            onOpen?.()
+            onOpenRef.current?.()
         })
 
         es.addEventListener("log", (e: MessageEvent<string>) => {
@@ -33,7 +40,7 @@ export function useLogStream(options: UseLogStreamOptions) {
         })
 
         es.addEventListener("error", (e) => {
-            onError?.(e)
+            onErrorRef.current?.(e)
         })
 
         return () => {

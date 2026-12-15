@@ -5,14 +5,15 @@ import {useNavigate, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {format} from "lua-json";
 
-import {updateModinfosApi} from '../../../api/modApi.tsx';
+import {updateAllModInfos} from '../../../api/validated/mod';
+import {updateLevels} from '../../../api/validated/game';
+import {getErrorText} from '../../../lib/http';
 import ModItem from "./ModItem/index.tsx";
 import ModConfigOptions from "../ModConfigOptions/index.tsx";
 import {useLevelsStore} from "../../../store/useLevelsStore";
-import {updateLevelsApi} from "../../../api/clusterLevelApi.tsx";
 import i18n from "i18next";
 import {useUserPreferences} from "../../../hooks/useUserPreferences.ts";
-import type {ApiResult, ModConfigValues, ModInfo, ModLevel} from "../types";
+import type {ModConfigValues, ModInfo, ModLevel} from "../types";
 
 interface ModListProps {
     modList: ModInfo[];
@@ -23,7 +24,6 @@ interface ModListProps {
     selectedLevelUuid: string;
 }
 
-// eslint-disable-next-line react/prop-types
 export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRef, changeLevel, selectedLevelUuid}: ModListProps) => {
 
     const levels = useLevelsStore((state) => state.levels) as ModLevel[]
@@ -36,6 +36,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
 
     const [confirmLoading, setConfirmLoading] = useState(false);
     const [mod, setMod] = useState<ModInfo>({} as ModInfo)
+    const [activeDefaultConfig, setActiveDefaultConfig] = useState<ModConfigValues>({})
     const modListRef = useRef(modList)
     const levelsRef = useRef<ModLevel[]>(levels)
     const [showModTips1Alert, setShowModTips1Alert] = useState(true)
@@ -43,6 +44,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
     const changeMod = (mod: ModInfo) => {
         const _mod = _.cloneDeep(mod);
         setMod(_mod)
+        setActiveDefaultConfig({...(defaultConfigOptionsRef.current?.get(mod.modid) ?? {})})
     }
 
     const changeEnable = (modId: string) => {
@@ -115,21 +117,15 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             modoverrides,
         }))
         console.log("save all levels modoverrides", newLevels)
-        return updateLevelsApi({levels: newLevels})
-            .then((resp: ApiResult<unknown>) => {
-                if (resp.code === 200) {
-                    message.info(t('mod.save.ok'))
-                    reFlushLevels(cluster || '')
-                    return true
-                } else {
-                    message.warning(t('level.save.error'))
-                    message.warning(resp.msg)
-                    return false
-                }
+        return updateLevels(newLevels)
+            .then(() => {
+                message.info(t('mod.save.ok'))
+                void reFlushLevels(cluster || '')
+                return true
             })
             .catch((error: unknown) => {
                 console.log(error);
-                message.error(t('mod.save.error'))
+                message.error(getErrorText(error, t('mod.save.error')))
                 return false
             })
     }
@@ -146,37 +142,28 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             }
             return item
         })
-        updateLevelsApi({levels: newLevels})
-            .then((resp: ApiResult<unknown>) => {
-                if (resp.code === 200) {
-                    message.success(t('level.save.success'))
-                    reFlushLevels(cluster || '')
-                        .then((_resp)=>{
-
-                        })
-                } else {
-                    message.warning(t('level.save.error'))
-                    message.warning(resp.msg)
-                }
+        void updateLevels(newLevels)
+            .then(() => {
+                message.success(t('level.save.success'))
+                void reFlushLevels(cluster || '')
             })
             .catch((error: unknown) => {
                 console.log(error)
-                message.error(t('level.save.error'))
+                message.error(getErrorText(error, t('level.save.error')))
             })
         console.log(newLevels)
     }
 
     function updateModConfigOptions() {
         setConfirmLoading(true)
-        updateModinfosApi(lang)
-            .then((data: ApiResult<unknown>) => {
-                if (data.code === 200) {
-                    message.success(t('mod.update.ok'))
-                } else {
-                    message.warning(t('mod.update.error'))
-                }
-                setConfirmLoading(false)
+        void updateAllModInfos(lang)
+            .then(() => {
+                message.success(t('mod.update.ok'))
             })
+            .catch((error: unknown) => {
+                message.warning(getErrorText(error, t('mod.update.error')))
+            })
+            .finally(() => setConfirmLoading(false))
     }
 
     const removeMod = (modId: string) => {
@@ -192,26 +179,24 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             }
             return item
         })
-        return updateLevelsApi({levels: newLevels})
-            .then((resp: ApiResult<unknown>) => {
-                if (resp.code === 200) {
-                    defaultConfigOptionsRef.current.delete(modId)
-                    delete modConfigOptionsRef.current[modId]
-                    modListRef.current = newModList
-                    setModList([...newModList])
-                    setMod((current) => current?.modid === modId ? (newModList[0] || ({} as ModInfo)) : current)
-                    message.success(t('mod.delete.ok'))
-                    reFlushLevels(cluster || '')
-                    return true
-                } else {
-                    message.warning(t('level.save.error'))
-                    message.warning(resp.msg)
-                    return false
+        return updateLevels(newLevels)
+            .then(() => {
+                defaultConfigOptionsRef.current.delete(modId)
+                delete modConfigOptionsRef.current[modId]
+                modListRef.current = newModList
+                const nextMod = newModList[0] || ({} as ModInfo)
+                setModList([...newModList])
+                setMod((current) => current?.modid === modId ? nextMod : current)
+                if (mod?.modid === modId) {
+                    setActiveDefaultConfig({...(defaultConfigOptionsRef.current?.get(nextMod.modid) ?? {})})
                 }
+                message.success(t('mod.delete.ok'))
+                void reFlushLevels(cluster || '')
+                return true
             })
             .catch((error: unknown) => {
                 console.log(error)
-                message.error(t('mod.delete.error'))
+                message.error(getErrorText(error, t('mod.delete.error')))
                 return false
             })
     }
@@ -234,8 +219,10 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
         }
 
         modListRef.current = uniqueModList
-        setMod((current) => uniqueModList.find((item) => item.modid === current?.modid) || uniqueModList[0] || ({} as ModInfo))
-    }, [modList, setModList])
+        const nextMod = uniqueModList.find((item) => item.modid === mod?.modid) || uniqueModList[0] || ({} as ModInfo)
+        setMod(nextMod)
+        setActiveDefaultConfig({...(defaultConfigOptionsRef.current?.get(nextMod.modid) ?? {})})
+    }, [modList, mod?.modid, defaultConfigOptionsRef, setModList])
 
     useEffect(() => {
         levelsRef.current = levels
@@ -271,7 +258,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                         paddingBottom: 8
                     }}>
                         <Alert
-                            message={t('mod.tips1')}
+                            title={t('mod.tips1')}
                             type={'info'}
                             showIcon
                             closable
@@ -288,7 +275,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                         <div style={{
                             paddingBottom: 8
                         }}>
-                            <Alert message={t('mod.update.pending.count', {count: updateModSize.length})} type="warning" showIcon
+                            <Alert title={t('mod.update.pending.count', {count: updateModSize.length})} type="warning" showIcon
                                    closable/>
                         </div>
                     </>}
@@ -359,6 +346,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                                 setModList={setModList}
                                 defaultConfigOptionsRef={defaultConfigOptionsRef}
                                 modConfigOptionsRef={modConfigOptionsRef}
+                                defaultConfigOptions={activeDefaultConfig}
                             />}
                         </Col>
                     </Row>

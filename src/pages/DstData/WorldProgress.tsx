@@ -2,7 +2,7 @@ import {FC, useEffect, useState} from 'react';
 import {Row, Col, Space, Timeline, Image} from 'antd';
 import {useTranslation} from "react-i18next";
 import {Level} from "../../types";
-import {sessionFileApi} from "../../api/dstDataApi.ts";
+import {getSessionFile} from "../../api/validated/dstData.ts";
 import {useParams} from "react-router-dom";
 
 interface WorldProgressProps {
@@ -12,7 +12,6 @@ interface WorldProgressProps {
 const WorldProgress: FC<WorldProgressProps> = ({levels}) => {
     const {t} = useTranslation()
 
-    const [, setSessionFile] = useState<string>("")
     const {cluster} = useParams()
 
     // 或当前世界杀人蜂数量
@@ -27,45 +26,17 @@ const WorldProgress: FC<WorldProgressProps> = ({levels}) => {
     const [lunarrift_portal, setLunarrift_portal] = useState<boolean>(false)
 
     useEffect(() => {
-        sessionFileApi(cluster || "Master", "Master")
-            .then(resp => {
-                if (resp.code == 200) {
-                    setSessionFile(resp.data)
-                    parseData(resp.data)
-                }
+        getSessionFile(cluster || "Master", "Master")
+            .then((content) => {
+                setMoonrockseed(content.includes("moonrockseed"))
+                setHermit_pearl(content.includes("hermit_pearl"))
+                setMultiplayer_portal_moonrock(content.includes("multiplayer_portal_moonrock"))
+                setLunarrift_portal(content.includes("hermitcrab_lure_marker"))
             })
-    }, [levels]);
-
-    function parseData(content: string) {
-        console.log(content)
-        // 2. 定义 prefab 名称
-        const patterns = {
-            walrus_camp: /walrus_camp/g,
-            killerbeehive: /killerbeehive/g,
-        };
-
-        // 3. 统计匹配次数
-        const counts: Record<string, number> = {};
-        for (const [name, regex] of Object.entries(patterns)) {
-            const matches = content.match(regex);
-            counts[name] = matches ? matches.length : 0;
-        }
-        // 4. 输出结果
-        console.log(counts)
-
-        if (content.includes("moonrockseed")) {
-            setMoonrockseed(true)
-        }
-        if (content.includes("hermit_pearl")) {
-            setHermit_pearl(true)
-        }
-        if (content.includes("multiplayer_portal_moonrock")) {
-            setMultiplayer_portal_moonrock(true)
-        }
-        if (content.includes("hermitcrab_lure_marker")) {
-            setLunarrift_portal(true)
-        }
-    }
+            .catch((error: unknown) => {
+                console.error('加载存档文件失败', error)
+            })
+    }, [levels, cluster]);
 
     return (
         <div style={{paddingTop: 12, paddingBottom: 12}}>

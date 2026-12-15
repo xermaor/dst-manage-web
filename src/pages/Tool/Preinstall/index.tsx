@@ -1,10 +1,10 @@
 import {Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, message, Spin, Skeleton, type RadioChangeEvent} from "antd";
 import {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+
 import {useTranslation} from "react-i18next";
 
-import {usePreinstallApi} from "../../../api/preinstallApi.tsx";
-import type {ApiResponse} from "../../../types";
+import {applyPreinstall} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 
 interface PreinstallItem {
     key?: string;
@@ -20,7 +20,7 @@ interface PreinstallProps {
 
 export default ({reload}: PreinstallProps) => {
     const {t} = useTranslation()
-    const {cluster} = useParams()
+
 
     const [form] = Form.useForm();
     const [name, setName] = useState("default")
@@ -42,25 +42,23 @@ export default ({reload}: PreinstallProps) => {
 
     function save() {
         setSpin(true)
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        usePreinstallApi(cluster, name)
-            .then((resp: ApiResponse<unknown>) => {
-                if (resp.code === 200) {
-                    message.success(t('tool.preinstall.setSuccess'))
-                    if (reload) {
-                        reload()
-                    }
-                } else {
-                    message.error(`${t('tool.preinstall.setError')} ${resp.msg}`)
+        void applyPreinstall(name)
+            .then(() => {
+                message.success(t('tool.preinstall.setSuccess'))
+                if (reload) {
+                    reload()
                 }
-                setSpin(false)
             })
+            .catch((error: unknown) => {
+                message.error(`${t('tool.preinstall.setError')} ${getErrorText(error)}`)
+            })
+            .finally(() => setSpin(false))
     }
 
     return (
         <>
             <Skeleton loading={loading}>
-                <Spin spinning={spin} tip={t('tool.preinstall.replacing')}>
+                <Spin spinning={spin} description={t('tool.preinstall.replacing')}>
                     <Form form={form} layout="vertical" initialValues={{template: 'default'}}>
                         <Form.Item name="template" label={t('tool.preinstall.worldTemplate')}>
                             <Radio.Group style={{width: '100%'}} onChange={(event: RadioChangeEvent) => setName(event.target.value)}>
@@ -85,14 +83,14 @@ export default ({reload}: PreinstallProps) => {
                         </Form.Item>
                     </Form>
 
-                    <Alert message={t('tool.preinstall.windowsPathWarning')}
+                    <Alert title={t('tool.preinstall.windowsPathWarning')}
                            type="warning" showIcon/>
                     <Alert style={{marginTop: '8px'}}
-                           message={t('tool.preinstall.riskWarning')}
+                           title={t('tool.preinstall.riskWarning')}
                            type="warning" showIcon/>
                     <br/>
                     <Alert style={{marginTop: '8px'}}
-                           message={t('tool.preinstall.templateInfoNote')}
+                           title={t('tool.preinstall.templateInfoNote')}
                            type="info" showIcon/>
                     <br/><br/>
                     <Space size={8} wrap>

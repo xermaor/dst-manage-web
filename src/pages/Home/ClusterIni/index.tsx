@@ -20,8 +20,10 @@ import type { RadioChangeEvent } from "antd/es/radio";
 import { useTranslation } from "react-i18next";
 
 
-import { getClusterIniApi, saveClusterIniApi } from "../../../api/levelApi";
-import type { ClusterIniFormValues, ClusterIniResponse } from "../../../type";
+import { getClusterIni, saveClusterIni } from "../../../api/validated/game";
+import { getErrorText } from "../../../lib/http";
+import type { ClusterIni } from "../../../lib/schemas";
+import type { ClusterIniFormValues } from "../../../type";
 
 import style from '../../DstServerList/index.module.css'
 
@@ -87,7 +89,7 @@ const ClusterIni: React.FC = () => {
         return true
     }
 
-    const [loading, setLoading] = useState<boolean>(false)
+    const [loading, setLoading] = useState<boolean>(true)
     const [formRef] = Form.useForm<ClusterIniFormValues>()
     const [choose, setChoose] = useState<string>("survival");
 
@@ -122,46 +124,37 @@ const ClusterIni: React.FC = () => {
         if (body.cluster.cluster_description) {
             body.cluster.cluster_description = body.cluster.cluster_description.replace(/\n/g, "")
         }
-        const resp = await saveClusterIniApi(cluster || "", body)
-        if (resp.code === 200) {
+        try {
+            await saveClusterIni({ ...body.cluster, cluster_token: body.token } as ClusterIni)
             message.success(t('cluster.save.ok'))
-        } else {
-            message.warning(t('cluster.save.error'))
-            if (resp.msg) {
-                message.warning(resp.msg)
-            }
+        } catch (error) {
+            message.error(getErrorText(error, t('cluster.save.error')))
         }
         return true
     }
 
     useEffect(() => {
-        setLoading(true)
-        getClusterIniApi(cluster || "")
-            .then((resp: ClusterIniResponse) => {
-                if (resp.code === 200) {
-                    const serverData = resp.data.cluster
-                    let formValues: ClusterIniFormValues = {
-                        ...serverData,
-                        cluster_token: resp.data.token,
+        getClusterIni()
+            .then((ini) => {
+                const serverData = ini
+                let formValues: ClusterIniFormValues = {
+                    ...serverData,
+                    cluster_token: ini.cluster_token ?? '',
+                } as ClusterIniFormValues
+                if (!isKnownGameMode(serverData.game_mode ?? '')) {
+                    formValues = {
+                        ...formValues,
+                        customization_mode: serverData.game_mode,
+                        game_mode: 'customization',
                     }
-                    if (!isKnownGameMode(serverData.game_mode)) {
-                        formValues = {
-                            ...formValues,
-                            customization_mode: serverData.game_mode,
-                            game_mode: 'customization',
-                        }
-                    }
-                    formRef?.setFieldsValue(formValues)
-                    setChoose(formValues.game_mode)
-                } else {
-                    message.warning(t('cluster.fetch.error'))
                 }
-                setLoading(false)
+                formRef?.setFieldsValue(formValues)
+                setChoose(formValues.game_mode)
             })
-            .catch(() => {
-                setLoading(false)
-                message.error(t('cluster.fetch.error'))
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('cluster.fetch.error')))
             })
+            .finally(() => setLoading(false))
     }, [cluster, formRef, t])
 
     const [open, setOpen] = useState<boolean>(false)

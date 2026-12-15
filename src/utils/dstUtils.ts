@@ -311,7 +311,7 @@ function translateJsonObject(data: Record<string, TranslateJsonItem>) {
             })
         })
         return m
-    } catch (error: unknown) {
+    } catch {
         return {}
     }
 }

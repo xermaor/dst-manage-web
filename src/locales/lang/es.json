@@ -1,4 +1,12 @@
 {
+  "nav.world": "Mundo",
+  "nav.system": "Sistema",
+  "nav.world.players": "Listas de jugadores",
+  "nav.world.players.desc": "Gestiona administradores, lista blanca y lista negra en un solo lugar",
+  "nav.openMenu": "Abrir menú",
+  "nav.expandMenu": "Expandir menú",
+  "nav.collapseMenu": "Contraer menú",
+  "panel.tooManyItemsPlus": "Ayuda de objetos",
   "taskClock.browser": "Hora del navegador",
   "taskClock.server": "Hora del servidor",
   "taskClock.ahead": "El navegador adelanta unos {{seconds}} segundos respecto al servidor.",

@@ -16,7 +16,6 @@ interface HomeModInfoProps {
     mods?: DstHomeMod[];
 }
 
-// eslint-disable-next-line react/prop-types
 const HomeModInfo = ({mods}: HomeModInfoProps) => {
     const {t} = useTranslation()
 
@@ -44,8 +43,7 @@ const HomeModInfo = ({mods}: HomeModInfoProps) => {
                                                src={'./assets/dst/update.png'}/>
                                     </Tooltip>
                                 </a>,
-                                    // eslint-disable-next-line react/jsx-key
-                                    <div>{item[4] ?
+                                    <div key="mod-must-install">{item[4] ?
                                         <Tooltip title={t('dstServerList.mod.mustInstall')}>
                                             <Image preview={false} width={22}
                                                    src={'./assets/dst/apply_skins.png'}/>

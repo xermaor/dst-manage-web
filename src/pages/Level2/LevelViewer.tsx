@@ -183,16 +183,11 @@ const Item: React.FC<ItemProps> = ({
                                        changeValue
                                    }) => {
     const {t} = useTranslation();
-    const [isDefault, setIsDefault] = useState(true);
-
-    useEffect(() => {
-        setIsDefault(currentValue === defaultValue);
-    }, [currentValue, defaultValue]);
+    const isDefault = currentValue === defaultValue;
 
     function handleChange(value: string) {
         try {
             console.log("value", value)
-            setIsDefault(value === defaultValue);
             const data = parse(leveldataoverride.replace(/\n/g, "")) as { overrides?: Record<string, unknown> };
             if (!data.overrides) data.overrides = {};
             data.overrides[name] = value;
@@ -242,13 +237,30 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
         };
     }, [i18n]);
 
-    const [leveldataoverrideObject, setLeveldataoverrideObject] = useState<Record<string, unknown>>(getLevelObject(leveldataoverride || '')?.overrides ?? {});
-    const [levelType, setLevelType] = useState<string>()
-    useEffect(() => {
-        const levelObject = getLevelObject(leveldataoverride || '');
-        setLevelType(levelObject?.location);
-        setLeveldataoverrideObject(levelObject?.overrides ?? {})
-    }, [leveldataoverride]);
+    const overrideSource = leveldataoverride ?? '';
+    const levelObject = getLevelObject(overrideSource);
+    const levelType = levelObject?.location;
+    const [localOverride, setLocalOverride] = useState<{
+        source: string;
+        overrides: Record<string, unknown>;
+    }>(() => ({
+        source: overrideSource,
+        overrides: levelObject?.overrides ?? {},
+    }));
+    const leveldataoverrideObject = localOverride.source === overrideSource
+        ? localOverride.overrides
+        : (levelObject?.overrides ?? {});
+    const handleStateChange = (name: string, newValue: unknown) => {
+        setLocalOverride(current => {
+            const base = current.source === overrideSource
+                ? current.overrides
+                : (levelObject?.overrides ?? {});
+            return {
+                source: overrideSource,
+                overrides: {...base, [name]: newValue},
+            };
+        });
+    };
 
     // 获取世界默认值
     const forestWorldGenGroup = lang.includes('zh') ? dstWorldSetting.zh.forest.WORLDGEN_GROUP : dstWorldSetting.en.forest.WORLDGEN_GROUP;
@@ -264,12 +276,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={porklandSetting?.WORLDSETTINGS_GROUP}
                 url={"/misc/customization_porkland.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'porkland'}
             />,
@@ -282,12 +289,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={porklandSetting?.WORLDGEN_GROUP}
                 url={"/misc/customization_porkland.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'porkland'}
                 isWorldGen
@@ -304,12 +306,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={forestWorldSettingsGroup}
                 url={"/misc/worldsettings_customization.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'forest'}
             />,
@@ -322,12 +319,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={forestWorldGenGroup}
                 url={"/misc/worldgen_customization.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'forest'}
             />,
@@ -343,12 +335,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={cavesWorldSettingsGroup}
                 url={"/misc/worldsettings_customization.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'caves'}
             />,
@@ -361,12 +348,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 data={cavesWorldGenGroup}
                 url={"/misc/worldgen_customization.webp"}
                 leveldataoverrideObject={leveldataoverrideObject}
-                onStateChange={(name, newValue) => {
-                    setLeveldataoverrideObject(current => {
-                        current[name] = newValue;
-                        return {...current};
-                    });
-                }}
+                onStateChange={handleStateChange}
                 changeValue={changeValue}
                 type={'caves'}
             />,
@@ -385,7 +367,7 @@ const LevelViewEditor: React.FC<LevelViewEditorProps> = ({leveldataoverride, dst
                 {levelType === 'cave' && <Tabs items={caveItems}/>}
                 {levelType === 'porkland' && <Tabs items={porklandItems}/>}
                 {(levelType !== 'forest' && levelType !== 'cave' && levelType !== 'porkland') && (
-                    <Alert style={{marginBottom: '4px'}} message={`${t("level.warning.not.support.view")} ${levelType}`}
+                    <Alert style={{marginBottom: '4px'}} title={`${t("level.warning.not.support.view")} ${levelType}`}
                            type="info" showIcon closable/>
                 )}
             </div>

@@ -1,9 +1,9 @@
 import {Alert, Button, Col, Image, message, Popconfirm, Row, Space, Tag} from "antd";
-import { genDstMapApi, hasWalrusHutPlainsApi } from "../../api/dstDataApi.ts";
-import { getLevelListApi } from "../../api/clusterLevelApi.tsx";
+import { generateDstMap, hasWalrusHutPlains } from "../../api/validated/dstData.ts";
+import { getLevels, getLevelServerLog, sendLevelCommand } from "../../api/validated/game";
 import { useEffect, useState } from "react";
 import useIsMobile from "../../hooks/UseIsMobile";
-import {readLevelServerLogApi, sendCommandApi} from "../../api/level.tsx";
+import { getErrorText } from "../../lib/http";
 import { useTranslation } from "react-i18next";
 import i18next from "../../locales/i18n.tsx";
 import { parse } from "lua-json";
@@ -47,9 +47,9 @@ export default () => {
     // 获取所有世界列表（使用 getLevelObject 解析 leveldataoverride）
     const fetchLevels = async () => {
         try {
-            const resp = await getLevelListApi();
-            if (resp.code === 200) {
-                const newLevels: Level[] = resp.data.map((l: LevelListEntry) => {
+            {
+                const levelsData = await getLevels();
+                const newLevels: Level[] = (levelsData as unknown as LevelListEntry[]).map((l) => {
                     // leveldataoverride 可能为空、"return {}" 等
                     const raw = (l.leveldataoverride && l.leveldataoverride.trim()) ? l.leveldataoverride : "";
                     let location: string = "forest"; // 默认 forest（和你之前逻辑一致）
@@ -82,22 +82,18 @@ export default () => {
                         .filter(l => l.location === "forest")
                         .map(l => fetchHasWalrusHutPlainsApi(l.uuid))
                 );
-            } else {
-                message.error(t('dstData.map.fetchLevelsError'));
             }
         } catch (err) {
             console.error("获取世界列表失败", err);
-            message.error(t('dstData.map.fetchLevelsError'));
+            message.error(getErrorText(err, t('dstData.map.fetchLevelsError')));
         }
     };
 
     // 获取某个世界是否存在海象平原
     const fetchHasWalrusHutPlainsApi = async (clusterName: string) => {
         try {
-            const resp = await hasWalrusHutPlainsApi(clusterName);
-            if (resp.code === 200) {
-                setHasWalrusHutPlainsMap(prev => ({ ...prev, [clusterName]: resp.data }));
-            }
+            const hasWalrus = await hasWalrusHutPlains(clusterName);
+            setHasWalrusHutPlainsMap(prev => ({ ...prev, [clusterName]: hasWalrus }));
         } catch (err) {
             console.error(`查询海象平原失败: ${clusterName}`, err);
         }
@@ -115,54 +111,46 @@ export default () => {
     // 生成所有地图
     const generateMaps = async () => {
         try {
-            const results = await Promise.all(levels.map(l => genDstMapApi(l.uuid)));
-            const failed = results.some((resp: { code: number }) => resp.code !== 200);
-            if (failed) {
-                message.warning(t('dstData.map.generateFailed'));
-            } else {
-                message.success(t('dstData.map.generateSuccess'));
-                refreshImage();
-                // 生成成功后仅对 forest 世界重新查询海象平原
-                await Promise.all(
-                    levels
-                        .filter(l => l.location === "forest")
-                        .map(l => fetchHasWalrusHutPlainsApi(l.uuid))
-                );
-            }
+            await Promise.all(levels.map(l => generateDstMap(l.uuid)));
+            message.success(t('dstData.map.generateSuccess'));
+            refreshImage();
+            // 生成成功后仅对 forest 世界重新查询海象平原
+            await Promise.all(
+                levels
+                    .filter(l => l.location === "forest")
+                    .map(l => fetchHasWalrusHutPlainsApi(l.uuid))
+            );
         } catch (err) {
             console.error("生成地图失败", err);
-            message.error(t('dstData.map.generateError'));
+            message.error(getErrorText(err, t('dstData.map.generateError')));
         }
     };
 
     // 重置世界
-    const resetWorld = async (cluster: string, levelName: string) => {
+    const resetWorld = async (_cluster: string, levelName: string) => {
         try {
-            const resp = await sendCommandApi(cluster, levelName, "c_regenerateshard()");
-            if (resp.code === 200) {
-                message.success(t('dstData.map.resetSuccess', {levelName}));
-            } else {
-                message.error(`${t('dstData.map.resetError', {levelName})}: ${resp.msg || t('dstData.map.unknownError')}`);
-            }
+            await sendLevelCommand(levelName, "c_regenerateshard()");
+            message.success(t('dstData.map.resetSuccess', {levelName}));
         } catch (err) {
             console.error("重置世界失败", err);
-            message.error(t('dstData.map.resetError', {levelName}));
+            message.error(getErrorText(err, t('dstData.map.resetError', {levelName})));
         }
     };
 
-    const fetchWasphive = async (cluster: string, levelName: string) =>{
-        await sendCommandApi(cluster, levelName, "c_countprefabs(\"wasphive\")")
-        const resp = await readLevelServerLogApi(cluster, levelName, 100)
-        if (resp.code === 200) {
-            const lines = (resp.data || []) as string[]
-            lines.forEach(line=>{
+    const fetchWasphive = async (_cluster: string, levelName: string) => {
+        try {
+            await sendLevelCommand(levelName, "c_countprefabs(\"wasphive\")");
+            const lines = await getLevelServerLog(levelName, 100);
+            lines.forEach((line) => {
                 if (line.includes('wasphives in the world.')) {
-                    const splits = line.split(" ")
+                    const splits = line.split(" ");
                     if (splits.length > 3) {
-                        setWasphive(splits[3])
+                        setWasphive(splits[3]);
                     }
                 }
-            })
+            });
+        } catch (err) {
+            console.error('查询杀人蜂失败', err);
         }
     }
 
@@ -197,7 +185,7 @@ export default () => {
                 <br />
                 <Alert
                     type="info"
-                    message={t('dstData.map.firstGenerateTip')}
+                    title={t('dstData.map.firstGenerateTip')}
                     closable
                 />
             </div>

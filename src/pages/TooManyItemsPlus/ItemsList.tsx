@@ -1,6 +1,5 @@
 import {Button, message, Space} from "antd";
-import {sendCommandApi} from "../../api/commdApi.ts";
-import {useParams} from "react-router-dom";
+import {sendLevelCommand} from "../../api/validated/game";
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 
@@ -13,20 +12,15 @@ interface ItemListProps {
 
 export default function ItemList(itemListProps: ItemListProps) {
     const {t} = useTranslation();
-    const {cluster} = useParams();
     const [loadingItems, setLoadingItems] = useState<Set<string>>(new Set());
 
     function give(levelName: string, prefab: string, amount: number, kuId: string) {
         setLoadingItems(prev => new Set(prev).add(prefab));
 
-        const command = `ThePlayer = UserToPlayer(\"${kuId}\")   c_give(\"${prefab}\", ${amount}) ThePlayer = nil`
-        sendCommandApi(cluster || "", levelName, command)
-            .then(resp => {
-                if (resp.code === 200) {
-                    message.success(t('tooManyItems.sendItemSuccess', {item: itemListProps.items[prefab], amount}));
-                } else {
-                    message.error(t('tooManyItems.sendFailed'));
-                }
+        const command = `ThePlayer = UserToPlayer("${kuId}")   c_give("${prefab}", ${amount}) ThePlayer = nil`
+        void sendLevelCommand(levelName, command)
+            .then(() => {
+                message.success(t('tooManyItems.sendItemSuccess', {item: itemListProps.items[prefab], amount}));
             })
             .catch(() => {
                 message.error(t('tooManyItems.sendFailed'));

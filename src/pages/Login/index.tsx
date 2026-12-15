@@ -1,235 +1,164 @@
-import {LockOutlined, UserOutlined} from '@ant-design/icons';
-import {Button, Card, Checkbox, ConfigProvider, Form, Input, message, Space, theme as antdTheme, Tooltip, Typography} from 'antd';
-
-import {Navigate, useNavigate} from "react-router-dom"
-import {http} from '../../utils/http';
-
+import { useEffect, useState } from 'react';
+import { Alert, Button, Checkbox, Form, Input, Typography, message } from 'antd';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import ToggleTheme from '../../layout/ToggleTheme';
+import { ToggleLanguage } from '../../layout/Language';
+import { isFirstInit, login } from '../../api/validated/auth';
+import { getErrorText } from '../../lib/http';
+import { loginFormSchema, type LoginFormValues } from '../../lib/schemas';
 import './index.css';
-import {useTranslation} from "react-i18next";
-import {useEffect, useState} from "react";
-import {useTheme} from "../../hooks/useTheme";
-import ToggleTheme from "../../layout/ToggleTheme";
-import {isFirstApi} from "../../api/InitApi";
-import type {ApiResponse} from "../../types";
 
-const {Title} = Typography;
-
-// 登录表单值类型
-interface LoginFormValues {
-    username: string;
-    password: string;
-    remember?: boolean;
-}
-
-// 登录 API 响应数据类型
-interface LoginResponseData {
-    username: string;
-    displayName?: string;
-    photoURL?: string;
-}
-
-// 记住的凭证类型
 interface RememberedCredentials {
     username: string;
     password: string;
 }
 
-const StyledContent = {
-    maxWidth: 380,
-    margin: 'auto',
-    height: '100vh',
-    display: 'flex',
-    justifyContent: 'center',
-    flexDirection: 'column' as const,
-    alignItems: 'center'
-}
-
-// Base64 编码函数
-const encodeCredentials = (credentials: RememberedCredentials): string => {
+function encodeCredentials(credentials: RememberedCredentials): string {
     return btoa(JSON.stringify(credentials));
 }
 
-// Base64 解码函数
-const decodeCredentials = (encoded: string): RememberedCredentials | null => {
+function decodeCredentials(encoded: string): RememberedCredentials | null {
     try {
-        return JSON.parse(atob(encoded));
-    } catch (error) {
-        console.error('Failed to decode credentials:', error);
+        const parsed = JSON.parse(atob(encoded)) as RememberedCredentials;
+        return parsed && typeof parsed.username === 'string' ? parsed : null;
+    } catch {
         return null;
     }
 }
 
-const Login: React.FC = () => {
-    const {t} = useTranslation()
-    const navigate = useNavigate()
+export default function Login() {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const [form] = Form.useForm<LoginFormValues>();
-
-    const [isFirstTime, setIsFirstTime] = useState<boolean>(false);
+    const [checkingInit, setCheckingInit] = useState(true);
+    const [isFirstTime, setIsFirstTime] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [errorText, setErrorText] = useState('');
 
     useEffect(() => {
-        isFirstApi().then(data => {
-            if (data.code === 200) {
-                setIsFirstTime(true)
-            } else {
-                setIsFirstTime(false)
-            }
-        })
-        setIsFirstTime(false)
-    }, [])
+        let active = true;
+        void isFirstInit()
+            .then((first) => {
+                if (active) setIsFirstTime(first);
+            })
+            .catch(() => {
+                if (active) setIsFirstTime(false);
+            })
+            .finally(() => {
+                if (active) setCheckingInit(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
-    // 加载记住的凭证
     useEffect(() => {
-        try {
-            const remembered = localStorage.getItem('remembered-credentials');
-            if (remembered) {
-                const credentials = decodeCredentials(remembered);
-                if (credentials) {
-                    form.setFieldsValue({
-                        username: credentials.username,
-                        password: credentials.password,
-                        remember: true
-                    });
-                }
-            }
-        } catch (error) {
-            console.error('Failed to load remembered credentials:', error);
+        const remembered = localStorage.getItem('remembered-credentials');
+        if (!remembered) return;
+        const credentials = decodeCredentials(remembered);
+        if (credentials) {
+            form.setFieldsValue({ ...credentials, remember: true });
+        } else {
             localStorage.removeItem('remembered-credentials');
         }
     }, [form]);
 
     const onFinish = async (values: LoginFormValues) => {
-        // 2.登录
-        const loginResponse = await http.post<ApiResponse<LoginResponseData>>("/api/login", {
-            username: values.username,
-            password: values.password
-        })
-        const loginResponseData = loginResponse.data
-        if (loginResponseData.code !== 200) {
-            message.error(t('login.failed'))
-            return
+        const parsed = loginFormSchema.safeParse(values);
+        if (!parsed.success) {
+            message.error(parsed.error.issues[0]?.message || t('login.failed'));
+            return;
         }
-        console.log("values", values)
-        // 处理记住密码
-        if (values.remember) {
-            const credentials: RememberedCredentials = {
-                username: values.username,
-                password: values.password
-            };
-            localStorage.setItem('remembered-credentials', encodeCredentials(credentials));
-        } else {
-            localStorage.removeItem('remembered-credentials');
+        setSubmitting(true);
+        setErrorText('');
+        try {
+            const data = await login(parsed.data);
+            if (values.remember) {
+                localStorage.setItem(
+                    'remembered-credentials',
+                    encodeCredentials({ username: values.username, password: values.password }),
+                );
+            } else {
+                localStorage.removeItem('remembered-credentials');
+            }
+            localStorage.setItem('token', data.username);
+            localStorage.setItem('user', JSON.stringify(data));
+            const returnTo = searchParams.get('returnTo');
+            navigate(returnTo && returnTo.startsWith('/') ? returnTo : '/dashboard', { replace: true });
+        } catch (error) {
+            const text = getErrorText(error, t('login.failed'));
+            setErrorText(text);
+            message.error(text);
+        } finally {
+            setSubmitting(false);
         }
+    };
 
-        localStorage.setItem("token", loginResponseData.data!.username)
-        localStorage.setItem("user", JSON.stringify(loginResponseData.data))
-        // 3.跳转
-        navigate('/')
-    }
-
-    const {theme} = useTheme()
-
-    useEffect(() => {
-        document.body.style.backgroundColor = theme === 'dark' ? 'black' : '#F9FAFB'
-    }, [theme])
-
-    useEffect(() => {
-
-        document.body.style.backgroundImage = theme === 'dark'? "url('./assets/dark-bg.png')":"url('./assets/light-bg.png')";
-        document.body.style.backgroundSize = 'cover'; // 背景图覆盖整个页面
-        document.body.style.backgroundPosition = 'center'; // 背景图居中显示
-        document.body.style.backgroundRepeat = 'no-repeat'; // 背景图不重复
-
-        // 清理函数，组件卸载时调用
-        return () => {
-            // document.body.style.backgroundColor = ''; // 恢复默认背景颜色
-            document.body.style.backgroundImage = ''; // 移除背景图
-            document.body.style.backgroundSize = '';
-            document.body.style.backgroundPosition = '';
-            document.body.style.backgroundRepeat = '';
-        };
-
-    }, [theme])
-
-    const Content = () => {
-        return (
-            <div style={StyledContent}>
-                <Card>
-                    <Title level={3}>{t('loginTitle')}</Title>
-                    <br/>
-                    <Form
-                        form={form}
-                        onFinish={onFinish}
-                    >
-                        <Form.Item
-                            name="username"
-                            rules={[
-                                {
-                                    required: true,
-                                    message: t('init.username.required'),
-                                },
-                            ]}
-                        >
-                            <Input prefix={<UserOutlined className="site-form-item-icon"/>} placeholder={t('init.username.placeholder')}/>
-                        </Form.Item>
-                        <Form.Item
-                            name="password"
-                            rules={[
-                                {
-                                    required: true,
-                                    message: t('init.password.required'),
-                                },
-                            ]}
-                        >
-                            <Input
-                                prefix={<LockOutlined className="site-form-item-icon"/>}
-                                type="password"
-                                placeholder={t('init.password.placeholder')}
-                            />
-                        </Form.Item>
-                        <Form.Item
-                            name="remember"
-                            valuePropName="checked"
-                        >
-                            <Checkbox>
-                                <Tooltip title={t('login.remember.tooltip')}>
-                                    <span>{t('login.remember.me')}</span>
-                                </Tooltip>
-                            </Checkbox>
-                        </Form.Item>
-                        <Form.Item>
-                            <div
-                                style={{
-                                    marginBlockEnd: 36,
-                                }}
-                            >
-                                <Tooltip title={t('login.forgotPassword.tooltip')}>
-                                    <a style={{float: 'left',}}>
-                                        {t('login.forgotPassword.button')}
-                                    </a>
-                                </Tooltip>
-                                <Space wrap style={{float: 'right',}}>
-                                    <ToggleTheme/>
-                                </Space>
-                            </div>
-                            <br/>
-                            <Button type="primary" htmlType="submit" className="login-form-button">
-                                {t('web.login')}
-                            </Button>
-                        </Form.Item>
-                    </Form>
-                </Card>
-            </div>
-        )
-    }
+    if (checkingInit) return null;
+    if (isFirstTime) return <Navigate to="/init" replace />;
 
     return (
-        <>
-            {!isFirstTime ? (
-                <ConfigProvider theme={{algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm}}>
-                    <Content/>
-                </ConfigProvider>
-            ) : <Navigate to="/init"/>}
-        </>
+        <div className="auth-page">
+            <div className="auth-toolbar">
+                <ToggleLanguage />
+                <ToggleTheme />
+            </div>
+            <div className="auth-card motion-fade-in">
+                <div className="auth-brand">
+                    <div className="auth-logo">D</div>
+                    <Typography.Title level={2} style={{ margin: 0 }}>
+                        {t('loginTitle')}
+                    </Typography.Title>
+                    <Typography.Text type="secondary">{t('web.title')}</Typography.Text>
+                </div>
+                {errorText ? (
+                    <Alert type="error" showIcon title={errorText} style={{ marginBottom: 16 }} />
+                ) : null}
+                <Form
+                    form={form}
+                    layout="vertical"
+                    requiredMark={false}
+                    onFinish={(values) => void onFinish(values)}
+                    size="large"
+                >
+                    <Form.Item
+                        name="username"
+                        label={t('init.username')}
+                        rules={[{ required: true, message: t('init.username.required') }]}
+                    >
+                        <Input
+                            autoComplete="username"
+                            prefix={<UserOutlined />}
+                            placeholder={t('init.username.placeholder')}
+                        />
+                    </Form.Item>
+                    <Form.Item
+                        name="password"
+                        label={t('init.password')}
+                        rules={[{ required: true, message: t('init.password.required') }]}
+                    >
+                        <Input.Password
+                            autoComplete="current-password"
+                            prefix={<LockOutlined />}
+                            placeholder={t('init.password.placeholder')}
+                        />
+                    </Form.Item>
+                    <Form.Item name="remember" valuePropName="checked" style={{ marginBottom: 12 }}>
+                        <Checkbox>
+                            <span title={t('login.remember.tooltip')}>{t('login.remember.me')}</span>
+                        </Checkbox>
+                    </Form.Item>
+                    <Button type="primary" htmlType="submit" block loading={submitting}>
+                        {t('web.login')}
+                    </Button>
+                </Form>
+                <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0, textAlign: 'center' }}>
+                    <span title={t('login.forgotPassword.tooltip')}>{t('login.forgotPassword.button')}</span>
+                </Typography.Paragraph>
+            </div>
+        </div>
     );
-};
-export default Login;
+}

@@ -8,9 +8,9 @@ import {useTranslation} from "react-i18next";
 
 import {useTheme} from "../../../hooks/useTheme";
 
-import {addModInfoFileApi} from "../../../api/modApi.tsx";
+import {addModInfoFile} from "../../../api/validated/mod";
+import {getErrorText} from "../../../lib/http";
 import {MonacoEditor, type MonacoEditorHandle} from "../../NewEditor/index.tsx";
-import type {ApiResult} from "../types";
 
 const {Title} = Typography;
 
@@ -34,15 +34,14 @@ export default () => {
             modinfo: editorRef.current?.current?.getValue()
         }
         setSpinLoading(true)
-        addModInfoFileApi("", data)
-            .then((resp: ApiResult<unknown>) => {
-                if (resp.code === 200) {
-                    message.success(t('mod.add.success'))
-                } else {
-                    message.error(t('mod.add.error'))
-                }
-                setSpinLoading(false)
+        void addModInfoFile(data)
+            .then(() => {
+                message.success(t('mod.add.success'))
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('mod.add.error')))
+            })
+            .finally(() => setSpinLoading(false))
     }
 
 
@@ -76,7 +75,6 @@ export default () => {
             }}>
                 {t('mod.add.workshopId.tips')}
             </div>
-            {/* eslint-disable-next-line react/jsx-no-bind */}
             <Input onChange={wrokShopOnChange} placeholder={t('mod.add.workshopId.placeholder')}/>
             <br/><br/>
             <div style={{

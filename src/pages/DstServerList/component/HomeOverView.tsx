@@ -10,7 +10,6 @@ interface HomeOverViewProps {
     home: DstHomeSuccessInfo;
 }
 
-// eslint-disable-next-line react/prop-types
 const HomeOverView = ({home}: HomeOverViewProps) => {
     const {t} = useTranslation()
     return (

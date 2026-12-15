@@ -1,4 +1,4 @@
-import { getKv, saveKv } from "../api/clusterApi";
+import { getKv, saveKv } from "../api/validated/kv";
 
 export type ModPreferenceValue =
   | string
@@ -34,9 +34,9 @@ export const useModPreferences = (): UseModPreferencesReturn => {
   // 获取所有模组偏好配置
   const getAllPreferences = async (): Promise<ModPreferences> => {
     try {
-      const resp = await getKv(KV_KEY);
-      if (resp.code === 200 && resp.data) {
-        return JSON.parse(resp.data as string) as ModPreferences;
+      const value = await getKv(KV_KEY);
+      if (value) {
+        return JSON.parse(value) as ModPreferences;
       }
       return getDefaultPreferences();
     } catch (error) {
@@ -61,11 +61,8 @@ export const useModPreferences = (): UseModPreferencesReturn => {
     try {
       const preferences = await getAllPreferences();
       preferences[modid] = config;
-      const resp = await saveKv({
-        key: KV_KEY,
-        value: JSON.stringify(preferences),
-      });
-      return resp.code === 200;
+      await saveKv(KV_KEY, JSON.stringify(preferences));
+      return true;
     } catch (error) {
       console.error('Failed to save mod preference:', error);
       return false;
@@ -90,11 +87,8 @@ export const useModPreferences = (): UseModPreferencesReturn => {
     try {
       const preferences = await getAllPreferences();
       delete preferences[modid];
-      const resp = await saveKv({
-        key: KV_KEY,
-        value: JSON.stringify(preferences),
-      });
-      return resp.code === 200;
+      await saveKv(KV_KEY, JSON.stringify(preferences));
+      return true;
     } catch (error) {
       console.error('Failed to delete mod preference:', error);
       return false;

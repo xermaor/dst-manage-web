@@ -4,10 +4,9 @@ import { useEffect, useRef } from "react";
 import {useTranslation} from "react-i18next";
 
 import {MonacoEditor} from "../../NewEditor/index.tsx";
-import {readPanelLogApi} from "../../../api/level.tsx";
+import {getPanelLog} from "../../../api/validated/game";
 import {useTheme} from "../../../hooks/useTheme";
 import type * as monaco from "monaco-editor";
-import type {ApiResponse} from "../../../type";
 
 interface MonacoRefHandle {
     current: monaco.editor.IStandaloneCodeEditor | null;
@@ -20,42 +19,26 @@ export default ()=>{
     const {theme} = useTheme();
     const { t } = useTranslation()
 
+    const renderLogs = (lines: string[]) => {
+        const content = [...lines].reverse().map((line) => `${line}\n`).join("")
+        editorRef.current?.current?.setValue(content)
+        editorRef.current?.current?.revealLine(editorRef.current?.current?.getModel()?.getLineCount() ?? 0)
+    }
+
     useEffect(() => {
-        readPanelLogApi(100)
-            .then((resp: ApiResponse<string[]>) => {
-                if (resp.code === 200) {
-                    let logs = ""
-                    const lines = resp.data ?? []
-                    lines.reverse()
-                    lines.forEach((line) => {
-                        logs += `${line}\n`
-                    })
-                    editorRef.current?.current?.setValue(logs)
-                    editorRef.current?.current?.revealLine(editorRef.current?.current?.getModel()?.getLineCount() ?? 0);
-                } else {
-                    editorRef.current?.current?.setValue("")
-                }
+        getPanelLog(100)
+            .then(renderLogs)
+            .catch(() => {
+                editorRef.current?.current?.setValue("")
             })
     }, [])
 
     function pullLog() {
-        const lines = inputRef.current?.input?.value || ""
-        // setSpinLoading(true)
-        readPanelLogApi(lines)
-            .then((resp: ApiResponse<string[]>) => {
-                if (resp.code === 200) {
-                    let logs = ""
-                    const lines = resp.data ?? []
-                    lines.reverse()
-                    lines.forEach((line) => {
-                        logs += `${line}\n`
-                    })
-                    editorRef.current?.current?.setValue(logs)
-                    editorRef.current?.current?.revealLine(editorRef.current?.current?.getModel()?.getLineCount() ?? 0);
-                }else {
-                    editorRef.current?.current?.setValue("")
-                }
-                // setSpinLoading(false)
+        const lines = inputRef.current?.input?.value || "100"
+        void getPanelLog(lines)
+            .then(renderLogs)
+            .catch(() => {
+                editorRef.current?.current?.setValue("")
             })
     }
 

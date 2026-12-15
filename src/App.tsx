@@ -1,26 +1,70 @@
-import './App.css'
-import VersionNotice from "./components/VersionNotice";
+import { useEffect } from 'react';
+import { HashRouter } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { App as AntdApp, ConfigProvider, theme as antdTheme } from 'antd';
+import { ThemeProvider, useTheme } from './hooks/useTheme';
+import { useThemeConfigStore } from './store/useThemeConfigStore';
+import { getAntdLocale, syncDayjsLocale } from './locales/antdLocale';
+import ErrorBoundary from './components/ErrorBoundary';
+import VersionNotice from './components/VersionNotice';
+import Routes from './routes';
+import './locales/i18n';
+import './styles/tokens.css';
+import './styles/motion.css';
+import './index.css';
 
-import Routes from "./routes.tsx";
+function ThemedApp() {
+    const { theme } = useTheme();
+    const { themeConfig } = useThemeConfigStore();
+    const { i18n } = useTranslation();
+    const language = i18n.resolvedLanguage || i18n.language || 'en';
 
-import {ThemeProvider2} from "./hooks/useTheme";
-import {HashRouter} from "react-router-dom";
+    useEffect(() => {
+        syncDayjsLocale(language);
+    }, [language]);
 
-import './locales/i18n'
-
-function App() {
-
+    const tokens = {
+        borderRadius: themeConfig.borderRadius,
+        colorPrimary: themeConfig.colorPrimary,
+    };
 
     return (
-        <>
-            <HashRouter>
-                <ThemeProvider2>
-                    <VersionNotice/>
-                    <Routes/>
-                </ThemeProvider2>
-            </HashRouter>
-        </>
-    )
+        <ConfigProvider
+            locale={getAntdLocale(language)}
+            theme={{
+                algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+                token: tokens,
+                components: {
+                    Layout: {
+                        bodyBg: 'var(--app-bg)',
+                        headerBg: 'var(--app-surface)',
+                        siderBg: 'var(--app-surface)',
+                    },
+                    Card: {
+                        borderRadiusLG: 12,
+                    },
+                    Table: {
+                        headerBg: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.02)',
+                    },
+                },
+            }}
+        >
+            <AntdApp>
+                <VersionNotice />
+                <ErrorBoundary>
+                    <Routes />
+                </ErrorBoundary>
+            </AntdApp>
+        </ConfigProvider>
+    );
 }
 
-export default App
+export default function App() {
+    return (
+        <ThemeProvider>
+            <HashRouter>
+                <ThemedApp />
+            </HashRouter>
+        </ThemeProvider>
+    );
+}

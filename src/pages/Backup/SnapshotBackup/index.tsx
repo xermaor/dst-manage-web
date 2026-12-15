@@ -1,125 +1,121 @@
-import { useEffect, useState } from "react";
-import {useParams} from "react-router-dom";
-import {useTranslation} from "react-i18next";
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+    Alert,
+    Button,
+    Card,
+    Form,
+    InputNumber,
+    Skeleton,
+    Switch,
+    message,
+} from 'antd';
+import { SaveOutlined } from '@ant-design/icons';
+import {
+    getBackupSnapshotSetting,
+    saveBackupSnapshotSetting,
+} from '../../../api/validated/backup';
+import { getErrorText } from '../../../lib/http';
+import type { BackupSnapshotSetting } from '../../../lib/schemas';
 
-import {Alert, Button, Form, InputNumber, message, Skeleton, Switch} from "antd";
-import {getBackupSnapshotsSettingApi, saveBackupSnapshotsSettingApi} from "../../../api/backupApi.tsx";
-
-interface SnapshotSettings {
+interface SnapshotFormValues {
     enable?: boolean;
     isCSave?: boolean;
     interval?: number;
     maxSnapshots?: number;
 }
 
-interface SnapshotSettingResponse {
-    code: number;
-    msg?: string;
-    data?: SnapshotSettings;
-}
+export default function SnapshotBackup() {
+    const { t } = useTranslation();
+    const [form] = Form.useForm<SnapshotFormValues>();
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
 
-export default () => {
-
-    const {cluster} = useParams()
-    const {t} = useTranslation()
-
-    const [form] = Form.useForm()
-    const [loading, setLoading] = useState(false)
     useEffect(() => {
-        setLoading(true)
-        getBackupSnapshotsSettingApi(cluster)
-            .then((resp: SnapshotSettingResponse) => {
-                if (resp.code === 200 && resp.data) {
-                    if (resp.data.interval === 0) {
-                        resp.data.interval = 36
-                    }
-                    if (resp.data.maxSnapshots === 0) {
-                        resp.data.maxSnapshots = 6
-                    }
-                    form.setFieldsValue(resp.data)
-                } else {
-                    message.error(t('backup.snapshotBackup.fetch.error'))
-                }
-                setLoading(false)
+        let active = true;
+        void getBackupSnapshotSetting()
+            .then((setting) => {
+                if (!active) return;
+                form.setFieldsValue({
+                    enable: Boolean(setting.enable),
+                    isCSave: Boolean(setting.isCSave),
+                    interval: setting.interval || 36,
+                    maxSnapshots: setting.maxSnapshots || 6,
+                });
             })
-    }, [])
-
-    function save() {
-        const values = form.getFieldsValue() as SnapshotSettings;
-        saveBackupSnapshotsSettingApi(cluster, values)
-            .then((resp: SnapshotSettingResponse) => {
-                if (resp.code === 200) {
-                    message.success(t('backup.save.ok'))
-                } else {
-                    message.error(t('backup.save.error'))
-                }
+            .catch((err) => {
+                if (active) setError(getErrorText(err, t('backup.snapshotBackup.fetch.error')));
             })
-    }
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [form, t]);
 
-    return (<>
-        <Alert
-            message={t('backup.tips2')}
-            type="warning" showIcon closable/>
-        <br/>
-        <Alert
-            message={t('backup.tips3')}
-            type="info" showIcon closable/>
-        <br/>
-        <Skeleton loading={loading}>
-            <Form
-                form={form}
-                labelCol={{
-                    span: 3,
-                }}
-                initialValues={{
-                    interval: 36,
-                    maxSnapshots: 8,
-                }}
-            >
-                <Form.Item
-                    label={t('backup.snapshotBackup.enable')}
-                    name='enable'
-                    valuePropName="checked"
-                >
-                    <Switch checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')}/>
-                </Form.Item>
-                <Form.Item
-                    label={t('backup.snapshotBackup.c_save()')}
-                    name='isCSave'
-                    tooltip={t('backup.snapshotBackup.c_save.tooltip')}
-                    valuePropName="checked"
-                >
-                    <Switch checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')}/>
-                </Form.Item>
-                <Form.Item
-                    label={t('backup.snapshotBackup.interval')}
-                    name='interval'
-                >
-                    <InputNumber
-                        addonAfter={t('backup.snapshotBackup.interval.minute')}
-                        style={{width: 120,}}
-                        min={1}
-                        placeholder={t('setting.detectionInterval.placeholder')}/>
-                </Form.Item>
-                <Form.Item
-                    label={t('backup.snapshotBackup.maxSnapshots')}
-                    name='maxSnapshots'
-                >
-                    <InputNumber
-                        style={{width: 120,}}
-                        min={1}
-                        placeholder={t('backup.snapshotBackup.maxSnapshots.placeholder')}/>
-                </Form.Item>
-                <Form.Item
-                    label={t("backup.snapshotBackup.action")}
-                >
-                    <Button type={'primary'}
-                            onClick={() => {
-                                save()
-                            }}
-                    >{t("backup.save")}</Button>
-                </Form.Item>
-            </Form>
-        </Skeleton>
-    </>)
+    const save = async () => {
+        try {
+            const values = await form.validateFields();
+            setSaving(true);
+            await saveBackupSnapshotSetting(values as BackupSnapshotSetting);
+            message.success(t('backup.save.ok'));
+        } catch (err) {
+            if (err && typeof err === 'object' && 'errorFields' in err) return;
+            message.error(getErrorText(err, t('backup.save.error')));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div>
+            <Alert title={t('backup.tips2')} type="warning" showIcon style={{ marginBottom: 12 }} />
+            <Alert title={t('backup.tips3')} type="info" showIcon style={{ marginBottom: 16 }} />
+            {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+            <Card>
+                <Skeleton loading={loading} active>
+                    <Form
+                        form={form}
+                        layout="vertical"
+                        style={{ maxWidth: 520 }}
+                        initialValues={{ interval: 36, maxSnapshots: 6 }}
+                    >
+                        <Form.Item label={t('backup.snapshotBackup.enable')} name="enable" valuePropName="checked">
+                            <Switch checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')} />
+                        </Form.Item>
+                        <Form.Item
+                            label={t('backup.snapshotBackup.c_save()')}
+                            name="isCSave"
+                            valuePropName="checked"
+                            tooltip={t('backup.snapshotBackup.c_save.tooltip')}
+                        >
+                            <Switch checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')} />
+                        </Form.Item>
+                        <Form.Item label={t('backup.snapshotBackup.interval')} name="interval">
+                            <InputNumber
+                                style={{ width: '100%' }}
+                                min={1}
+                                suffix={t('backup.snapshotBackup.interval.minute')}
+                                placeholder={t('setting.detectionInterval.placeholder')}
+                            />
+                        </Form.Item>
+                        <Form.Item label={t('backup.snapshotBackup.maxSnapshots')} name="maxSnapshots">
+                            <InputNumber
+                                style={{ width: '100%' }}
+                                min={1}
+                                placeholder={t('backup.snapshotBackup.maxSnapshots.placeholder')}
+                            />
+                        </Form.Item>
+                        <Form.Item label={t('backup.snapshotBackup.action')}>
+                            <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={() => void save()}>
+                                {t('backup.save')}
+                            </Button>
+                        </Form.Item>
+                    </Form>
+                </Skeleton>
+            </Card>
+        </div>
+    );
 }

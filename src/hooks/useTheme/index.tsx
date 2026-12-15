@@ -1,18 +1,15 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-// 定义主题类型
-type Theme = 'light' | 'dark';
+export type Theme = 'light' | 'dark';
 
-// 定义上下文值的类型
 interface ThemeContextType {
     theme: Theme;
     toggleTheme: () => void;
+    setTheme: (theme: Theme) => void;
 }
 
-// 创建主题上下文，提供默认值
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// 自定义 Hook
 export function useTheme(): ThemeContextType {
     const context = useContext(ThemeContext);
     if (!context) {
@@ -21,14 +18,12 @@ export function useTheme(): ThemeContextType {
     return context;
 }
 
-// 定义 ThemeProvider2 组件的 props 类型
 interface ThemeProviderProps {
     children: ReactNode;
 }
 
-// ThemeProvider 组件
-export function ThemeProvider2({ children }: ThemeProviderProps) {
-    const [theme, setTheme] = useState<Theme>(() => {
+export function ThemeProvider({ children }: ThemeProviderProps) {
+    const [theme, setThemeState] = useState<Theme>(() => {
         const storedTheme = localStorage.getItem('theme') as Theme | null;
         return storedTheme ?? 'dark';
     });
@@ -37,21 +32,16 @@ export function ThemeProvider2({ children }: ThemeProviderProps) {
         localStorage.setItem('theme', theme);
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme;
-        document.body.style.backgroundColor = theme === 'dark' ? '#000000' : '#f1f2f5';
-        document.body.style.color = theme === 'dark' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(0, 0, 0, 0.88)';
     }, [theme]);
-    const toggleTheme = () => {
-        setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
-    };
 
-    const themeContextValue: ThemeContextType = {
+    const value = useMemo<ThemeContextType>(() => ({
         theme,
-        toggleTheme,
-    };
+        setTheme: setThemeState,
+        toggleTheme: () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light')),
+    }), [theme]);
 
-    return (
-        <ThemeContext.Provider value={themeContextValue}>
-            {children}
-        </ThemeContext.Provider>
-    );
+    return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
+
+// 兼容旧引用
+export const ThemeProvider2 = ThemeProvider;

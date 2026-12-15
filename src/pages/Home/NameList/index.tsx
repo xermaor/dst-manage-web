@@ -89,7 +89,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
     const {t} = useTranslation();
     const {cluster} = useParams<{ cluster?: string }>();
 
-    const [loading, setLoading] = useState<boolean>(false);
+    const [loading, setLoading] = useState<boolean>(true);
     const [spin, setSpin] = useState<boolean>(false);
     const [batchText, setBatchText] = useState<string>('');
     const [searchText, setSearchText] = useState<string>('');
@@ -98,7 +98,6 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
     const lines = tips.split("\n");
 
     const fetchData = useCallback(async () => {
-        setLoading(true);
         try {
             const response = await getApi(cluster || "");
             const data = response.data;
@@ -107,6 +106,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
             });
         } catch (error) {
             console.error('Error fetching data:', error);
+            message.error(error instanceof Error ? error.message : t('cluster.fetch.error'));
         } finally {
             setLoading(false);
         }
@@ -127,7 +127,8 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
                 message.warning(t('cluster.save.error'));
             }
         } catch (error) {
-            console.error('Error fetching data:', error);
+            console.error('Error saving data:', error);
+            message.error(error instanceof Error ? error.message : t('cluster.save.error'));
         } finally {
             setSpin(false);
         }
@@ -161,7 +162,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
             .map(line => line.trim())
             .filter(line => line !== '');
 
-        let list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
+        const list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
         form.setFieldsValue({
             list: [...list, ...lines]
         });
@@ -171,7 +172,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
 
     const handleSort = () => {
         const list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
-        let sortedList = [...list];
+        const sortedList = [...list];
 
         if (sortOrder === 'asc') {
             setSortOrder('desc');

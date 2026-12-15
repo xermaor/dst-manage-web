@@ -1,4 +1,4 @@
-import { getKv, saveKv } from "../api/clusterApi";
+import { getKv, saveKv } from "../api/validated/kv";
 
 // 用户偏好设置类型
 export interface UserPreferences {
@@ -26,9 +26,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   // 获取用户偏好
   const getPreferences = async (): Promise<UserPreferences> => {
     try {
-      const resp = await getKv(KV_KEY);
-      if (resp.code === 200 && resp.data) {
-        return JSON.parse(resp.data as string);
+      const value = await getKv(KV_KEY);
+      if (value) {
+        return JSON.parse(value);
       }
       return getDefaultPreferences();
     } catch (error) {
@@ -53,11 +53,8 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     try {
       const preferences = await getPreferences();
       preferences.dismissedAlerts[alertId] = true;
-      const resp = await saveKv({
-        key: KV_KEY,
-        value: JSON.stringify(preferences),
-      });
-      return resp.code === 200;
+      await saveKv(KV_KEY, JSON.stringify(preferences));
+      return true;
     } catch (error) {
       console.error('Failed to dismiss alert:', error);
       return false;
@@ -69,11 +66,8 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     try {
       const preferences = await getPreferences();
       delete preferences.dismissedAlerts[alertId];
-      const resp = await saveKv({
-        key: KV_KEY,
-        value: JSON.stringify(preferences),
-      });
-      return resp.code === 200;
+      await saveKv(KV_KEY, JSON.stringify(preferences));
+      return true;
     } catch (error) {
       console.error('Failed to reset alert:', error);
       return false;
@@ -85,11 +79,8 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     try {
       const preferences = await getPreferences();
       preferences.dismissedAlerts = {};
-      const resp = await saveKv({
-        key: KV_KEY,
-        value: JSON.stringify(preferences),
-      });
-      return resp.code === 200;
+      await saveKv(KV_KEY, JSON.stringify(preferences));
+      return true;
     } catch (error) {
       console.error('Failed to reset all alerts:', error);
       return false;

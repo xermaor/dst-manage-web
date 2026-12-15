@@ -25,10 +25,11 @@ import MonacoEditor2, {MonacoEditorRef} from "../NewEditor2";
 import {useTheme} from "../../hooks/useTheme";
 import {useParams} from "react-router-dom";
 
-import axios from "axios";
+import {z} from "zod";
 import LevelViewer from "./LevelViewer.tsx";
 import type {WorldSetting, PorklandSetting} from "./LevelViewer.tsx";
-import {getLevelListApi, createLevelApi, deleteLevelApi, updateLevelsApi} from "../../api/levelApi";
+import {createLevel, deleteLevel, getLevels, updateLevels} from "../../api/validated/game";
+import {getErrorText, rawRequest} from "../../lib/http";
 import type {LevelData, LevelServerIni} from "../../type";
 import {cave, forest, porkland} from "../../utils/dst";
 
@@ -42,8 +43,8 @@ const LevelTags: React.FC<LevelTagsProps> = ({isMaster, serverPort}) => {
     const {t} = useTranslation();
     return (
         <>
-            {isMaster && <Tag color="blue" bordered={false}>{t('level2.tag.master')}</Tag>}
-            {serverPort && <Tag color="green" bordered={true}>{serverPort}</Tag>}
+            {isMaster && <Tag color="blue" variant="filled">{t('level2.tag.master')}</Tag>}
+            {serverPort && <Tag color="green" variant="outlined">{serverPort}</Tag>}
         </>
     );
 };
@@ -114,15 +115,23 @@ const Leveldataoverride: React.FC<LevelItemProps> = (props) => {
     const {t} = useTranslation()
 
     const editorRef = useRef<MonacoEditorRef>(null);
-    const valueRef = useRef(props.level?.leveldataoverride || '')
-    const [leveldataoverride, setLeveldataoverride] = useState<string>(props.level?.leveldataoverride || '')
+    const propOverride = props.level?.leveldataoverride || '';
+    const [localOverride, setLocalOverride] = useState<{source: string; value: string}>(() => ({
+        source: propOverride,
+        value: propOverride,
+    }));
+    const leveldataoverride = localOverride.source === propOverride ? localOverride.value : propOverride;
     // editorRef?: React.RefObject<MonacoEditorRef>;
 
     useEffect(() => {
-        editorRef.current?.setValue(props.level?.leveldataoverride || '')
-        setLeveldataoverride(props.level?.leveldataoverride || '')
-        valueRef.current = props.level?.leveldataoverride || ''
-    }, [props.level?.leveldataoverride]);
+        editorRef.current?.setValue(propOverride);
+    }, [propOverride]);
+
+    const updateOverride = (value: string) => {
+        setLocalOverride({source: propOverride, value});
+        props.changeLevel(props.levelName, {leveldataoverride: value});
+        editorRef?.current?.setValue(value);
+    };
 
     const items: TabsProps['items'] = [
         {
@@ -131,10 +140,7 @@ const Leveldataoverride: React.FC<LevelItemProps> = (props) => {
             label: t('level.view'),
             children: <LevelViewer leveldataoverride={leveldataoverride} dstWorldSetting={props.dstWorldSetting}
                                    porklandSetting={props.porklandSetting}
-                                   changeValue={(value) => {
-                                       props.changeLevel(props.levelName, {leveldataoverride: value})
-                                       editorRef?.current?.setValue(value)
-                                   }}/>,
+                                   changeValue={updateOverride}/>,
         },
         {
             forceRender: true,
@@ -149,12 +155,7 @@ const Leveldataoverride: React.FC<LevelItemProps> = (props) => {
                                    "maxHeight": "600px",
                                    "width": "100%"
                                }}
-                               onChange={value => {
-                                   if (props.changeLevel) {
-                                       props.changeLevel(props.levelName, {leveldataoverride: value})
-                                       setLeveldataoverride(value)
-                                   }
-                               }}
+                               onChange={updateOverride}
                 />
             </div>,
         },
@@ -226,7 +227,7 @@ const ServerIni: React.FC<LevelItemProps> = (props) => {
             onValuesChange={onValuesChange}
         >
             <Alert
-                message={(
+                title={(
                     <>
                         <ul className="list-disc list-inside space-y-1 text-blue-800">
                             <li>{t('serverini.portTip.item1')}</li>
@@ -337,8 +338,9 @@ const defaultDstWorldSetting = {
 const Level2 = () => {
     const {cluster} = useParams<{ cluster?: string }>();
 
-    const has= (_p: string)=>{
-        return true
+    const has = (permission: string) => {
+        void permission;
+        return true;
     }
 
     const {t} = useTranslation();
@@ -443,23 +445,20 @@ const Level2 = () => {
     }
 
     useEffect(() => {
-        setLoading(true);
-
         async function fetchData() {
             try {
-                const [response, response2] = await Promise.all([
-                    axios.get<WorldSetting>('/misc/dst_world_setting.json'),
-                    axios.get<PorklandSetting>('/misc/porkland_setting.json'),
+                const [dstWorldSettingRaw, porklandSettingRaw] = await Promise.all([
+                    rawRequest({url: '/misc/dst_world_setting.json'}, z.unknown()),
+                    rawRequest({url: '/misc/porkland_setting.json'}, z.unknown()),
                 ]);
 
-                const dstWorldSetting = response.data;
-                const porklandSetting = response2.data;
+                const dstWorldSetting = dstWorldSettingRaw as WorldSetting;
+                const porklandSetting = porklandSettingRaw as PorklandSetting;
                 setDstWorldSetting(dstWorldSetting);
                 setPorklandSetting(porklandSetting);
 
-                const resp = await getLevelListApi();
-                if (resp.code === 200 && resp.data) {
-                    const levels = resp.data
+                const levels = await getLevels() as unknown as LevelData[]
+                {
                     levelListRef.current = levels
                     const items2 = levels.map(level => {
                         const closable = (level.uuid !== "Master" && has('allowAddLevel'))
@@ -534,12 +533,10 @@ const Level2 = () => {
                     } else {
                         setActiveKey(levels[0].uuid)
                     }
-                } else {
-                    message.error(t('level.fetch.error'))
                 }
             } catch (error) {
                 console.error('Error fetching data:', error);
-                message.error(t('level.fetch.error'))
+                message.error(getErrorText(error, t('level.fetch.error')))
             } finally {
                 setLoading(false);
             }
@@ -596,17 +593,10 @@ const Level2 = () => {
     // Save functionality
     const handleSave = async () => {
         try {
-            const resp = await updateLevelsApi({levels: levelListRef.current})
-            if (resp.code === 200) {
-                message.success(t('level.save.success'))
-            } else {
-                message.warning(t('level.save.error'))
-                if (resp.msg) {
-                    message.warning(resp.msg)
-                }
-            }
+            await updateLevels(levelListRef.current)
+            message.success(t('level.save.success'))
         } catch (error) {
-            message.error(t('level.save.error'))
+            message.error(getErrorText(error, t('level.save.error')))
             console.error(error)
         }
     }
@@ -886,19 +876,19 @@ const Level2 = () => {
             body.server_ini = getNextServerIni(body.levelName)
 
             setConfirmLoading(true)
-            createLevelApi(body).then(resp => {
-                if (resp.code === 200 && resp.data) {
-                    message.success(`${body.levelName} ${t('level.create.success')}`)
-                    const data = resp.data
-                    add(body.levelName, data.uuid, data.leveldataoverride, data.modoverrides, data.server_ini)
-                    setConfirmLoading(false)
-                    setOpenAdd(false)
-                } else {
-                    message.error(`${body.levelName} ${t('level.create.error')}`)
-                    setConfirmLoading(false)
-                }
-            }).catch(() => {
-                message.error(`${body.levelName} ${t('level.create.error')}`)
+            void createLevel(body as Record<string, unknown>).then((data) => {
+                message.success(`${body.levelName} ${t('level.create.success')}`)
+                add(
+                    data.levelName,
+                    data.uuid ?? '',
+                    data.leveldataoverride ?? '',
+                    data.modoverrides ?? '',
+                    data.server_ini as unknown as LevelServerIni,
+                )
+                setConfirmLoading(false)
+                setOpenAdd(false)
+            }).catch((error: unknown) => {
+                message.error(getErrorText(error, `${body.levelName} ${t('level.create.error')}`))
                 setConfirmLoading(false)
             })
         }).catch(err => {
@@ -994,7 +984,7 @@ const Level2 = () => {
             {/* 重命名提示 */}
             {showRenameTip && (
                 <Alert
-                    message={t('level2.renameTip.message')}
+                    title={t('level2.renameTip.message')}
                     type="info"
                     showIcon
                     closable
@@ -1010,11 +1000,11 @@ const Level2 = () => {
                 />
             )}
 
-            {levelListRef.current.length === 0 && (<>
+            {(items?.length ?? 0) === 0 && (<>
                 <Empty description={t('level.empty')}/>
             </>)}
             <Tabs
-                tabPosition={'top'}
+                tabPlacement={'top'}
                 style={{
                     height: 'calc(100vh - 240px)',
                     minHeight: '500px',
@@ -1046,7 +1036,7 @@ const Level2 = () => {
             onCancel={() => {
                 setOpenAdd(false)
             }}>
-            <Alert message={t('level.add.tips1')} type="warning" showIcon closable/>
+            <Alert title={t('level.add.tips1')} type="warning" showIcon closable/>
             <br/>
             <Form
                 form={levelForm}
@@ -1065,7 +1055,7 @@ const Level2 = () => {
                     <Input placeholder={t('level.placeholder.name')}/>
                 </Form.Item>
                 <Alert
-                    message={t('level.add.tips2')}
+                    title={t('level.add.tips2')}
                     type="warning" showIcon closable/>
                 <br/>
                 <Form.Item label={t('level.filename')}
@@ -1104,29 +1094,23 @@ const Level2 = () => {
             open={openDelete}
             onOk={() => {
                 setConfirmLoading(true)
-                deleteLevelApi(deleteLevelName)
-                    .then(resp => {
-                        if (resp.code === 200) {
-                            message.success(t('level.delete.success'))
-                            removeLevel(deleteLevelName)
-                            setConfirmLoading(false)
-                            setOpenDelete(false)
-                        } else {
-                            message.error(t('level.delete.error'))
-                            setConfirmLoading(false)
-                        }
+                void deleteLevel(deleteLevelName)
+                    .then(() => {
+                        message.success(t('level.delete.success'))
+                        removeLevel(deleteLevelName)
+                        setOpenDelete(false)
                     })
-                    .catch(() => {
-                        message.error(t('level.delete.error'))
-                        setConfirmLoading(false)
+                    .catch((error: unknown) => {
+                        message.error(getErrorText(error, t('level.delete.error')))
                     })
+                    .finally(() => setConfirmLoading(false))
             }}
             confirmLoading={confirmLoading}
             onCancel={() => {
                 setOpenDelete(false)
             }}
         >
-            <Alert message={t('level.delete.warning')} type="warning" showIcon/>
+            <Alert title={t('level.delete.warning')} type="warning" showIcon/>
         </Modal>
 
         {/* Rename Level Modal */}
@@ -1138,7 +1122,7 @@ const Level2 = () => {
                 setOpenRename(false)
             }}
         >
-            <Alert message={t('level2.rename.modal.tip')} type="info" showIcon/>
+            <Alert title={t('level2.rename.modal.tip')} type="info" showIcon/>
             <br/>
             <Form
                 form={renameForm}

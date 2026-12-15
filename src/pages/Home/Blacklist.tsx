@@ -1,6 +1,14 @@
 import NameList from "./NameList/index.tsx";
-import {getBlacklistApi, saveBlacklistApi} from "../../api/levelApi";
+import {getNameList, saveNameList} from "../../api/validated/game";
 import {useTranslation} from "react-i18next";
+import type {ApiResponse, PlayerListResponse} from "../../type";
+
+const getBlacklistApi = (): Promise<ApiResponse<PlayerListResponse>> =>
+    getNameList('blacklist').then((data) => ({ code: 200, msg: 'success', data }));
+const saveBlacklistApi = (cluster: string, list: PlayerListResponse): Promise<ApiResponse<void>> => {
+    void cluster;
+    return saveNameList('blacklist', list).then(() => ({ code: 200, msg: 'success', data: undefined }));
+};
 
 const Blacklist: React.FC = () => {
 

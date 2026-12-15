@@ -3,27 +3,21 @@ import {useEffect, useState} from "react";
 import {Tabs} from "antd";
 
 import EmbeddedPage from "../System/EmbeddedPage.tsx";
-import {getWebLinkListApi} from "../../api/WebLinkApi.tsx";
-import type {ApiResponse} from "../../types";
-
-interface WebLinkItem {
-    ID: number | string;
-    title: string;
-    url: string;
-    width: string | number;
-    height: string | number;
-}
+import {getWebLinks, type WebLinkItem} from "../../api/validated/webLink";
+import {getErrorText} from "../../lib/http";
+import {message} from "antd";
 
 export default () => {
     // "https://dstserverlist.top/"
     const [links, setLinks] = useState<WebLinkItem[]>([])
     useEffect(() => {
-        getWebLinkListApi("")
-            .then((resp: ApiResponse<WebLinkItem[]>) => {
-                setLinks(resp.data || [])
-            }).catch((erorr: unknown) => {
-            console.log(erorr)
-        })
+        getWebLinks()
+            .then((items) => {
+                setLinks(items as WebLinkItem[])
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error))
+            })
     }, [])
     const items = links.map((link) => ({
         key: link.url,
@@ -33,8 +27,8 @@ export default () => {
             height: '640px'
         }}>
             <EmbeddedPage url={link.url}
-                          width={link.width}
-                          height={link.height}
+                          width={link.width ?? '100%'}
+                          height={link.height ?? 640}
                           title={link.title}/>
         </div>,
     }))

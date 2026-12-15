@@ -1,14 +1,17 @@
-import {useEffect, useState, useMemo, useCallback} from "react";
-import {Alert, Col, Image, Input, InputNumber, Row, Select, Space, Tabs, Skeleton, Empty} from "antd";
+import {useEffect, useState, useMemo} from "react";
+import {Alert, Col, Image, Input, InputNumber, Row, Select, Space, Tabs, Skeleton, Empty, message} from "antd";
 import {useTranslation} from "react-i18next";
 import ItemsList from "./ItemsList";
 import {getCategoryLabel} from "../../utils/translate.ts";
 import {usePlayerListStore} from "../../store/usePlayerListStore.tsx";
-import {useParams} from "react-router-dom";
-import {getAllOnlinePlayersApi} from "../../api/onlinPlayerApi.ts";
+import {getOnlinePlayers} from "../../api/validated/game";
+import {getErrorText} from "../../lib/http";
+import type {Player} from "../../types";
 import {dstRoles} from "../../types/dst.ts";
 import {Card} from "antd";
 import {useLevelsStore} from "../../store/useLevelsStore.tsx";
+
+const EMPTY_FILTER_CATEGORIES: string[] = [];
 
 interface ItemsManagerProps {
     /** 物品数据 */
@@ -23,16 +26,14 @@ interface ItemsManagerProps {
 
 export default function ItemsManager({
     dataSource,
-    filterCategories = [],
+    filterCategories = EMPTY_FILTER_CATEGORIES,
     warningMessage,
     isLoading = false
 }: ItemsManagerProps) {
     const {t} = useTranslation();
 
-    const {cluster} = useParams();
 
-    const [data, setData] = useState<Record<string, Record<string, string>>>({});
-    const [filteredData, setFilteredData] = useState<Record<string, Record<string, string>>>({});
+    const [keyword, setKeyword] = useState('');
     const [kuId, setKuId] = useState<string>();
     const [amount, setAmount] = useState<number>(1);
     const [isLoadingPlayers, setIsLoadingPlayers] = useState<boolean>(true);
@@ -46,45 +47,41 @@ export default function ItemsManager({
 
     // Fetch online players
     useEffect(() => {
-        setIsLoadingPlayers(false);
-        getAllOnlinePlayersApi(cluster || '').then(resp => {
-            if (resp.code === 200) {
-                setPlayerList(resp.data);
-                if (resp.data?.length > 0) {
-                    setKuId(resp.data[0].kuId);
+        void getOnlinePlayers()
+            .then((players) => {
+                const list = players as unknown as Player[];
+                setPlayerList(list);
+                if (list.length > 0) {
+                    setKuId(list[0].kuId);
                 }
-            }
-        }).finally(() => {
-            setIsLoadingPlayers(false);
-        });
-    }, [cluster, setPlayerList]);
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error));
+            })
+            .finally(() => {
+                setIsLoadingPlayers(false);
+            });
+    }, [setPlayerList]);
 
-    // Process data when dataSource changes
-    useEffect(() => {
-        const filteredData = { ...dataSource };
-        // Filter out specified categories
-        filterCategories.forEach(name => delete filteredData[name]);
-        setData(filteredData);
-        setFilteredData(filteredData);
+    const data = useMemo(() => {
+        const next = { ...dataSource };
+        filterCategories.forEach(name => delete next[name]);
+        return next;
     }, [dataSource, filterCategories]);
 
-    // Debounced filter handler
-    const handleFilter = useCallback((keyword: string) => {
-        if (!keyword.trim()) {
-            setFilteredData(data);
-        } else {
-            const filtered = Object.entries(data).reduce((acc, [key, items]) => {
-                const filteredItems = Object.fromEntries(
-                    Object.entries(items).filter(([, value]) => value.includes(keyword))
-                );
-                if (Object.keys(filteredItems).length > 0) {
-                    acc[key] = filteredItems;
-                }
-                return acc;
-            }, {} as Record<string, Record<string, string>>);
-            setFilteredData(filtered);
-        }
-    }, [data]);
+    const filteredData = useMemo(() => {
+        const trimmed = keyword.trim();
+        if (!trimmed) return data;
+        return Object.entries(data).reduce((acc, [key, items]) => {
+            const filteredItems = Object.fromEntries(
+                Object.entries(items).filter(([, value]) => value.includes(trimmed))
+            );
+            if (Object.keys(filteredItems).length > 0) {
+                acc[key] = filteredItems;
+            }
+            return acc;
+        }, {} as Record<string, Record<string, string>>);
+    }, [data, keyword]);
 
     // Get selected player info
     const selectedPlayer = useMemo(() => {
@@ -168,7 +165,7 @@ export default function ItemsManager({
                         <Col xs={24} sm={12} md={12} lg={8} xl={8}>
                             <Input
                                 placeholder={t('tooManyItems.filterPlaceholder')}
-                                onChange={e => handleFilter(e.target.value)}
+                                onChange={e => setKeyword(e.target.value)}
                                 allowClear
                                 disabled={isLoading}
                             />
@@ -179,7 +176,7 @@ export default function ItemsManager({
                         <>
                             <Alert
                                 type="info"
-                                message={warningMessage}
+                                title={warningMessage}
                                 showIcon
                                 closable
                             />
@@ -189,7 +186,7 @@ export default function ItemsManager({
                     {Object.keys(filteredData).length === 0 ? (
                         <Empty description={t('tooManyItems.noMatchingItems')} />
                     ) : (
-                        <Tabs items={tabItems} tabPosition="left" />
+                        <Tabs items={tabItems} tabPlacement="start" />
                     )}
                 </>
             )}

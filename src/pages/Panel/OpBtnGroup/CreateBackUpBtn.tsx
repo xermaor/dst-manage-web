@@ -1,51 +1,34 @@
-import {Button, message} from "antd";
-import { useState } from "react";
-import {useParams} from "react-router-dom";
-import {useTranslation} from "react-i18next";
-import {createBackupApi} from "../../../api/backupApi.tsx";
-import type {CSSProperties} from "react";
-import type {ApiResponse} from "../../../type";
+import { Button, message } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { createBackup } from '../../../api/validated/backup';
+import { getErrorText } from '../../../lib/http';
+import type { CSSProperties } from 'react';
 
 interface CreateBackUpBtnProps {
     block?: boolean;
     style?: CSSProperties;
 }
 
-export default ({block, style}: CreateBackUpBtnProps)=>{
+export default function CreateBackUpBtn({ block, style }: CreateBackUpBtnProps) {
+    const { t } = useTranslation();
+    const [pending, setPending] = useState(false);
 
-    const {t} = useTranslation()
-    const [createBackupStatus, setCreateBackupStatus] = useState(false)
-    const {cluster} = useParams()
-    const createBackupOnClick = () => {
-        setCreateBackupStatus(true)
-        createBackupApi(cluster)
-            .then((response: ApiResponse<void>) => {
-                if (response.code === 200) {
-                    message.success(t('panel.backup.success'))
-                } else {
-                    message.warning(t('panel.backup.error'))
-                }
-                setCreateBackupStatus(false)
-            })
-            .catch((error: unknown) => {
-                console.log(error)
-                setCreateBackupStatus(false)
-            })
-    }
+    const onClick = async () => {
+        setPending(true);
+        try {
+            await createBackup();
+            message.success(t('panel.backup.success'));
+        } catch (error) {
+            message.error(getErrorText(error, t('panel.backup.error')));
+        } finally {
+            setPending(false);
+        }
+    };
 
-    return(
-        <>
-            <Button
-                block={block}
-                type={'primary'}
-                    onClick={() => {
-                        createBackupOnClick()
-                    }}
-                    loading={createBackupStatus}
-                    style={style}
-            >
-                {t('panel.backup.create')}
-            </Button>
-        </>
-    )
+    return (
+        <Button block={block} type="primary" loading={pending} style={style} onClick={() => void onClick()}>
+            {t('panel.backup.create')}
+        </Button>
+    );
 }

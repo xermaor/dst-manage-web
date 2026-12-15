@@ -1,241 +1,275 @@
-import {useParams} from "react-router-dom";
-import { useEffect, useState } from 'react';
-import {Table, type TableColumnType} from 'antd';
-import {Button, ConfigProvider, Image, message, Popconfirm, Space, Tag} from 'antd';
+import { useMemo, useState, type Key } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+    Button,
+    Card,
+    Image,
+    Input,
+    Modal,
+    Popconfirm,
+    Space,
+    Table,
+    Tag,
+    Typography,
+    message,
+    type TableColumnsType,
+} from 'antd';
+import { DeleteOutlined, ReloadOutlined, UserAddOutlined } from '@ant-design/icons';
+import PageShell from '../../components/ui/PageShell';
+import PageHeader from '../../components/ui/PageHeader';
+import { ErrorState } from '../../components/ui/StateView';
+import HiddenText from '../Home/HiddenText/HiddenText';
+import { deletePlayerLogs, getPlayerLogs } from '../../api/validated/playerLog';
+import { getNameList, saveNameList } from '../../api/validated/game';
+import { getErrorText } from '../../lib/http';
+import { useQuery } from '../../lib/query';
+import type { PlayerLogRecord } from '../../lib/schemas';
+import { dstRoles } from '../../utils/dst';
 
-import {useTranslation} from "react-i18next";
-import i18n from "i18next";
-import type {Key} from "react";
-
-import {deleteLogs, getPlayerLog} from '../../api/playerLogApi.tsx';
-import {dstRoles, dstRolesMap} from '../../utils/dst.ts';
-import {addBlackListPlayerListApi} from "../../api/playerApi.tsx";
-import style from "../DstServerList2/index.module.css";
-import HiddenText from "../Home/HiddenText/HiddenText";
-import {getAntdLocale} from "../../locales/antdLocale";
-import type {ApiResponse} from "../../types";
-
-interface PlayerLogRecord {
-    ID: string | number;
-    name: string;
-    role: string;
-    kuId: string;
-    steamId: string;
-    CreatedAt: string;
-    ip: string;
-    action: string;
-    actionDesc: string;
-}
-
-interface PlayerLogListResponse {
-    data: PlayerLogRecord[];
-    total: number;
-}
-
-type PlayerLogColumn = TableColumnType<PlayerLogRecord> & {
-    copyable?: boolean;
-    valueEnum?: Record<string, string>;
-    search?: boolean;
-    valueType?: string;
+const ACTION_TAG: Record<string, { color: string; key: string }> = {
+    '[JoinAnnouncement]': { color: 'magenta', key: 'player.log.tag.join' },
+    '[LeaveAnnouncement]': { color: 'default', key: 'player.log.tag.leave' },
+    '[DeathAnnouncement]': { color: 'red', key: 'player.log.tag.death' },
+    '[ResurrectAnnouncement]': { color: 'green', key: 'player.log.tag.resurrect' },
+    '[Say]': { color: 'gold', key: 'player.log.tag.chat' },
+    '[Announcement]': { color: 'geekblue', key: 'player.log.tag.system' },
 };
 
-
-export default ()=> {
-
-    const {t} = useTranslation()
-
-    const playerActionEnum = {
-        "[LeaveAnnouncement]": t('player.log.action.leave'),
-        "[JoinAnnouncement]": t('player.log.action.join'),
-        "[Say]": t('player.log.action.chat'),
-        "[DeathAnnouncement]": t('player.log.action.death'),
-        "[ResurrectAnnouncement]": t('player.log.action.resurrect'),
-        "[Announcement]": t('player.log.action.system'),
-    }
-
-    const {cluster} = useParams()
-    const currentLocale = getAntdLocale(i18n.resolvedLanguage || 'en');
-
-    const [currentPage, setCurrentPage] = useState(1);
+export default function PlayerLog() {
+    const { t } = useTranslation();
+    const [modal, modalContext] = Modal.useModal();
+    const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<PlayerLogRecord[]>([]);
-    const [total, setTotal] = useState(0);
-    const [loading, setLoading] = useState(false);
-    const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
-    const rowSelection = {
-        selectedRowKeys,
-        onChange: (selectedRowKeys: Key[], selectedRows: PlayerLogRecord[]) => {
-            console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows)
-            setSelectedRowKeys(selectedRowKeys)
-        },
-    }
-    const loadLogs = async (current: number = currentPage, size: number = pageSize) => {
-        setLoading(true);
+    const [searchInput, setSearchInput] = useState('');
+    const [searchName, setSearchName] = useState('');
+    const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
+
+    const logsQuery = useQuery({
+        queryKey: ['playerLogs', page, pageSize, searchName],
+        queryFn: () => getPlayerLogs({
+            current: page,
+            pageSize,
+            name: searchName || undefined,
+        }),
+        staleTime: 0,
+    });
+
+    const records = logsQuery.data?.data ?? [];
+    const total = logsQuery.data?.total ?? 0;
+
+    const selectedRecords = useMemo(
+        () => records.filter((record) => selectedKeys.includes(record.ID)),
+        [records, selectedKeys],
+    );
+
+    const handleDelete = (items: PlayerLogRecord[]) => {
+        if (!items.length) {
+            message.warning(t('player.log.delete.empty', { defaultValue: '请先选择日志' }));
+            return;
+        }
+        void modal.confirm({
+            title: t('player.log.delete'),
+            content: t('player.log.delete.confirm', { count: items.length, defaultValue: `确认删除选中的 ${items.length} 条日志？` }),
+            okText: t('panel.y'),
+            cancelText: t('panel.n'),
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                try {
+                    await deletePlayerLogs(items.map((item) => item.ID));
+                    message.success(t('player.log.delete.ok'));
+                    setSelectedKeys([]);
+                    await logsQuery.refetch();
+                } catch (error) {
+                    message.error(getErrorText(error));
+                    throw error;
+                }
+            },
+        });
+    };
+
+    const handleBlock = async (record: PlayerLogRecord) => {
         try {
-            const response = await getPlayerLog(cluster || "", {current, pageSize: size}) as ApiResponse<PlayerLogListResponse>;
-            setData(response.data.data);
-            setTotal(response.data.total);
-        } finally {
-            setLoading(false);
+            const current = await getNameList('blacklist');
+            if (!current.includes(record.kuId)) {
+                await saveNameList('blacklist', [...current, record.kuId]);
+            }
+            message.success(t('player.log.block.ok'));
+        } catch (error) {
+            message.error(getErrorText(error));
         }
     };
 
-    useEffect(() => {
-        loadLogs();
-    }, [cluster, currentPage, pageSize]);
-
-    const columns: PlayerLogColumn[] = [
+    const columns: TableColumnsType<PlayerLogRecord> = [
         {
             title: t('player.log.column.name'),
             dataIndex: 'name',
             key: 'name',
-            copyable: true,
-            render: (_text: unknown, record: PlayerLogRecord) => {
-                return (<div className={style.icon}>{record.name}</div>)
-            }
+            width: 110,
+            render: (name: string) => <Typography.Text strong>{name}</Typography.Text>,
         },
         {
             title: t('player.log.column.role'),
             dataIndex: 'role',
             key: 'role',
-            ellipsis: true,
-            valueEnum: dstRolesMap,
-            // eslint-disable-next-line no-unused-vars
-            render: (_text: unknown, record: PlayerLogRecord) => (<div>
-                <Image preview={false} width={36.8} src={dstRoles[record.role] || dstRoles.mod}/>
-            </div>)
+            width: 64,
+            render: (role: string) => (
+                <Image preview={false} width={32} src={dstRoles[role] || dstRoles.mod} />
+            ),
         },
         {
             title: t('player.log.column.kuId'),
             dataIndex: 'kuId',
             key: 'kuId',
-            ellipsis: true,
-            // <Text>{`${record.kuId.slice(0, 3)}***${record.kuId.slice(record.kuId.length - 2)}`}</Text>
-            render: (_text: unknown, record: PlayerLogRecord) => <HiddenText text={record.kuId}/>
+            width: 110,
+            render: (kuId: string) => (kuId ? <HiddenText text={kuId} /> : '—'),
         },
         {
             title: t('player.log.column.steamId'),
             dataIndex: 'steamId',
             key: 'steamId',
-            // ellipsis: true,
-            align: 'left',
-            // <span>{`${record.steamId.slice(0, 5)}***${record.steamId.slice(record.steamId.length - 2)}  `}</span>
-            // eslint-disable-next-line no-unused-vars
-            render: (_text: unknown, record: PlayerLogRecord) => (<div>
-                <Space size={4}>
-                    <HiddenText text={record.steamId}/>
+            width: 150,
+            render: (steamId: string) => steamId ? (
+                <Space size={6}>
+                    <HiddenText text={steamId} />
                     <a
-                        target={'_blank'}
-                        href={`https://steamcommunity.com/profiles/${record.steamId}`}
-                        style={{
-                            background: 'url(./assets/dst/icon_button_normal.png)'
-                        }} rel="noreferrer">
-                        <Image preview={false} width={22}
-                               src={'./assets/dst/steam_btn.png'}/>
+                        target="_blank"
+                        rel="noreferrer"
+                        href={`https://steamcommunity.com/profiles/${steamId}`}
+                    >
+                        <Image preview={false} width={20} src="./assets/dst/steam_btn.png" />
                     </a>
                 </Space>
-            </div>)
-
+            ) : '—',
         },
         {
             title: t('player.log.column.date'),
-            render: (_text: unknown, record: PlayerLogRecord) => new Date(record.CreatedAt).toLocaleString(),
+            dataIndex: 'CreatedAt',
+            key: 'CreatedAt',
+            width: 150,
+            render: (value: string) => {
+                const date = new Date(value);
+                return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+            },
         },
         {
             title: t('player.log.column.ip'),
             dataIndex: 'ip',
             key: 'ip',
-            valueType: 'string',
-            render: (_text: unknown, record: PlayerLogRecord) => <HiddenText text={record.ip}/>
+            width: 90,
+            render: (ip: string) => (ip ? <HiddenText text={ip} /> : '—'),
         },
         {
-            title: t('panel.action'),
+            title: t('player.log.column.action'),
             dataIndex: 'action',
             key: 'action',
-            valueEnum: playerActionEnum,
-            // eslint-disable-next-line no-unused-vars
-            render: (_text: unknown, record: PlayerLogRecord) => (<div>
-                {record.action === '[JoinAnnouncement]' && <Tag color="magenta">{t('player.log.tag.join')}</Tag>}
-                {record.action === '[LeaveAnnouncement]' && <Tag>{t('player.log.tag.leave')}</Tag>}
-                {record.action === '[DeathAnnouncement]' && <Tag color="red">{t('player.log.tag.death')}</Tag>}
-                {record.action === '[ResurrectAnnouncement]' && <Tag color="green">{t('player.log.tag.resurrect')}</Tag>}
-                {record.action === '[Say]' && <Tag color="gold">{t('player.log.tag.chat')}</Tag>}
-                {record.action === '[Announcement]' && <Tag color="geekblue">{t('player.log.tag.system')}</Tag>}
-            </div>)
+            width: 90,
+            render: (action: string) => {
+                const meta = ACTION_TAG[action];
+                return meta ? <Tag color={meta.color}>{t(meta.key)}</Tag> : action;
+            },
         },
         {
             title: t('player.log.column.actionDesc'),
-            search: false,
             dataIndex: 'actionDesc',
             key: 'actionDesc',
-            render: (text: string, _record: PlayerLogRecord) => (
-                <div className={style.icon} style={{wordWrap: 'break-word', wordBreak: 'break-word'}}>
-                    {text}
-                </div>
-            ),
+            render: (text: string) => <span style={{ wordBreak: 'break-word' }}>{text}</span>,
         },
         {
             title: t('panel.action'),
-            key: 'index',
-            search: false,
-            render: (_text: unknown, record: PlayerLogRecord) => (
-                <div>
-                    <Popconfirm
-                        title={t('player.log.block.title')}
-                        onConfirm={() => {
-                            addBlackListPlayerListApi(cluster || "", [record.kuId])
-                                .then((resp: ApiResponse<unknown>) => {
-                                    if (resp.code === 200) {
-                                        message.success(t('player.log.block.ok'))
-                                    }
-                                })
-                        }}
-                        onCancel={() => {
-                        }}
-                        okText={t('panel.y')}
-                        cancelText={t('panel.n')}
+            key: 'op',
+            width: 100,
+            render: (_, record) => (
+                <Popconfirm
+                    title={t('player.log.block.title')}
+                    description={record.name}
+                    okText={t('panel.y')}
+                    cancelText={t('panel.n')}
+                    disabled={record.action === '[Announcement]'}
+                    onConfirm={() => handleBlock(record)}
+                >
+                    <Button
+                        size="small"
+                        danger
+                        icon={<UserAddOutlined />}
+                        disabled={record.action === '[Announcement]'}
                     >
-                        <Button size={'small'} type={'primary'} danger disabled={record.action === '[Announcement]'}>{t('player.log.block')}</Button>
-                    </Popconfirm>
-                </div>)
+                        {t('player.log.block')}
+                    </Button>
+                </Popconfirm>
+            ),
         },
     ];
 
-
     return (
-        <ConfigProvider locale={currentLocale}>
-            <div style={{marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                <strong>{t('player.log.title')}</strong>
-                <Button type="primary" danger onClick={() => {
-                    deleteLogs("", {ids: selectedRowKeys.filter((key): key is string | number => typeof key === 'string' || typeof key === 'number')}).then(async (response: ApiResponse<unknown>) => {
-                        if (response.code === 200) {
-                            message.success(t('player.log.delete.ok'));
-                            setSelectedRowKeys([]);
-                            await loadLogs();
-                        }
-                    });
-                }}>
-                    {t('player.log.delete')}
-                </Button>
-            </div>
-            <Table
-                scroll={{x: 500}}
-                columns={columns}
-                dataSource={data}
-                loading={loading}
-                rowKey="ID"
-                rowSelection={rowSelection}
-                pagination={{
-                    current: currentPage,
-                    pageSize,
-                    total,
-                    showSizeChanger: true,
-                    onChange: (page: number, size: number) => {
-                        setCurrentPage(page);
-                        setPageSize(size);
-                    },
-                }}
+        <PageShell>
+            {modalContext}
+            <PageHeader
+                title={t('player.log.title')}
+                description={t('player.log.page.desc', { defaultValue: '查询、筛选与清理玩家行为日志' })}
+                extra={(
+                    <Space wrap>
+                        <Button
+                            danger
+                            icon={<DeleteOutlined />}
+                            disabled={!selectedKeys.length}
+                            onClick={() => handleDelete(selectedRecords)}
+                        >
+                            {t('player.log.delete')}
+                        </Button>
+                        <Button icon={<ReloadOutlined />} loading={logsQuery.loading} onClick={() => void logsQuery.refetch()}>
+                            {t('panel.refresh', { defaultValue: '刷新' })}
+                        </Button>
+                    </Space>
+                )}
             />
-        </ConfigProvider>
-    )
+            <Card>
+                <Space wrap style={{ marginBottom: 16 }}>
+                    <Input.Search
+                        allowClear
+                        value={searchInput}
+                        onChange={(event) => setSearchInput(event.target.value)}
+                        onSearch={(value) => {
+                            setSearchName(value.trim());
+                            setPage(1);
+                            setSelectedKeys([]);
+                        }}
+                        placeholder={t('player.log.column.name')}
+                        style={{ width: 240 }}
+                    />
+                </Space>
+
+                {logsQuery.error && !logsQuery.data ? (
+                    <ErrorState
+                        title={t('player.log.fetch.error', { defaultValue: '玩家日志加载失败' })}
+                        description={getErrorText(logsQuery.error)}
+                        onRetry={() => void logsQuery.refetch()}
+                    />
+                ) : (
+                    <Table
+                        rowKey="ID"
+                        columns={columns}
+                        dataSource={records}
+                        loading={logsQuery.loading}
+                        scroll={{ x: 920 }}
+                        rowSelection={{
+                            selectedRowKeys: selectedKeys,
+                            onChange: (keys) => setSelectedKeys(keys),
+                        }}
+                        pagination={{
+                            current: page,
+                            pageSize,
+                            total,
+                            showSizeChanger: true,
+                            showTotal: (count) => `${count}`,
+                            onChange: (nextPage, nextSize) => {
+                                setPage(nextPage);
+                                setPageSize(nextSize);
+                                setSelectedKeys([]);
+                            },
+                        }}
+                    />
+                )}
+            </Card>
+        </PageShell>
+    );
 }

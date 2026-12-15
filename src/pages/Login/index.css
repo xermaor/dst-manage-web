@@ -1,16 +1,58 @@
-.login-form {
-    max-width: 300px;
-    margin-left: 13%;
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 64px 16px 32px;
+    background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--app-accent) 16%, transparent), transparent 42%),
+        radial-gradient(circle at 80% 75%, color-mix(in srgb, var(--app-accent) 10%, transparent), transparent 40%),
+        var(--app-bg);
+    position: relative;
 }
 
-/* .login-form-forgot {
-    float: none;
+.auth-toolbar {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 2;
 }
 
-.ant-col-rtl .login-form-forgot {
-    float: none;
-} */
+.auth-card {
+    width: min(400px, 100%);
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-lg);
+    box-shadow: var(--app-shadow-md);
+    padding: 32px;
+}
 
-.login-form-button {
-    width: 100%;
+.auth-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.auth-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--app-accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 24px 18px;
+    }
 }

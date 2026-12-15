@@ -9,7 +9,7 @@ import i18n from "i18next";
 import {useTranslation} from "react-i18next";
 
 
-import {dstHomeListApi, dstHomeDetailApi} from '../../api/dstApi.tsx';
+import {dstHomeListApi, dstHomeDetailApi} from '../../api/validated/lobby.ts';
 
 import HomeDetail, {type DstHomeInfo} from './home/index.tsx';
 
@@ -114,10 +114,9 @@ const DstServerList = () => {
     const _hasSelected = selectedRowKeys.length > 0;; void _hasSelected;
 
     const [rows, setRows] = useState<ServerRow[]>([]);
-    const [tableLoading, setTableLoading] = useState(false);
+    const [tableLoading, setTableLoading] = useState(true);
     const [pagination, setPagination] = useState({current: 1, pageSize: 10, total: 0});
     const loadRows = async (current: number = 1, pageSize: number = 10) => {
-        setTableLoading(true);
         try {
             const result = await dstHomeListApi({current, pageSize}) as ServerListResult;
             setRows(result.data);
@@ -331,8 +330,7 @@ const DstServerList = () => {
             valueType: 'option',
             key: 'option',
             render: (_, record) => [
-                // eslint-disable-next-line react/jsx-key
-                (<div>
+                (<div key="action">
                     <Button type="link" onClick={() => {
                         viewHomeDetail(record)
                     }} key={record.__rowId}>{t('dstServerList.viewDetail')}</Button>
@@ -344,7 +342,7 @@ const DstServerList = () => {
     const tableColumns: TableColumnsType<ServerRow> = columns
         .filter((column) => !column.hideInTable)
         .map((column) => {
-            const {valueEnum, valueType, hideInTable, disable, filters, onFilter, align, render, ...tableColumn} = column;
+            const {valueEnum, filters, align, render, ...tableColumn} = column;
             const filterOptions = filters
                 ? Object.entries(valueEnum || {}).map(([value, entry]) => ({
                     value,
@@ -392,7 +390,10 @@ const DstServerList = () => {
                     pagination={{
                         ...pagination,
                         showSizeChanger: true,
-                        onChange: (current: number, pageSize: number) => loadRows(current, pageSize),
+                        onChange: (current: number, pageSize: number) => {
+                            setTableLoading(true);
+                            void loadRows(current, pageSize);
+                        },
                     }}
                     rowSelection={{type: 'radio', ...rowSelection}}
                 />

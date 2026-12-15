@@ -24,7 +24,6 @@ const Register = (props: RegisterProps) => {
             <h3>{t('begin.register.title')}</h3>
             <br />
             <Form
-                // eslint-disable-next-line react/prop-types
                 form={props.form || ({} as FormInstance)}
                 // name="normal_login"
                 // className="login-form"

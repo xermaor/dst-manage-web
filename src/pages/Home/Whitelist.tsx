@@ -1,6 +1,14 @@
 import NameList from "./NameList/index.tsx";
-import {getWhitelistApi, saveWhitelistApi} from "../../api/levelApi";
+import {getNameList, saveNameList} from "../../api/validated/game";
 import {useTranslation} from "react-i18next";
+import type {ApiResponse, PlayerListResponse} from "../../type";
+
+const getWhitelistApi = (): Promise<ApiResponse<PlayerListResponse>> =>
+    getNameList('whitelist').then((data) => ({ code: 200, msg: 'success', data }));
+const saveWhitelistApi = (cluster: string, list: PlayerListResponse): Promise<ApiResponse<void>> => {
+    void cluster;
+    return saveNameList('whitelist', list).then(() => ({ code: 200, msg: 'success', data: undefined }));
+};
 
 const Whitelist: React.FC = () => {
 

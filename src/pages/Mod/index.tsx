@@ -1,17 +1,20 @@
 import {useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {message, Skeleton, Tabs} from "antd";
+import {Card, message, Skeleton, Tabs} from "antd";
 import {parse} from "lua-json";
 
-import {getMyModInfoList} from "../../api/modApi.tsx";
+import {getMyMods} from "../../api/validated/mod.ts";
+import {getErrorText} from "../../lib/http";
+import PageShell from "../../components/ui/PageShell";
+import PageHeader from "../../components/ui/PageHeader";
 import ModList from "./ModList/index.tsx";
 
 import Workshop from "./Workshop/index.tsx";
 import UgcAcf from "./UgcAcf/index.tsx";
 import {useLevelsStore} from "../../store/useLevelsStore";
 import {useModPreferences} from "../../hooks/useModPreferences";
-import type {ApiResult, ModConfigOption, ModConfigValues, ModInfo, ModLevel} from "./types";
+import type {ModConfigOption, ModConfigValues, ModInfo, ModLevel} from "./types";
 
 
 export default () => {
@@ -36,30 +39,26 @@ export default () => {
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true)
-            const modInfoListResp = await getMyModInfoList(cluster) as ApiResult<ModInfo[] | null>
-            if (modInfoListResp.code !== 200) {
-                message.warning(t('mod.fetch.error'))
-                return
+            try {
+                const modInfoList = await getMyMods() as unknown as ModInfo[]
+                setmodList([...modInfoList])
+                setModDataList([...modInfoList])
+                const loadedLevels = await reFlushLevels(cluster || '') as ModLevel[]
+                const defaultLevel = findDefaultLevel(loadedLevels)
+                if (defaultLevel) {
+                    setSelectedLevelUuid(defaultLevel.uuid)
+                    await initModConfigList(defaultLevel.modoverrides, modInfoList, setmodList, defaultConfigOptionsRef, modConfigOptionsRef)
+                } else {
+                    setmodList([])
+                }
+            } catch (error) {
+                console.error('fetch mod data failed:', error)
+                message.error(getErrorText(error, t('mod.fetch.error')))
+            } finally {
+                setLoading(false)
             }
-            let modList = modInfoListResp.data
-            if (modList === null) {
-                modList = []
-            }
-            setmodList([...modList])
-            setModDataList([...modList])
-            // modInfoListResp.data
-            const loadedLevels = await reFlushLevels(cluster || '') as ModLevel[]
-            const defaultLevel = findDefaultLevel(loadedLevels)
-            if (defaultLevel) {
-                setSelectedLevelUuid(defaultLevel.uuid)
-                await initModConfigList(defaultLevel.modoverrides, modList, setmodList, defaultConfigOptionsRef, modConfigOptionsRef)
-            } else {
-                setmodList([])
-            }
-            setLoading(false)
         }
-        fetchData()
-
+        void fetchData()
     }, [])
 
     const levels = useLevelsStore((state) => state.levels) as ModLevel[]
@@ -236,12 +235,15 @@ export default () => {
     ];
 
     return (
-        <>
-            <Skeleton loading={loading}>
-                <Tabs activeKey={activeTab} items={items} onChange={(key: string) => {
-                    setActiveTab(key)
-                }}/>
-            </Skeleton>
-        </>
+        <PageShell>
+            <PageHeader title={t('menu.mod')} />
+            <Card styles={{ body: { paddingTop: 8 } }}>
+                <Skeleton loading={loading}>
+                    <Tabs activeKey={activeTab} items={items} onChange={(key: string) => {
+                        setActiveTab(key)
+                    }}/>
+                </Skeleton>
+            </Card>
+        </PageShell>
     )
 }

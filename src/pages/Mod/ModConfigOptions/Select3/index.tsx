@@ -1,4 +1,4 @@
-/* eslint-disable react/prop-types */
+
 import { useEffect, useState } from 'react';
 import { Form, Select } from 'antd';
 import type {ModConfigOption, ModConfigOptionItem, ModConfigValue} from '../../types';

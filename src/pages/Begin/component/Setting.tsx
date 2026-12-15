@@ -33,7 +33,6 @@ const Setting = (props: SettingProps) => {
         <Form
             layout="vertical"
             labelAlign={'left'}
-            // eslint-disable-next-line react/prop-types
             form={props.form}
             style={{
                 margin: '24px',

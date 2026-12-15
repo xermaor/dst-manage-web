@@ -1,85 +1,51 @@
-import {Col, Row, Statistic} from "antd";
-import {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
-import dayjs from "dayjs";
-import type {AxiosResponse} from "axios";
+import { Card, Col, Row, Statistic } from 'antd';
+import { useTranslation } from 'react-i18next';
+import dayjs from 'dayjs';
+import { getActivePlayers } from '../../api/validated/statistics';
+import { useQuery } from '../../lib/query';
 
-import {countActivePlayers} from "../../api/statisticsApi.tsx";
-import {Card} from "antd";
-import {useTranslation} from "react-i18next";
+export default function UserStatistic() {
+    const { t } = useTranslation();
+    const todayStart = dayjs().startOf('day');
+    const monthStart = dayjs().startOf('month');
+    const monthEnd = dayjs().endOf('month');
 
-interface ActivePlayersAxiosData {
-    data: {
-        y1: number[];
-    };
-}
+    const daily = useQuery({
+        queryKey: ['dashboard', 'daily', todayStart.valueOf()],
+        queryFn: () => getActivePlayers(todayStart.subtract(1, 'day').valueOf(), todayStart.valueOf()),
+        staleTime: 60_000,
+    });
+    const monthly = useQuery({
+        queryKey: ['dashboard', 'monthly', monthStart.valueOf()],
+        queryFn: () => getActivePlayers(monthStart.valueOf(), monthEnd.valueOf()),
+        staleTime: 60_000,
+    });
 
-export default () => {
-    const {cluster} = useParams()
-    const {t} = useTranslation()
-    const [thisDayUsers, setThisDayUsers] = useState(0);
-    const [thisMonthUsers, setThisMonthUsers] = useState(0);
-
-    useEffect(()=>{
-
-        countActivePlayers(cluster, "DAY", dayjs().startOf('day').add(-1, "day").valueOf(), dayjs().startOf('day').valueOf())
-            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
-                const {data} = response
-                if (data.data.y1 !== null && data.data.y1 !== undefined) {
-                    // const sum = data.data.y1.reduce((accumulator, currentValue) => accumulator + currentValue, 0);
-                    const sum = data?.data?.y1[1]
-                    setThisDayUsers(sum)
-                }
-
-            })
-            .catch((error: unknown) => {
-                console.error(error);
-            })
-    }, [])
-
-    useEffect(()=>{
-        countActivePlayers(cluster, "DAY", dayjs().startOf('month').valueOf(), dayjs().endOf('month').valueOf())
-            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
-                const {data} = response
-                if (data.data.y1 !== null && data.data.y1 !== undefined) {
-                    const sum = data.data.y1.reduce((accumulator: number, currentValue: number) => accumulator + currentValue, 0);
-                    setThisMonthUsers(sum)
-                }
-
-            })
-            .catch((error: unknown) => {
-                console.error(error);
-            })
-    }, [])
+    const todayUsers = daily.data?.y1[1] ?? daily.data?.y1[0] ?? 0;
+    const monthUsers = monthly.data?.y1.reduce((sum, value) => sum + value, 0) ?? 0;
 
     return (
-        <>
-            <Row gutter={16}>
-                <Col span={12}>
-                    <Card>
-                        <Statistic
-                            title={t('dashboard.today.player')}
-                            value={thisDayUsers}
-                            precision={0}
-                            valueStyle={{
-                                color: '#2784ff',
-                            }}
-                        />
-                    </Card>
-                </Col>
-                <Col span={12}>
-                    <Card>
-                        <Statistic
-                            title={t('dashboard.month.player')}
-                            value={thisMonthUsers}
-                            precision={0}
-                            valueStyle={{
-                                color: '#edc82d',
-                            }}
-                        />
-                    </Card>
-                </Col>
-            </Row>
-        </>
-    )
+        <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12}>
+                <Card loading={daily.loading && !daily.data}>
+                    <Statistic
+                        title={t('dashboard.today.player')}
+                        value={todayUsers}
+                        precision={0}
+                        valueStyle={{ color: 'var(--app-accent)' }}
+                    />
+                </Card>
+            </Col>
+            <Col xs={24} sm={12}>
+                <Card loading={monthly.loading && !monthly.data}>
+                    <Statistic
+                        title={t('dashboard.month.player')}
+                        value={monthUsers}
+                        precision={0}
+                        valueStyle={{ color: 'var(--app-warning)' }}
+                    />
+                </Card>
+            </Col>
+        </Row>
+    );
 }

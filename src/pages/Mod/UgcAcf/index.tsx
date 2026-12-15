@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
 import {Alert, Button, Image, message, Popconfirm, Select, Skeleton, Space, Spin, Table, Tag, type TableColumnsType} from "antd";
 
-import {deleteUgcModAcfFileApi, getUgcModAcfApi} from "../../../api/modApi.tsx";
-import {getLevelStatusApi} from "../../../api/level.tsx";
+import {deleteUgcModAcfFile, getUgcModAcf} from "../../../api/validated/mod";
+import {getLevelStatuses} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 import {formatTimestamp} from "../../../utils/dateUitls";
-import type {ApiResult} from "../types";
 
 interface UgcModWorkshop {
     img: string;
@@ -18,13 +17,8 @@ interface UgcModWorkshop {
     [key: string]: unknown;
 }
 
-interface LevelStatusItem {
-    uuid: string;
-    levelName: string;
-}
 
 export default () => {
-    const {cluster} = useParams()
     const { t } = useTranslation()
 
 
@@ -38,40 +32,32 @@ export default () => {
 
     async function init() {
         setLoading(true)
-        const levelStatusResp = await  getLevelStatusApi(undefined) as ApiResult<LevelStatusItem[]>
-        if (levelStatusResp.code === 200) {
-            const levels = levelStatusResp.data
-            const items: Array<{key: string; uuid: string; levelName: string}> = []
-            levels.forEach((level)=>{
-                const item = {
-                    key: level.uuid,
-                    uuid: level.uuid,
-                    levelName: level.levelName,
-                }
-                items.push(item)
-            })
-            setLevels(items)
+        try {
+            const statuses = await getLevelStatuses()
+            setLevels(statuses.map((level) => ({
+                key: level.uuid,
+                uuid: level.uuid,
+                levelName: level.levelName,
+            })))
+            const workshops = await getUgcModAcf(levelName)
+            setAcfworkshops(workshops as unknown as UgcModWorkshop[])
+        } catch (error) {
+            message.error(getErrorText(error, t('mod.fetch.error')))
+        } finally {
+            setLoading(false)
         }
-        const UgcModAcfResp = await getUgcModAcfApi(cluster || "", levelName) as ApiResult<UgcModWorkshop[]>
-        if (UgcModAcfResp.code === 200) {
-            setAcfworkshops(UgcModAcfResp.data)
-        } else {
-            message.error(t('mod.fetch.error'))
-        }
-        setLoading(false)
     }
 
     function queryAcf() {
         setSpin(true)
-        getUgcModAcfApi(cluster || "", levelName)
-            .then((resp: ApiResult<UgcModWorkshop[]>)=>{
-                if (resp.code === 200) {
-                    setAcfworkshops(resp.data)
-                } else {
-                    message.error(t('mod.fetch.error'))
-                }
-                setSpin(false)
+        void getUgcModAcf(levelName)
+            .then((workshops) => {
+                setAcfworkshops(workshops as unknown as UgcModWorkshop[])
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('mod.fetch.error')))
+            })
+            .finally(() => setSpin(false))
     }
 
     useEffect( () => {
@@ -152,14 +138,14 @@ export default () => {
                     <Popconfirm
                         title={t('mod.ugc.delete.title')}
                         description={t('mod.ugc.delete.desc')}
-                        onConfirm={()=>{
-                            deleteUgcModAcfFileApi(cluster || "", levelName, record.workshopId)
-                                .then((resp: ApiResult<unknown>)=>{
-                                    if (resp.code === 200) {
-                                        message.success(t('mod.ugc.delete.success'))
-                                    } else {
-                                        message.warning(t('mod.delete.error'))
-                                    }
+                        onConfirm={() => {
+                            void deleteUgcModAcfFile(levelName, record.workshopId)
+                                .then(() => {
+                                    message.success(t('mod.ugc.delete.success'))
+                                    queryAcf()
+                                })
+                                .catch((error: unknown) => {
+                                    message.warning(getErrorText(error, t('mod.delete.error')))
                                 })
                         }}
                         onCancel={()=>{}}
@@ -186,7 +172,7 @@ export default () => {
                         <Skeleton loading={loading} active>
                             <Alert style={{
                                 marginBottom: '4px'
-                            }} message={t('mod.ugc.restart.tips')} type="info" showIcon closable />
+                            }} title={t('mod.ugc.restart.tips')} type="info" showIcon closable />
                             <br/>
                             <Space size={8}>
                                 <span>{t('mod.ugc.level')}</span>

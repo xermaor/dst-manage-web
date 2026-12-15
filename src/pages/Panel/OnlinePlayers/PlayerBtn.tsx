@@ -1,7 +1,7 @@
 import { Button, Card, Divider, Drawer, Image, message, Select, Space } from "antd";
 import { useState } from "react";
-import {sendCommandApi} from "../../../api/level.tsx";
-import {useParams} from "react-router-dom";
+import {sendLevelCommand} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 import {dstRoles, dstRolesMap} from "../../../utils/dst.ts";
 import style from "../../DstServerList/index.module.css";
 import {useTranslation} from "react-i18next";
@@ -17,7 +17,14 @@ interface PlayerBtnProps {
 export default ({player, levelName}: PlayerBtnProps) => {
 
     const {t} = useTranslation()
-    const {cluster} = useParams()
+    const sendCommandApi = async (command: string): Promise<{ code: number; msg?: string }> => {
+        try {
+            await sendLevelCommand(levelName, command)
+            return { code: 200 }
+        } catch (error) {
+            return { code: 500, msg: getErrorText(error) }
+        }
+    }
 
     const playerList = usePlayerListStore((state) => state.playerList)
     const [playerMate, setPlayerMate] = useState<string>()
@@ -26,8 +33,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     }
 
     const gotoPlayer = (player: Player, otherPlayerKuId: string | undefined) => {
-        let command = `ThePlayer = UserToPlayer(\"${player.kuId}\") c_goto(\"${otherPlayerKuId}\") ThePlayer = nil`
-        sendCommandApi(cluster, levelName, command)
+        const command = `ThePlayer = UserToPlayer("${player.kuId}") c_goto("${otherPlayerKuId}") ThePlayer = nil`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
@@ -38,8 +45,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     }
 
     const gotoNext = (player: Player, where: string) => {
-        let command = `ThePlayer = UserToPlayer(\"${player.kuId}\") c_gonext(\"${where}\") ThePlayer = nil`
-        sendCommandApi(cluster, levelName, command)
+        const command = `ThePlayer = UserToPlayer("${player.kuId}") c_gonext("${where}") ThePlayer = nil`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
@@ -58,8 +65,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     };
 
     const kickPlayer = (player: Player) => {
-        const command = `TheNet:Kick(\"${player.kuId}\")`
-        sendCommandApi(cluster, levelName, command)
+        const command = `TheNet:Kick("${player.kuId}")`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.kickPlayer.success', {name: player.name}))
@@ -69,8 +76,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
             })
     }
     const killPlayer = (player: Player) => {
-        const command = `UserToPlayer(\"${player.kuId}\"):PushEvent('death')`
-        sendCommandApi(cluster, levelName, command)
+        const command = `UserToPlayer("${player.kuId}"):PushEvent('death')`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.killPlayer.success', {name: player.name}))
@@ -81,8 +88,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     }
     const respawnPlayer = (player: Player) => {
 
-        const command = `UserToPlayer(\"${player.kuId}\"):PushEvent('respawnfromghost')`
-        sendCommandApi(cluster, levelName, command)
+        const command = `UserToPlayer("${player.kuId}"):PushEvent('respawnfromghost')`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.respawnPlayer.success', {name: player.name}))
@@ -95,11 +102,11 @@ export default ({player, levelName}: PlayerBtnProps) => {
     const execPlayerCommand = (player: Player, order: string, arg: string | number | null) => {
         let command
         if (arg == null) {
-            command = `ThePlayer = UserToPlayer(\"${player.kuId}\") ${order}() ThePlayer = nil`
+            command = `ThePlayer = UserToPlayer("${player.kuId}") ${order}() ThePlayer = nil`
         } else {
-            command = `ThePlayer = UserToPlayer(\"${player.kuId}\") ${order}(${arg}) ThePlayer = nil`
+            command = `ThePlayer = UserToPlayer("${player.kuId}") ${order}(${arg}) ThePlayer = nil`
         }
-        sendCommandApi(cluster, levelName, command)
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
@@ -110,8 +117,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     }
 
     const despawnPlayer = (player: Player) => {
-        const command = `c_despawn(\"${player.kuId}\")`
-        sendCommandApi(cluster, levelName, command)
+        const command = `c_despawn("${player.kuId}")`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.despawnPlayer.success', {name: player.name}))
@@ -122,8 +129,8 @@ export default ({player, levelName}: PlayerBtnProps) => {
     }
 
     const resetskilltree = (player: Player) => {
-        const command = `ThePlayer = UserToPlayer(\"${player.kuId}\") require(\"debugcommands\") d_resetskilltree() ThePlayer = nil`
-        sendCommandApi(cluster, levelName, command)
+        const command = `ThePlayer = UserToPlayer("${player.kuId}") require("debugcommands") d_resetskilltree() ThePlayer = nil`
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
@@ -135,7 +142,7 @@ export default ({player, levelName}: PlayerBtnProps) => {
 
     const dropEverything = (player: Player) => {
         const command = `AllPlayers[${player.key}].components.inventory:DropEverything()`
-        sendCommandApi(cluster, levelName, command)
+        sendCommandApi(command)
             .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))

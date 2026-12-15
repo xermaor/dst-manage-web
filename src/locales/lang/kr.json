@@ -1,4 +1,12 @@
 {
+  "nav.world": "월드",
+  "nav.system": "시스템",
+  "nav.world.players": "플레이어 목록",
+  "nav.world.players.desc": "관리자, 화이트리스트, 블랙리스트를 한곳에서 관리",
+  "nav.openMenu": "메뉴 열기",
+  "nav.expandMenu": "메뉴 펼치기",
+  "nav.collapseMenu": "메뉴 접기",
+  "panel.tooManyItemsPlus": "아이템 도우미",
   "taskClock.browser": "브라우저 시간",
   "taskClock.server": "서버 시간",
   "taskClock.ahead": "브라우저 시계가 서버보다 약 {{seconds}}초 빠릅니다.",

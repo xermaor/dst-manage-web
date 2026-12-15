@@ -16,9 +16,9 @@ import {useTranslation} from "react-i18next";
 import {format, parse} from "lua-json";
 import {MinusCircleOutlined, PlusOutlined} from "@ant-design/icons";
 
-import {getLevelListApi, updateLevelsApi} from "../../../api/clusterLevelApi.tsx";
+import {getLevels, updateLevels} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 import type {LevelData} from "../../../type";
-import type {ApiResponse} from "../../../types";
 
 
 type WorldConfigItem = {
@@ -172,37 +172,38 @@ export default ({reload}: AssemblyProps) => {
 
         console.log(levels2)
 
-        updateLevelsApi({levels: levels2})
-            .then((resp: ApiResponse<unknown>) => {
-                if (resp.code === 200) {
-                    message.success(t('tool.assembly.saveSuccess'))
-                    reload?.()
-                } else {
-                    message.error(t('tool.assembly.saveError'))
-                }
+        void updateLevels(levels2)
+            .then(() => {
+                message.success(t('tool.assembly.saveSuccess'))
+                reload?.()
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('tool.assembly.saveError')))
             })
 
     }
 
     useEffect(() => {
         setLoading(true)
-        getLevelListApi()
-            .then((resp: ApiResponse<LevelData[]>) => {
-                console.log(resp)
-                if (resp.code === 200) {
-                    const levels = resp.data
-                    setLevels(levels)
-                    let workshop1 = localStorage.getItem('workshop')
-                    if (workshop1 === null || workshop1 === undefined || workshop1 === "") {
-                        workshop1 = "workshop-1754389029"
-                    }
-                    setWorkshopId(workshop1)
+        void getLevels()
+            .then((data) => {
+                const loadedLevels = data as unknown as LevelData[]
+                setLevels(loadedLevels)
+                let workshop1 = localStorage.getItem('workshop')
+                if (workshop1 === null || workshop1 === undefined || workshop1 === "") {
+                    workshop1 = "workshop-1754389029"
+                }
+                setWorkshopId(workshop1)
+                if (loadedLevels.length > 0) {
                     form.setFieldsValue({
-                        world_config: parseWorldConfig(levels[0].modoverrides, workshop1)
+                        world_config: parseWorldConfig(loadedLevels[0].modoverrides, workshop1)
                     })
                 }
-                setLoading(false)
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error))
+            })
+            .finally(() => setLoading(false))
     }, [])
 
     const items = [
@@ -365,7 +366,7 @@ const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveW
 
     return (
         <>
-            <Alert message={t('tool.assembly.compatNotice')}
+            <Alert title={t('tool.assembly.compatNotice')}
                    type="info"
                    showIcon
                    action={

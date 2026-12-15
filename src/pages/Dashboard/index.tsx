@@ -1,237 +1,193 @@
-import ActivePlayerChart from "./ActivePlayerChart.tsx";
-import UserStatistic from "./UserStatistic.tsx";
-import RoleVisits from "./RoleVisits.tsx";
-import {useEffect, useState} from "react";
-import {countActivePlayers, countRoleRate, countTopNActive, lastThNRegenerateApi} from "../../api/statisticsApi.tsx";
-import {getBeginWeek, getEndWeek, translateFormat} from "../../utils/dateUitls.ts";
-import {useTranslation} from "react-i18next";
-import i18n from "i18next";
-import {useParams} from "react-router-dom";
-import dayjs from "dayjs";
-import {dstRolesMap} from "../../utils/dst.ts";
-import {Card, Col, ConfigProvider, DatePicker, Row, Segmented, Space, Timeline, type TimelineProps} from "antd";
-import type {AxiosResponse} from "axios";
-import type {TopNPlayerItem} from "./TopNPlayerChart.tsx";
-import type {RoleVisitItem} from "./RoleVisits.tsx";
+import { useMemo, useState } from 'react';
+import { Card, Col, DatePicker, Empty, Row, Segmented, Skeleton, Space, Timeline, Typography, Alert } from 'antd';
+import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
+import { useTranslation } from 'react-i18next';
+import PageShell from '../../components/ui/PageShell';
+import { ErrorState } from '../../components/ui/StateView';
+import ActivePlayerChart from './ActivePlayerChart';
+import UserStatistic from './UserStatistic';
+import RoleVisits from './RoleVisits';
+import TopNPlayerChart from './TopNPlayerChart';
+import { getActivePlayers, getRegenerateTimeline, getRoleRate, getTopActivePlayers } from '../../api/validated/statistics';
+import { useQuery } from '../../lib/query';
+import { getErrorText } from '../../lib/http';
+import { translateFormat } from '../../utils/dateUitls';
+import { dstRolesMap } from '../../utils/dst';
 
-import TopNPlayerChart from "./TopNPlayerChart.tsx";
-import {getAntdLocale} from "../../locales/antdLocale";
+const { RangePicker } = DatePicker;
 
-const {RangePicker} = DatePicker;
+type RangeMode = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth';
 
-interface ActivePlayersSeries {
-    x: number[];
-    y1: number[];
-    y2: number[];
-}
-
-interface ActivePlayersAxiosData {
-    data: ActivePlayersSeries;
-}
-
-interface RoleRateItem {
-    role: string;
-    count: number;
-}
-
-interface RoleRateResponse {
-    data: RoleRateItem[];
-}
-
-interface TopNActiveResponse {
-    data: TopNPlayerItem[];
-}
-
-interface RegenerateItem {
-    CreatedAt: string;
-}
-
-interface RegenerateResponse {
-    data: RegenerateItem[];
-}
-
-interface UserChartData {
-    title: string;
-    xData: string[];
-    y1: number[];
-    y2: number[];
-}
-
-interface TopNChartData {
-    title: string;
-    chartData: TopNPlayerItem[];
-}
-
-interface RoleRateChartData {
-    title: string;
-    chartData: RoleVisitItem[];
-}
-
-type TimelineItems = NonNullable<TimelineProps['items']>;
-
-export default () => {
-
-    const {t} = useTranslation()
-    const currentLocale = getAntdLocale(i18n.resolvedLanguage || 'en');
-    const {cluster} = useParams()
-
-    const today = dayjs();
-    const startOfWeek = today.startOf('week');
-    const endOfWeek = today.endOf('week');
-    const defaultRange: [dayjs.Dayjs, dayjs.Dayjs] = [startOfWeek, endOfWeek];
-    const [, setSelectedRange] = useState<dayjs.Dayjs[]>([]);
-
-    // 处理日期范围选择变化
-    const handleRangeChange = (dates: (dayjs.Dayjs | null)[] | null) => {
-        if (dates && dates.length === 2) {
-            const [start, end] = dates;
-            if (start && end) {
-                setSelectedRange([start, end]);
-                count(start.valueOf(), end.valueOf())
-            }
-        } else {
-            // 处理用户清空选择的情况
-            setSelectedRange([]);
-        }
-    };
-
-    const [userChartData, setUserChartData] = useState<UserChartData>({
-        title: '',
-        xData: [],
-        y1: [],
-        y2: []
-    })
-
-    const [topNActive, setTopNActive] = useState<TopNChartData>({
-        title: t('top10PlayerRankingsOfThisWeek'),
-        chartData: [],
-    })
-
-    const [roleRate, setRoleRate] = useState<RoleRateChartData>({
-        title: t('roleRatioOfThisTheWeek'),
-        chartData: [],
-    })
-
-    const [timelineList, setTimelineList] = useState<TimelineItems>([])
-
-    function count(start: number | string, end: number | string) {
-        countActivePlayers(cluster, "DAY", start, end)
-            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
-                const {data} = response
-                setUserChartData({
-                    title: t('playerActiveOfThisWeek'),
-                    xData: translateFormat(data.data.x),
-                    y1: data.data.y1,
-                    y2: data.data.y2,
-                })
-            })
-            .catch((ereor: unknown) => {
-                console.error(ereor);
-            })
-
-        countTopNActive(cluster, 10, start, end)
-            .then((response: TopNActiveResponse) => {
-                const {data} = response
-                setTopNActive({
-                    title: t('top10PlayerRankingsOfThisWeek'),
-                    chartData: data
-                })
-            })
-            .catch((ereor: unknown) => {
-                console.error(ereor);
-            })
-
-        countRoleRate(cluster, start, end)
-            .then((response: RoleRateResponse) => {
-                const {data} = response
-                setRoleRate({
-                    title: t('roleRatioOfThisTheWeek'),
-                    chartData: data.map((item) => {
-                        if (item.role === '') {
-                            return ({label: "other", value: item.count})
-                        }
-                        if (!(item.role in dstRolesMap)) {
-                            return ({label: item.role, value: item.count})
-                        }
-                        return ({label: dstRolesMap[item.role], value: item.count})
-                    })
-                })
-            })
-            .catch((ereor: unknown) => {
-                console.error(ereor);
-            })
+function rangeForMode(mode: RangeMode): [Dayjs, Dayjs] {
+    const now = dayjs();
+    if (mode === 'lastWeek') {
+        const start = now.subtract(1, 'week').startOf('week');
+        return [start, start.endOf('week')];
     }
+    if (mode === 'thisMonth') {
+        return [now.startOf('month'), now.endOf('month')];
+    }
+    if (mode === 'lastMonth') {
+        return [now.subtract(1, 'month').startOf('month'), now.subtract(1, 'month').endOf('month')];
+    }
+    return [now.startOf('week'), now.endOf('week')];
+}
 
-    useEffect(() => {
-        count(getBeginWeek(), getEndWeek())
-        lastThNRegenerateApi(cluster, 10)
-            .then((response: RegenerateResponse) => {
-                const {data} = response
-                const regenerates = data.map((regenerate) => {
-                    const data = new Date(regenerate.CreatedAt)
-                    return {children: data.toLocaleString()}
-                })
-                setTimelineList(regenerates)
-            })
-            .catch((ereor: unknown) => {
-                console.error(ereor);
-            })
+function filterZeroCounters<T extends { count: number }>(items: T[]): T[] {
+    return items.filter((item) => item.count > 0);
+}
 
-    }, [])
+export default function Dashboard() {
+    const { t } = useTranslation();
+    const [range, setRange] = useState<[Dayjs, Dayjs]>(() => rangeForMode('thisWeek'));
+    const [mode, setMode] = useState<RangeMode>('thisWeek');
 
+    const stats = useQuery({
+        queryKey: ['dashboard', range[0].valueOf(), range[1].valueOf()],
+        queryFn: async () => {
+            const [active, top, roles] = await Promise.all([
+                getActivePlayers(range[0].valueOf(), range[1].valueOf()),
+                getTopActivePlayers(10, range[0].valueOf(), range[1].valueOf()),
+                getRoleRate(range[0].valueOf(), range[1].valueOf()),
+            ]);
+            return { active, top, roles };
+        },
+    });
+
+    const timeline = useQuery({
+        queryKey: ['dashboard', 'regenerate', 10],
+        queryFn: () => getRegenerateTimeline(10),
+    });
+
+    const activeData = useMemo(() => ({
+        xData: translateFormat(stats.data?.active.x ?? []),
+        y1: stats.data?.active.y1 ?? [],
+        y2: stats.data?.active.y2 ?? [],
+    }), [stats.data]);
+
+    const roleData = useMemo(() => filterZeroCounters(stats.data?.roles ?? []).map((item) => {
+        const label = !item.role
+            ? t('dashboard.other')
+            : dstRolesMap[item.role] || item.role;
+        return { label, value: item.count };
+    }), [stats.data, t]);
+
+    const timelineItems = useMemo(() => (timeline.data ?? []).map((item) => {
+        const date = new Date(item.CreatedAt);
+        return {
+            children: Number.isNaN(date.getTime()) ? item.CreatedAt : date.toLocaleString(),
+        };
+    }), [timeline.data]);
+
+    const rangeOptions = [
+        { label: t('time.this.week'), value: 'thisWeek' },
+        { label: t('time.last.week'), value: 'lastWeek' },
+        { label: t('time.this.month'), value: 'thisMonth' },
+        { label: t('time.last.month'), value: 'lastMonth' },
+    ];
 
     return (
-        <div>
-            <ConfigProvider locale={currentLocale}>
-                <Card>
-                    <Space wrap size={16}>
-                        <RangePicker
-                            defaultValue={defaultRange}
-                            format="YYYY-MM-DD"
-                            // locale="zh-cn" // 可选，设置为中文或其他语言
-                            onChange={handleRangeChange}
-                            needConfirm
-                        />
-                        <Segmented
-                            options={[t('time.this.week'), t('time.last.week'), t('time.this.month'), t('time.last.month')]}
-                            onChange={(value: string | number) => {
-                                if (value === t('time.last.week')) {
-                                    count(dayjs().subtract(1, 'week').startOf('week').format('YYYY-MM-DD').valueOf(), dayjs().subtract(1, 'week').endOf('week').format('YYYY-MM-DD').valueOf())
-                                } else if (value === t('time.this.month')) {
-                                    count(dayjs().startOf('month').format('YYYY-MM-DD').valueOf(), dayjs().endOf('month').format('YYYY-MM-DD').valueOf())
-                                } else if (value === t('time.last.month')) {
-                                    count(dayjs().subtract(1, 'month').startOf('month').format('YYYY-MM-DD').valueOf(), dayjs().subtract(1, 'month').endOf('month').format('YYYY-MM-DD').valueOf())
-                                } else {
-                                    // 本周
-                                    count(dayjs().startOf('week').format('YYYY-MM-DD').valueOf(), dayjs().endOf('week').format('YYYY-MM-DD').valueOf())
-                                }
-                            }}
-                        />
-                    </Space>
-                </Card>
-                <br/>
-                <UserStatistic/>
-                <br/>
-                <Row gutter={[16, 16]}>
-                    <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                        <ActivePlayerChart title={t("playerActiveOfThisWeek")} chartData={userChartData}/>
-                    </Col>
+        <PageShell maxWidth="fluid">
+            <Card style={{ marginBottom: 16 }}>
+                <Space wrap size={16}>
+                    <RangePicker
+                        value={range}
+                        allowClear={false}
+                        format="YYYY-MM-DD"
+                        onChange={(dates) => {
+                            if (dates?.[0] && dates?.[1]) {
+                                setRange([dates[0], dates[1]]);
+                                setMode('thisWeek');
+                            }
+                        }}
+                    />
+                    <Segmented
+                        value={mode}
+                        options={rangeOptions}
+                        onChange={(value) => {
+                            const nextMode = value as RangeMode;
+                            setMode(nextMode);
+                            setRange(rangeForMode(nextMode));
+                        }}
+                    />
+                    {stats.loading ? <Typography.Text type="secondary">{t('panel.loading')}</Typography.Text> : null}
+                </Space>
+            </Card>
 
-                    <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                        <RoleVisits chartData={roleRate.chartData} title={t('roleRatioOfThisTheWeek')}/>
-                    </Col>
+            <UserStatistic />
 
-                    <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                        <TopNPlayerChart title={t("top10PlayerRankingsOfThisWeek")} chartData={topNActive.chartData}/>
-                    </Col>
+            {stats.error ? (
+                <div style={{ marginTop: 16 }}>
+                    <ErrorState
+                        title="统计数据加载失败"
+                        description={getErrorText(stats.error)}
+                        onRetry={() => void stats.refetch()}
+                    />
+                </div>
+            ) : null}
 
-                    <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                        <Card title={t("lastRegenerateLine")}>
-                            <Timeline items={timelineList}/>
-                        </Card>
-                    </Col>
-                </Row>
-            </ConfigProvider>
-        </div>
+            <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+                <Col xs={24} xl={12}>
+                    <Card title={t('playerActiveOfThisWeek')}>
+                        {stats.loading && !stats.data ? (
+                            <Skeleton active paragraph={{ rows: 5 }} />
+                        ) : (
+                            <ActivePlayerChart
+                                title={t('playerActiveOfThisWeek')}
+                                chartData={activeData}
+                                embedded
+                            />
+                        )}
+                    </Card>
+                </Col>
+                <Col xs={24} xl={12}>
+                    <Card title={t('roleRatioOfThisTheWeek')}>
+                        {stats.loading && !stats.data ? (
+                            <Skeleton active paragraph={{ rows: 5 }} />
+                        ) : roleData.length ? (
+                            <RoleVisits
+                                title={t('roleRatioOfThisTheWeek')}
+                                chartData={roleData}
+                                embedded
+                            />
+                        ) : (
+                            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noData')} />
+                        )}
+                    </Card>
+                </Col>
+                <Col xs={24} xl={12}>
+                    <Card title={t('top10PlayerRankingsOfThisWeek')}>
+                        {stats.loading && !stats.data ? (
+                            <Skeleton active paragraph={{ rows: 5 }} />
+                        ) : (stats.data?.top.length ?? 0) > 0 ? (
+                            <TopNPlayerChart
+                                title={t('top10PlayerRankingsOfThisWeek')}
+                                chartData={stats.data?.top ?? []}
+                                embedded
+                            />
+                        ) : (
+                            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noData')} />
+                        )}
+                    </Card>
+                </Col>
+                <Col xs={24} xl={12}>
+                    <Card title={t('lastRegenerateLine')}>
+                        {timeline.error ? (
+                            <Alert
+                                type="error"
+                                showIcon
+                                title={getErrorText(timeline.error)}
+                                action={<Typography.Link onClick={() => void timeline.refetch()}>重试</Typography.Link>}
+                            />
+                        ) : timelineItems.length ? (
+                            <Timeline items={timelineItems} />
+                        ) : (
+                            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noData')} />
+                        )}
+                    </Card>
+                </Col>
+            </Row>
+        </PageShell>
     );
 }

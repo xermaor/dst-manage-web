@@ -11,7 +11,7 @@ interface EChartComponentProps {
     height?: string | number;
 }
 
-const EChartComponent = ({ options, title: _title, width: _width, height: _height }: EChartComponentProps) => {
+const EChartComponent = ({ options }: EChartComponentProps) => {
     const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {

@@ -1,4 +1,12 @@
 {
+  "nav.world": "ワールド",
+  "nav.system": "システム",
+  "nav.world.players": "プレイヤーリスト",
+  "nav.world.players.desc": "管理者、ホワイトリスト、ブラックリストを一括管理",
+  "nav.openMenu": "メニューを開く",
+  "nav.expandMenu": "メニューを展開",
+  "nav.collapseMenu": "メニューを折りたたむ",
+  "panel.tooManyItemsPlus": "アイテム補助",
   "taskClock.browser": "ブラウザー時刻",
   "taskClock.server": "サーバー時刻",
   "taskClock.ahead": "ブラウザーの時計がサーバーより約 {{seconds}} 秒進んでいます。",

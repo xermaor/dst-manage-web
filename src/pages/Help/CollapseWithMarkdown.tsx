@@ -12,7 +12,6 @@ interface CollapseWithMarkdownProps {
     markdownContent: string;
 }
 
-const { Panel } = Collapse;
 const CollapseWithMarkdown = ({ markdownContent }: CollapseWithMarkdownProps) => {
     const questionsAndAnswers = markdownContent
         .split('### ')
@@ -23,39 +22,41 @@ const CollapseWithMarkdown = ({ markdownContent }: CollapseWithMarkdownProps) =>
             return { question, answer };
         });
 
+    const renderMarkdown = (answer: string) => (
+        <ReactMarkdown
+            components={{
+                code({ node, inline, className, children, ...props }: MarkdownCodeProps) {
+                    void node;
+                    const {style, ...rest} = props;
+                    const match = /language-(\w+)/.exec(className || '');
+                    return !inline && match ? (
+                        <SyntaxHighlighter
+                            language={match[1]}
+                            PreTag="div"
+                            children={String(children).replace(/\n$/, '')}
+                            {...rest}
+                        />
+                    ) : (
+                        <code className={className} style={style} {...rest}>
+                            {children}
+                        </code>
+                    );
+                },
+            }}
+        >
+            {answer}
+        </ReactMarkdown>
+    );
+
     return (
-        <>
-            <Collapse accordion>
-                {questionsAndAnswers.map(({ question, answer }, index: number) => (
-                    <Panel header={<div>{question}</div>} key={index}>
-                        <ReactMarkdown
-                            components={{
-                                code({ node, inline, className, children, ...props }: MarkdownCodeProps) {
-                                    const {style, ...rest} = props;
-                                    const match = /language-(\w+)/.exec(className || '');
-                                    return !inline && match ? (
-                                        <SyntaxHighlighter
-
-                                            language={match[1]}
-                                            PreTag="div"
-                                            children={String(children).replace(/\n$/, '')}
-                                            {...rest}
-                                        />
-                                    ) : (
-                                        <code className={className} style={style} {...rest}>
-                                            {children}
-                                        </code>
-                                    );
-                                },
-                            }}
-                        >
-                            {answer}
-                        </ReactMarkdown>
-                    </Panel>
-                ))}
-            </Collapse>
-        </>
-
+        <Collapse
+            accordion
+            items={questionsAndAnswers.map(({question, answer}, index) => ({
+                key: String(index),
+                label: <div>{question}</div>,
+                children: renderMarkdown(answer),
+            }))}
+        />
     );
 };
 

@@ -1,10 +1,9 @@
 import {Button, Form, Input, InputNumber, message, Modal, Spin, Switch} from "antd";
 import { useEffect, useState } from "react";
-import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
-import {saveAutoCheck2Api} from "../../../api/autoCheckApi.tsx";
-import type {ApiResponse} from "../../../types";
+import {saveAutoCheck2} from "../../../api/validated/system";
+import {getErrorText} from "../../../lib/http";
 import DstEmoji from "../../DstServerList/DstEmoji/index.tsx";
 import style from "../../DstServerList/index.module.css";
 
@@ -25,11 +24,11 @@ interface RecoveryProps {
     isGameUpdate?: boolean;
     isMod?: boolean;
     autoCheck: AutoCheckItem;
+    checkType: string;
 }
 
-export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
+export default ({isGameUpdate, isMod, autoCheck, checkType}: RecoveryProps) => {
     const {t} = useTranslation()
-    const {cluster} = useParams()
     const [form] = Form.useForm()
     const [spin, setSpin] = useState(false)
     const [open,setOpen] = useState(false)
@@ -40,18 +39,21 @@ export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
 
     function saveAutoCheck() {
         setSpin(true)
-        const data = form.getFieldsValue() as AutoCheckItem
-        saveAutoCheck2Api(cluster, data)
-            .then((resp: ApiResponse<AutoCheckItem>)=>{
-                if (resp.code === 200) {
-                    message.success(t('backup.save.ok'))
-                    form.setFieldsValue(resp.data)
-                } else {
-                    message.error(t('backup.save.error'))
-                    message.warning(resp.msg)
-                }
-                setSpin(false)
+        const data = {
+            ...form.getFieldsValue(),
+            uuid: autoCheck.uuid,
+            levelName: autoCheck.levelName,
+            checkType,
+        }
+        void saveAutoCheck2(data)
+            .then((saved) => {
+                message.success(t('backup.save.ok'))
+                form.setFieldsValue(saved)
             })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error, t('backup.save.error')))
+            })
+            .finally(() => setSpin(false))
     }
 
     return (<>
@@ -111,7 +113,7 @@ export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
                         name='sleep'
                     >
                         <InputNumber
-                            addonAfter={t('setting.delay.unit')}
+                            suffix={t('setting.delay.unit')}
                             style={{width: 120,}}
                             min={1}
                             placeholder={t('setting.delay.placeholder')}/>
@@ -121,7 +123,7 @@ export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
                         name='times'
                     >
                         <InputNumber
-                            addonAfter={t('setting.announcementCount.unit')}
+                            suffix={t('setting.announcementCount.unit')}
                             style={{width: 120,}}
                             min={1}
                             placeholder={t('setting.announcementCount.label')}/>
@@ -132,7 +134,7 @@ export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
                     name='interval'
                 >
                     <InputNumber
-                        addonAfter={t('backup.snapshotBackup.interval.minute')}
+                        suffix={t('backup.snapshotBackup.interval.minute')}
                         style={{width: 120,}}
                         min={1}
                         placeholder={t('setting.detectionInterval.placeholder')}/>

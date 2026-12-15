@@ -19,11 +19,11 @@ import {
 
 
 import {useTranslation} from "react-i18next";
-import {addJobTaskApi, deleteJobTaskApi, getJobTaskListApi, getTaskServerTime} from "../../../api/jobTaskApi.tsx";
-import {getLevelListApi} from "../../../api/clusterLevelApi.tsx";
-import type {ApiResponse} from "../../../types";
+import {addJobTask, deleteJobTask, getJobTasks, getTaskServerTime} from "../../../api/validated/system";
+import {getLevels} from "../../../api/validated/game";
+import {getErrorText} from "../../../lib/http";
 
-const {Option} = Select;
+
 const { TextArea } = Input;
 
 interface JobTask {
@@ -81,11 +81,14 @@ function TaskClocks() {
     const {t} = useTranslation();
     const [sample, setSample] = useState<ClockSample | null>(null);
     const [unavailable, setUnavailable] = useState(false);
-    const [, tick] = useState<number>(0);
+    const [clockTick, setClockTick] = useState<{browserMs: number; perfNow: number} | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
         let pending = false;
+        const tickClock = () => {
+            setClockTick({browserMs: Date.now(), perfNow: performance.now()});
+        };
         async function sync() {
             if (document.hidden || pending) return;
             pending = true;
@@ -97,6 +100,7 @@ function TaskClocks() {
                 const uncertainty = (end - start) / 2;
                 setSample({serverMs, midpoint: start + uncertainty, uncertainty});
                 setUnavailable(false);
+                setClockTick({browserMs: Date.now(), perfNow: end});
             } catch {
                 if (!controller.signal.aborted) {
                     setSample(null);
@@ -107,28 +111,30 @@ function TaskClocks() {
             }
         }
         void sync();
+        const firstTick = window.setTimeout(tickClock, 0);
         const refresh = window.setInterval(sync, 30000);
-        const clock = window.setInterval(() => tick((n) => n + 1), 1000);
+        const clock = window.setInterval(tickClock, 1000);
         document.addEventListener('visibilitychange', sync);
         return () => {
             controller.abort();
+            window.clearTimeout(firstTick);
             window.clearInterval(refresh);
             window.clearInterval(clock);
             document.removeEventListener('visibilitychange', sync);
         };
     }, []);
 
-    const browserMs = Date.now();
-    const serverMs = sample ? sample.serverMs + performance.now() - sample.midpoint : null;
-    const delta = sample && serverMs !== null ? browserMs - serverMs : 0;
-    const warn = sample && serverMs !== null && Math.abs(delta) > 5000 + sample.uncertainty;
+    const browserMs = clockTick?.browserMs ?? null;
+    const serverMs = sample && clockTick ? sample.serverMs + clockTick.perfNow - sample.midpoint : null;
+    const delta = sample && browserMs !== null && serverMs !== null ? browserMs - serverMs : 0;
+    const warn = sample && browserMs !== null && serverMs !== null && Math.abs(delta) > 5000 + sample.uncertainty;
     return <div style={{marginBottom: 16}}>
         <Space wrap>
-            <span>{t('taskClock.browser')} (UTC+8)　{taskTimeFormat.format(browserMs)}</span>
-            <span>{t('taskClock.server')} (UTC+8)　{sample && serverMs !== null ? taskTimeFormat.format(serverMs) : '—'}</span>
+            <span>{t('taskClock.browser')} (UTC+8) {browserMs !== null ? taskTimeFormat.format(browserMs) : '—'}</span>
+            <span>{t('taskClock.server')} (UTC+8) {serverMs !== null ? taskTimeFormat.format(serverMs) : '—'}</span>
         </Space>
-        {unavailable && <Alert type="warning" showIcon message={t('taskClock.unavailable')}/>}
-        {warn && <Alert type="warning" showIcon message={t(delta > 0 ? 'taskClock.ahead' : 'taskClock.behind', {
+        {unavailable && <Alert type="warning" showIcon title={t('taskClock.unavailable')}/>}
+        {warn && <Alert type="warning" showIcon title={t(delta > 0 ? 'taskClock.ahead' : 'taskClock.behind', {
             seconds: Math.round(Math.abs(delta) / 1000),
         })} description={t('taskClock.sync')}/>}
     </div>;
@@ -162,10 +168,12 @@ export default ({active}: {active?: boolean}) => {
     const [isOpenAddJobTask, setIsOpenAddJobTask] = useState(false)
 
     function getJobTaskList() {
-        getJobTaskListApi("")
-            .then((resp: ApiResponse<JobTask[]>) => {
-                const {data} = resp
-                setData(data || [])
+        getJobTasks()
+            .then((jobs) => {
+                setData(jobs as JobTask[])
+            })
+            .catch((error: unknown) => {
+                message.error(getErrorText(error));
             })
     }
     useEffect(() => {
@@ -253,14 +261,13 @@ export default ({active}: {active?: boolean}) => {
                         title={t('setting.timedTask.delete.title')}
                         description={t('setting.timedTask.delete.desc')}
                         onConfirm={() => {
-                            deleteJobTaskApi("", record.jobId)
-                                .then((resp: ApiResponse<unknown>)=>{
-                                    if (resp.code !== 200) {
-                                        message.error(t('setting.timedTask.delete.error'))
-                                    } else {
-                                        message.success(t('setting.timedTask.delete.ok'))
-                                        getJobTaskList()
-                                    }
+                            void deleteJobTask(record.jobId)
+                                .then(() => {
+                                    message.success(t('setting.timedTask.delete.ok'))
+                                    getJobTaskList()
+                                })
+                                .catch((error: unknown) => {
+                                    message.error(getErrorText(error, t('setting.timedTask.delete.error')))
                                 })
                         }}
                         onCancel={() => {
@@ -285,15 +292,15 @@ export default ({active}: {active?: boolean}) => {
     const AddJobTaskModal = ({isModalOpen, setIsModalOpen}: AddJobTaskModalProps) => {
 
         const [levels, setLevels] = useState<LevelItem[]>([])
-        useEffect(()=>{
-            getLevelListApi()
-                .then((resp: ApiResponse<LevelItem[]>) => {
-                    if (resp.code === 200) {
-                        const levels = resp.data
-                        setLevels(levels)
-                    }
+        useEffect(() => {
+            getLevels()
+                .then((levels) => {
+                    setLevels(levels as unknown as LevelItem[])
                 })
-        },[])
+                .catch((error: unknown) => {
+                    message.error(getErrorText(error));
+                })
+        }, [])
 
         const [form] = Form.useForm<JobTaskFormValues>()
         const handleOk = async () => {
@@ -315,15 +322,15 @@ export default ({active}: {active?: boolean}) => {
                     data.levelName = level.levelName
                 }
             }
-            addJobTaskApi("", data).then(((response: ApiResponse<unknown>) => {
-                if (response.code === 200) {
+            void addJobTask(data)
+                .then(() => {
                     setIsModalOpen(false);
                     getJobTaskList();
                     message.success(t('setting.timedTask.create.ok'));
-                } else {
-                    message.error(t('setting.timedTask.create.error') + response.msg);
-                }
-            })).catch((err: unknown) => console.log(err))
+                })
+                .catch((err: unknown) => {
+                    message.error(t('setting.timedTask.create.error') + getErrorText(err));
+                })
         };
         const [activeTab, setActiveTab] = useState('default');
 
@@ -332,7 +339,7 @@ export default ({active}: {active?: boolean}) => {
         };
         return (
             <Modal title={t('setting.timedTask.create.title')} open={isModalOpen} onOk={handleOk} onCancel={() => setIsModalOpen(false)}>
-                <Alert message={t('setting.timedTask.tips1')} type="warning" showIcon closable />
+                <Alert title={t('setting.timedTask.tips1')} type="warning" showIcon closable />
                 <br/>
                 <Form
                     form={form}
@@ -384,27 +391,30 @@ export default ({active}: {active?: boolean}) => {
                         name='category'
                         rules={[{required: true, message: t('setting.timedTask.form.category.required'),},]}
                     >
-                        <Select>
-                            <Option value="startGame">{t('setting.timedTask.category.startGame')}</Option>
-                            <Option value="stopGame">{t('setting.timedTask.category.stopGame')}</Option>
-                            <Option value="backup">{t('setting.timedTask.category.backup')}</Option>
-                            <Option value="update">{t('setting.timedTask.category.update')}</Option>
-                            <Option value="start">{t('setting.timedTask.category.start')}</Option>
-                            <Option value="stop">{t('setting.timedTask.category.stop')}</Option>
-                            <Option value="regenerate">{t('setting.timedTask.category.regenerate')}</Option>
-                            <Option value="none">{t('setting.timedTask.category.none')}</Option>
-                        </Select>
+                        <Select
+                            options={[
+                                {value: 'startGame', label: t('setting.timedTask.category.startGame')},
+                                {value: 'stopGame', label: t('setting.timedTask.category.stopGame')},
+                                {value: 'backup', label: t('setting.timedTask.category.backup')},
+                                {value: 'update', label: t('setting.timedTask.category.update')},
+                                {value: 'start', label: t('setting.timedTask.category.start')},
+                                {value: 'stop', label: t('setting.timedTask.category.stop')},
+                                {value: 'regenerate', label: t('setting.timedTask.category.regenerate')},
+                                {value: 'none', label: t('setting.timedTask.category.none')},
+                            ]}
+                        />
                     </Form.Item>
                     <Form.Item
                         label={t('setting.timedTask.column.level')}
                         name='levelName'
                         rules={[{required: true, message: t('setting.timedTask.form.level.required'),},]}
                     >
-                        <Select>
-                            {levels.map((item,index)=>
-                                <Option key={index} value={item.uuid}>{item.levelName}</Option>
-                            )}
-                        </Select>
+                        <Select
+                            options={levels.map((item) => ({
+                                value: item.uuid,
+                                label: item.levelName,
+                            }))}
+                        />
                     </Form.Item>
                     <Form.Item
                         label={t('setting.timedTask.column.comment')}
@@ -424,7 +434,7 @@ export default ({active}: {active?: boolean}) => {
                         name='sleep'
                     >
                         <InputNumber
-                            addonAfter={t('setting.delay.unit')}
+                            suffix={t('setting.delay.unit')}
                             style={{width: 120,}}
                             placeholder={t('setting.delay.placeholder')} />
                     </Form.Item>
@@ -433,7 +443,7 @@ export default ({active}: {active?: boolean}) => {
                         name='times'
                     >
                         <InputNumber
-                            addonAfter={t('setting.announcementCount.unit')}
+                            suffix={t('setting.announcementCount.unit')}
                             style={{width: 120,}}
                             placeholder={t('setting.announcementCount.label')} />
                     </Form.Item>

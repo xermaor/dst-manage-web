@@ -1,0 +1,77 @@
+@keyframes route-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes soft-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.86);
+    }
+}
+
+.route-transition {
+    animation: route-enter var(--motion-base) var(--motion-ease) both;
+    min-width: 0;
+}
+
+.motion-fade-in {
+    animation: route-enter var(--motion-base) var(--motion-ease) both;
+}
+
+.motion-stagger > * {
+    animation: route-enter var(--motion-base) var(--motion-ease) both;
+}
+
+.motion-stagger > *:nth-child(2) {
+    animation-delay: 30ms;
+}
+
+.motion-stagger > *:nth-child(3) {
+    animation-delay: 60ms;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--app-text-muted);
+    flex: none;
+}
+
+.status-dot[data-status='running'],
+.status-dot[data-status='online'] {
+    background: var(--app-success);
+}
+
+.status-dot[data-status='pending'] {
+    background: var(--app-warning);
+    animation: soft-pulse 1.2s ease-in-out infinite;
+}
+
+.status-dot[data-status='error'],
+.status-dot[data-status='offline'] {
+    background: var(--app-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
