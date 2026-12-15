@@ -2,8 +2,9 @@ import { Image, List } from 'antd';
 
 import { dstRoles } from '../../../utils/dst';
 import style from "../index.module.css";
+import type {DstHomePlayer} from "../home/index.tsx";
 
-const data = [
+const data: DstHomePlayer[] = [
     {
         "eventlevel": 0,
         "name": "wanda",
@@ -13,8 +14,12 @@ const data = [
     },
 ]
 
+interface PlayersProps {
+    players?: DstHomePlayer[];
+}
+
 // eslint-disable-next-line react/prop-types
-const Players = ({ players }: any) =>  {
+const Players = ({ players }: PlayersProps) =>  {
     
     return (
         <>
@@ -25,7 +30,7 @@ const Players = ({ players }: any) =>  {
                 <List
                     itemLayout="horizontal"
                     dataSource={players || data}
-                    renderItem={(item: any) => (
+                    renderItem={(item) => (
                         <List.Item
                             actions={
                                 [<a

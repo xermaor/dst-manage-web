@@ -23,12 +23,11 @@ const mainCss: CSSProperties = {
     transform: 'translate(-50%,-50%)',
 }
 
-// eslint-disable-next-line no-unused-vars
-const Begin = (_props: any) => {
+const Begin = () => {
     const {t, i18n} = useTranslation()
     const {theme} = useTheme()
 
-    const changeLanguage = (lng: any) => {
+    const changeLanguage = (lng: string) => {
         localStorage.setItem('language', lng)
         i18n.changeLanguage(lng)
     }
@@ -37,7 +36,7 @@ const Begin = (_props: any) => {
     const [current, setCurrent] = useState(0);
     const next = () => {
         console.log(form.getFieldsValue())
-        form.validateFields().then((_value: any) => {
+        form.validateFields().then((_value: Record<string, unknown>) => {
             // 验证通过后进入；注册表单是最后一步，直接完成初始化并跳转，
             // 不再经过一个只有图片、没有任何操作的中间页面
             if (current === 1) {
@@ -45,7 +44,7 @@ const Begin = (_props: any) => {
             } else {
                 setCurrent(current + 1);
             }
-        }).catch((err: any) => {
+        }).catch((err: { errorFields: Array<{ errors: string[] }> }) => {
             message.error(err.errorFields[0].errors[0])
         })
     }

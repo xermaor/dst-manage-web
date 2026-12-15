@@ -21,9 +21,43 @@ import {
 import {useTranslation} from "react-i18next";
 import {addJobTaskApi, deleteJobTaskApi, getJobTaskListApi, getTaskServerTime} from "../../../api/jobTaskApi.tsx";
 import {getLevelListApi} from "../../../api/clusterLevelApi.tsx";
+import type {ApiResponse} from "../../../types";
 
 const {Option} = Select;
 const { TextArea } = Input;
+
+interface JobTask {
+    jobId: string;
+    uuid?: string;
+    levelName: string;
+    cron: string;
+    prev?: string;
+    next?: string;
+    valid: boolean;
+    comment?: string;
+    announcement?: string | null;
+    category: string;
+    sleep?: number;
+    times?: number;
+}
+
+interface JobTaskFormValues {
+    date?: string;
+    cron?: string;
+    category: string;
+    levelName: string;
+    uuid?: string;
+    comment?: string;
+    announcement?: string;
+    sleep?: number;
+    times?: number;
+}
+
+interface LevelItem {
+    uuid: string;
+    levelName: string;
+    [key: string]: unknown;
+}
 
 const taskTimeFormat = new Intl.DateTimeFormat(undefined, {
     timeZone: 'Etc/GMT-8', // IANA name for fixed UTC+8
@@ -32,16 +66,22 @@ const taskTimeFormat = new Intl.DateTimeFormat(undefined, {
     hourCycle: 'h23',
 });
 
-function formatTaskTime(value: any) {
+function formatTaskTime(value?: string | null) {
     if (!value || value.startsWith('0001-01-01')) return '—';
     return taskTimeFormat.format(new Date(value));
 }
 
+interface ClockSample {
+    serverMs: number;
+    midpoint: number;
+    uncertainty: number;
+}
+
 function TaskClocks() {
     const {t} = useTranslation();
-    const [sample, setSample] = useState<any>(null);
+    const [sample, setSample] = useState<ClockSample | null>(null);
     const [unavailable, setUnavailable] = useState(false);
-    const [, tick] = useState(0);
+    const [, tick] = useState<number>(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -51,7 +91,7 @@ function TaskClocks() {
             pending = true;
             const start = performance.now();
             try {
-                const serverMs = await getTaskServerTime(controller.signal);
+                const serverMs: number = await getTaskServerTime(controller.signal);
                 const end = performance.now();
                 if (controller.signal.aborted) return;
                 const uncertainty = (end - start) / 2;
@@ -68,7 +108,7 @@ function TaskClocks() {
         }
         void sync();
         const refresh = window.setInterval(sync, 30000);
-        const clock = window.setInterval(() => tick((n: any) => n + 1), 1000);
+        const clock = window.setInterval(() => tick((n) => n + 1), 1000);
         document.addEventListener('visibilitychange', sync);
         return () => {
             controller.abort();
@@ -79,13 +119,13 @@ function TaskClocks() {
     }, []);
 
     const browserMs = Date.now();
-    const serverMs = sample && sample.serverMs + performance.now() - sample.midpoint;
-    const delta = sample ? browserMs - serverMs : 0;
-    const warn = sample && Math.abs(delta) > 5000 + sample.uncertainty;
+    const serverMs = sample ? sample.serverMs + performance.now() - sample.midpoint : null;
+    const delta = sample && serverMs !== null ? browserMs - serverMs : 0;
+    const warn = sample && serverMs !== null && Math.abs(delta) > 5000 + sample.uncertainty;
     return <div style={{marginBottom: 16}}>
         <Space wrap>
             <span>{t('taskClock.browser')} (UTC+8)　{taskTimeFormat.format(browserMs)}</span>
-            <span>{t('taskClock.server')} (UTC+8)　{sample ? taskTimeFormat.format(serverMs) : '—'}</span>
+            <span>{t('taskClock.server')} (UTC+8)　{sample && serverMs !== null ? taskTimeFormat.format(serverMs) : '—'}</span>
         </Space>
         {unavailable && <Alert type="warning" showIcon message={t('taskClock.unavailable')}/>}
         {warn && <Alert type="warning" showIcon message={t(delta > 0 ? 'taskClock.ahead' : 'taskClock.behind', {
@@ -94,7 +134,7 @@ function TaskClocks() {
     </div>;
 }
 
-export default ({active}: any) => {
+export default ({active}: {active?: boolean}) => {
 
     const {t} = useTranslation()
     const jobTaskEnum: Record<string, string> = {
@@ -114,7 +154,7 @@ export default ({active}: any) => {
 
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<JobTask[]>([]);
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const dataSource = data.slice(startIndex, endIndex);
@@ -123,7 +163,7 @@ export default ({active}: any) => {
 
     function getJobTaskList() {
         getJobTaskListApi("")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<JobTask[]>) => {
                 const {data} = resp
                 setData(data || [])
             })
@@ -132,14 +172,14 @@ export default ({active}: any) => {
         getJobTaskList()
     }, [])
 
-    const ShowAnnouncement = ({announcement}: any) =>{
+    const ShowAnnouncement = ({announcement}: {announcement?: string | null}) =>{
         if (announcement === null || announcement === undefined) {
             announcement = ""
         }
         const list = announcement.split("\n")
 
         return(<>
-            {list.map((item: any)=>(
+            {list.map((item: string)=>(
                 <div>
                     {item}
                 </div>
@@ -147,7 +187,7 @@ export default ({active}: any) => {
         </>)
     }
 
-    const columns = [
+    const columns: TableColumnsType<JobTask> = [
         {
             title: t('setting.timedTask.column.level'),
             dataIndex: 'levelName',
@@ -179,7 +219,7 @@ export default ({active}: any) => {
             title: t('setting.timedTask.column.valid'),
             dataIndex: 'valid',
             key: 'valid',
-            render: (_text: any, record: any, _: any, _action: any) => (
+            render: (_text, record) => (
                 <>
                     {record.valid && <Tag color="green">{t('setting.timedTask.valid.active')}</Tag>}
                     {!record.valid && <Tag color="purple">{t('setting.timedTask.valid.inactive')}</Tag>}
@@ -195,18 +235,18 @@ export default ({active}: any) => {
             title: t('setting.timedTask.column.announcement'),
             dataIndex: 'announcement',
             key: 'announcement',
-            render: (_text: any, record: any, _: any, _action: any)=> <ShowAnnouncement announcement={record.announcement} />
+            render: (_text, record)=> <ShowAnnouncement announcement={record.announcement} />
         },
         {
             title: t('setting.timedTask.column.category'),
             dataIndex: 'category',
             key: 'category',
-            render: (_text: any, record: any, _: any, _action: any)=> <Tag>{jobTaskEnum[record.category]}</Tag>
+            render: (_text, record)=> <Tag>{jobTaskEnum[record.category]}</Tag>
         },
         {
             title: t('panel.action'),
             key: 'action',
-            render: (_: any, record: any) => (
+            render: (_text, record) => (
                 <Space size="middle">
 
                     <Popconfirm
@@ -214,7 +254,7 @@ export default ({active}: any) => {
                         description={t('setting.timedTask.delete.desc')}
                         onConfirm={() => {
                             deleteJobTaskApi("", record.jobId)
-                                .then((resp: any)=>{
+                                .then((resp: ApiResponse<unknown>)=>{
                                     if (resp.code !== 200) {
                                         message.error(t('setting.timedTask.delete.error'))
                                     } else {
@@ -235,14 +275,19 @@ export default ({active}: any) => {
                 </Space>
             ),
         },
-    ] as TableColumnsType
+    ]
 
-    const AddJobTaskModal = ({isModalOpen, setIsModalOpen}: any) => {
+    interface AddJobTaskModalProps {
+        isModalOpen: boolean;
+        setIsModalOpen: (open: boolean) => void;
+    }
 
-        const [levels, setLevels] = useState<any[]>([])
+    const AddJobTaskModal = ({isModalOpen, setIsModalOpen}: AddJobTaskModalProps) => {
+
+        const [levels, setLevels] = useState<LevelItem[]>([])
         useEffect(()=>{
             getLevelListApi()
-                .then((resp: any) => {
+                .then((resp: ApiResponse<LevelItem[]>) => {
                     if (resp.code === 200) {
                         const levels = resp.data
                         setLevels(levels)
@@ -250,16 +295,16 @@ export default ({active}: any) => {
                 })
         },[])
 
-        const [form] = Form.useForm()
+        const [form] = Form.useForm<JobTaskFormValues>()
         const handleOk = async () => {
-            let data;
+            let data: JobTaskFormValues;
             try {
                 data = await form.validateFields();
             } catch {
                 return;
             }
             if (activeTab === 'default') {
-                const [hour, minute] = data.date.split(':').map(Number);
+                const [hour, minute] = (data.date ?? '').split(':').map(Number);
                 data.cron = `${minute} ${hour} * * *`;
                 delete data.date;
             }
@@ -270,7 +315,7 @@ export default ({active}: any) => {
                     data.levelName = level.levelName
                 }
             }
-            addJobTaskApi("", data).then(((response: any) => {
+            addJobTaskApi("", data).then(((response: ApiResponse<unknown>) => {
                 if (response.code === 200) {
                     setIsModalOpen(false);
                     getJobTaskList();
@@ -278,12 +323,12 @@ export default ({active}: any) => {
                 } else {
                     message.error(t('setting.timedTask.create.error') + response.msg);
                 }
-            })).catch((err: any) => console.log(err))
+            })).catch((err: unknown) => console.log(err))
         };
         const [activeTab, setActiveTab] = useState('default');
 
-        const handleTabChange = (value: any) => {
-            setActiveTab(value);
+        const handleTabChange = (value: string | number) => {
+            setActiveTab(String(value));
         };
         return (
             <Modal title={t('setting.timedTask.create.title')} open={isModalOpen} onOk={handleOk} onCancel={() => setIsModalOpen(false)}>
@@ -356,7 +401,7 @@ export default ({active}: any) => {
                         rules={[{required: true, message: t('setting.timedTask.form.level.required'),},]}
                     >
                         <Select>
-                            {levels.map((item: any,index: any)=>
+                            {levels.map((item,index)=>
                                 <Option key={index} value={item.uuid}>{item.levelName}</Option>
                             )}
                         </Select>
@@ -424,7 +469,7 @@ export default ({active}: any) => {
                         total: data.length,
                         onChange: setCurrentPage,
                         showSizeChanger: true,
-                        onShowSizeChange: (_current: any, size: any) => setPageSize(size),
+                        onShowSizeChange: (_current, size) => setPageSize(size),
                     }}
                 />
             <AddJobTaskModal isModalOpen={isOpenAddJobTask} setIsModalOpen={setIsOpenAddJobTask}/>

@@ -6,22 +6,29 @@ import {dstRoles, dstRolesMap} from "../../../utils/dst.ts";
 import style from "../../DstServerList/index.module.css";
 import {useTranslation} from "react-i18next";
 import {usePlayerListStore} from "../../../store/usePlayerListStore";
+import type {Player} from "../../../types";
+import type {ApiResponse} from "../../../type";
 
-export default ({player, levelName}: any) => {
+interface PlayerBtnProps {
+    player: Player;
+    levelName: string;
+}
+
+export default ({player, levelName}: PlayerBtnProps) => {
 
     const {t} = useTranslation()
     const {cluster} = useParams()
 
-    const playerList = usePlayerListStore((state: any) => state.playerList)
-    const [playerMate, setPlayerMate] = useState<any>()
-    const handleChange = (value: any) => {
+    const playerList = usePlayerListStore((state) => state.playerList)
+    const [playerMate, setPlayerMate] = useState<string>()
+    const handleChange = (value: string) => {
         setPlayerMate(value)
     }
 
-    const gotoPlayer = (player: any, otherPlayerKuId: any) => {
+    const gotoPlayer = (player: Player, otherPlayerKuId: string | undefined) => {
         let command = `ThePlayer = UserToPlayer(\"${player.kuId}\") c_goto(\"${otherPlayerKuId}\") ThePlayer = nil`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
                 } else {
@@ -30,10 +37,10 @@ export default ({player, levelName}: any) => {
             })
     }
 
-    const gotoNext = (player: any, where: any) => {
+    const gotoNext = (player: Player, where: string) => {
         let command = `ThePlayer = UserToPlayer(\"${player.kuId}\") c_gonext(\"${where}\") ThePlayer = nil`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
                 } else {
@@ -50,10 +57,10 @@ export default ({player, levelName}: any) => {
         setIsModalOpen(false);
     };
 
-    const kickPlayer = (player: any) => {
+    const kickPlayer = (player: Player) => {
         const command = `TheNet:Kick(\"${player.kuId}\")`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.kickPlayer.success', {name: player.name}))
                 } else {
@@ -61,10 +68,10 @@ export default ({player, levelName}: any) => {
                 }
             })
     }
-    const killPlayer = (player: any) => {
+    const killPlayer = (player: Player) => {
         const command = `UserToPlayer(\"${player.kuId}\"):PushEvent('death')`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.killPlayer.success', {name: player.name}))
                 } else {
@@ -72,11 +79,11 @@ export default ({player, levelName}: any) => {
                 }
             })
     }
-    const respawnPlayer = (player: any) => {
+    const respawnPlayer = (player: Player) => {
 
         const command = `UserToPlayer(\"${player.kuId}\"):PushEvent('respawnfromghost')`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.respawnPlayer.success', {name: player.name}))
                 } else {
@@ -85,7 +92,7 @@ export default ({player, levelName}: any) => {
             })
     }
 
-    const execPlayerCommand = (player: any, order: any, arg: any) => {
+    const execPlayerCommand = (player: Player, order: string, arg: string | number | null) => {
         let command
         if (arg == null) {
             command = `ThePlayer = UserToPlayer(\"${player.kuId}\") ${order}() ThePlayer = nil`
@@ -93,7 +100,7 @@ export default ({player, levelName}: any) => {
             command = `ThePlayer = UserToPlayer(\"${player.kuId}\") ${order}(${arg}) ThePlayer = nil`
         }
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
                 } else {
@@ -102,10 +109,10 @@ export default ({player, levelName}: any) => {
             })
     }
 
-    const despawnPlayer = (player: any) => {
+    const despawnPlayer = (player: Player) => {
         const command = `c_despawn(\"${player.kuId}\")`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.despawnPlayer.success', {name: player.name}))
                 } else {
@@ -114,10 +121,10 @@ export default ({player, levelName}: any) => {
             })
     }
 
-    const resetskilltree = (player: any) => {
+    const resetskilltree = (player: Player) => {
         const command = `ThePlayer = UserToPlayer(\"${player.kuId}\") require(\"debugcommands\") d_resetskilltree() ThePlayer = nil`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
                 } else {
@@ -126,10 +133,10 @@ export default ({player, levelName}: any) => {
             })
     }
 
-    const dropEverything = (player: any) => {
+    const dropEverything = (player: Player) => {
         const command = `AllPlayers[${player.key}].components.inventory:DropEverything()`
         sendCommandApi(cluster, levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.success', {name: player.name}))
                 } else {
@@ -212,9 +219,9 @@ export default ({player, levelName}: any) => {
                             }}
                             onChange={handleChange}
                             // defaultValue={notHasLevels?"":levels[0].levelName}
-                            options={playerList.map((player: any) => ({
-                                value: player.kuId,
-                                label: `${dstRolesMap[player.role]}${player.role} + ${player.name}`,
+                            options={playerList.map((p: Player) => ({
+                                value: p.kuId,
+                                label: `${dstRolesMap[p.role]}${p.role} + ${p.name}`,
                             }))}
                         />
                         <Button type={'primary'} onClick={() => {

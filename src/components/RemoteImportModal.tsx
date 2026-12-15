@@ -7,7 +7,7 @@ import {base64ToUtf8} from '../utils/encoding';
 interface RemoteImportModalProps {
     open: boolean;
     onCancel: () => void;
-    onImport: (data: any) => void;
+    onImport: (data: Record<string, unknown>) => void;
 }
 
 export default function RemoteImportModal({open, onCancel, onImport}: RemoteImportModalProps) {
@@ -47,7 +47,7 @@ export default function RemoteImportModal({open, onCancel, onImport}: RemoteImpo
         try {
             const response = await getModCommandFileApi(command.file);
             if (response.data) {
-                const data = JSON.parse(base64ToUtf8(response.data));
+                const data = JSON.parse(base64ToUtf8(response.data)) as Record<string, unknown>;
                 onImport(data);
             } else {
                 message.error(t('remoteImport.fetchFileError'));

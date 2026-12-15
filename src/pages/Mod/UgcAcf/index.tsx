@@ -7,15 +7,28 @@ import {Alert, Button, Image, message, Popconfirm, Select, Skeleton, Space, Spin
 import {deleteUgcModAcfFileApi, getUgcModAcfApi} from "../../../api/modApi.tsx";
 import {getLevelStatusApi} from "../../../api/level.tsx";
 import {formatTimestamp} from "../../../utils/dateUitls";
+import type {ApiResult} from "../types";
 
+interface UgcModWorkshop {
+    img: string;
+    name: string;
+    workshopId: string;
+    timeupdated: number;
+    timelast: number;
+    [key: string]: unknown;
+}
 
+interface LevelStatusItem {
+    uuid: string;
+    levelName: string;
+}
 
 export default () => {
     const {cluster} = useParams()
     const { t } = useTranslation()
 
 
-    const [acfworkshops, setAcfworkshops] = useState<any[]>([])
+    const [acfworkshops, setAcfworkshops] = useState<UgcModWorkshop[]>([])
     const [levels, setLevels] = useState<Array<{key: string; uuid: string; levelName: string}>>([{key: "Master", uuid: "Master", levelName: "Master"}])
     const notHasLevels = levels === undefined || levels === null || levels.length === 0
     const [levelName, setLevelName] = useState(notHasLevels?"":levels[0].levelName)
@@ -25,11 +38,11 @@ export default () => {
 
     async function init() {
         setLoading(true)
-        const levelStatusResp = await  getLevelStatusApi(undefined)
+        const levelStatusResp = await  getLevelStatusApi(undefined) as ApiResult<LevelStatusItem[]>
         if (levelStatusResp.code === 200) {
             const levels = levelStatusResp.data
             const items: Array<{key: string; uuid: string; levelName: string}> = []
-            levels.forEach((level: any)=>{
+            levels.forEach((level)=>{
                 const item = {
                     key: level.uuid,
                     uuid: level.uuid,
@@ -39,7 +52,7 @@ export default () => {
             })
             setLevels(items)
         }
-        const UgcModAcfResp = await getUgcModAcfApi(cluster || "", levelName)
+        const UgcModAcfResp = await getUgcModAcfApi(cluster || "", levelName) as ApiResult<UgcModWorkshop[]>
         if (UgcModAcfResp.code === 200) {
             setAcfworkshops(UgcModAcfResp.data)
         } else {
@@ -51,7 +64,7 @@ export default () => {
     function queryAcf() {
         setSpin(true)
         getUgcModAcfApi(cluster || "", levelName)
-            .then((resp: any)=>{
+            .then((resp: ApiResult<UgcModWorkshop[]>)=>{
                 if (resp.code === 200) {
                     setAcfworkshops(resp.data)
                 } else {
@@ -65,17 +78,17 @@ export default () => {
         init()
     }, [])
 
-    const handleChange = (value: any) => {
+    const handleChange = (value: string) => {
         console.log(value)
         setLevelName(value)
     }
 
-    const columns = [
+    const columns: TableColumnsType<UgcModWorkshop> = [
         {
             title: t('mod.ugc.image'),
             dataIndex: 'img',
             key: 'img',
-            render:  (_: any, record: any) => (<Image preview={false} width={48} src={record.img} />),
+            render:  (_: unknown, record: UgcModWorkshop) => (<Image preview={false} width={48} src={record.img} />),
         },
         {
             title: t('mod.ugc.name'),
@@ -86,7 +99,7 @@ export default () => {
             title: t('mod.ugc.workshopId'),
             dataIndex: 'workshopId',
             key: 'workshopId',
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: UgcModWorkshop) => (
                 <a
                     target={'_blank'}
                     href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${record.workshopId}`}
@@ -100,7 +113,7 @@ export default () => {
             title: t('mod.ugc.timeUpdated'),
             dataIndex: 'timeupdated',
             key: 'timeupdated',
-            render: (_: any, record: any)=>(
+            render: (_: unknown, record: UgcModWorkshop)=>(
                 <>{formatTimestamp(record.timeupdated)}</>
             )
         },
@@ -108,7 +121,7 @@ export default () => {
             title: t('mod.ugc.timeLast'),
             dataIndex: 'timelast',
             key: 'timelast',
-            render: (_: any, record: any)=>(
+            render: (_: unknown, record: UgcModWorkshop)=>(
                 <>{formatTimestamp(record.timelast)}</>
             )
         },
@@ -116,7 +129,7 @@ export default () => {
             title: t('mod.ugc.needUpdate'),
             key: 'tags',
             dataIndex: 'tags',
-            render: (_: any,  record: any) => (
+            render: (_: unknown,  record: UgcModWorkshop) => (
                 <>
                     {record.timelast > record.timeupdated && (
                         <Tag color={'red'}>
@@ -134,14 +147,14 @@ export default () => {
         {
             title: t('panel.action'),
             key: 'action',
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: UgcModWorkshop) => (
                 <Space size="middle">
                     <Popconfirm
                         title={t('mod.ugc.delete.title')}
                         description={t('mod.ugc.delete.desc')}
                         onConfirm={()=>{
                             deleteUgcModAcfFileApi(cluster || "", levelName, record.workshopId)
-                                .then((resp: any)=>{
+                                .then((resp: ApiResult<unknown>)=>{
                                     if (resp.code === 200) {
                                         message.success(t('mod.ugc.delete.success'))
                                     } else {
@@ -158,7 +171,7 @@ export default () => {
                 </Space>
             ),
         },
-    ] as TableColumnsType
+    ]
 
     return (
         <>

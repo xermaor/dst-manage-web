@@ -6,47 +6,53 @@ import {sendCommandApi} from "../../../api/level.tsx";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
 import {Card} from "antd";
 import OtherIOrder from "../../TooManyItemsPlus/OtherIOrder.tsx";
+import type {ChangeEvent} from "react";
+import type {ApiResponse} from "../../../type";
+
+interface LevelInfo {
+    key: string;
+    levelName: string;
+    [key: string]: unknown;
+}
 
 
 const {TextArea} = Input;
 
 export default () => {
     const {t} = useTranslation()
-    const levels = useLevelsStore((state: any) => state.levels)
+    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[]
 
     useEffect(() => {
         const historyJson = localStorage.getItem('history');
-        let history = JSON.parse(historyJson ?? 'null');
-        if (history === null) {
-            history = []
-        }
+        const parsed = JSON.parse(historyJson ?? 'null') as string[] | null;
+        const history = parsed === null ? [] : parsed;
         setHistoryCommand(history)
     }, [])
 
-    function addHistory(command: any) {
+    function addHistory(command: string) {
         const h = [...historyCommand]
         h.push(command)
         setHistoryCommand(h)
         localStorage.setItem("history", JSON.stringify(h))
     }
 
-    function removeHistory(command: any) {
+    function removeHistory(command: string) {
         const h = [...historyCommand]
-        const j = h.filter((o: any) => command !== o)
+        const j = h.filter((o) => command !== o)
         setHistoryCommand(j)
         localStorage.setItem("history", JSON.stringify(j))
     }
 
-    const [historyCommand, setHistoryCommand] = useState<any[]>([])
+    const [historyCommand, setHistoryCommand] = useState<string[]>([])
 
     const [command, setCommand] = useState('');
     const [command2, setCommand2] = useState('');
     const [spin, setSpin] = useState(false)
 
-    const onchange = (e: any) => {
+    const onchange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         setCommand(e.target.value);
     };
-    const onchange2 = (e: any) => {
+    const onchange2 = (e: ChangeEvent<HTMLTextAreaElement>) => {
         setCommand2(e.target.value);
     };
 
@@ -62,7 +68,7 @@ export default () => {
         setSpin(true)
         addHistory(command)
         sendCommandApi("", levelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.send.success'))
                 } else {
@@ -82,7 +88,7 @@ export default () => {
         const cmd = `c_announce"${command2}"`
         addHistory(command2)
         sendCommandApi("", levelName, cmd)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.send.success'))
                 } else {
@@ -92,7 +98,7 @@ export default () => {
             })
     }
 
-    const handleChange = (value: any) => {
+    const handleChange = (value: string) => {
         setLevelName(value)
     }
 
@@ -109,7 +115,7 @@ export default () => {
                             width: 120,
                         }}
                         onChange={handleChange}
-                        options={levels.map((level: any) => {
+                        options={levels.map((level: LevelInfo) => {
                             return {
                                 value: level.key,
                                 label: level.levelName,
@@ -134,7 +140,7 @@ export default () => {
                             width: 120,
                         }}
                         onChange={handleChange}
-                        options={levels.map((level: any) => {
+                        options={levels.map((level: LevelInfo) => {
                             return {
                                 value: level.key,
                                 label: level.levelName,
@@ -152,7 +158,7 @@ export default () => {
             <br/>
             <div>
                 {t('panel.remote.send.history')}:
-                {historyCommand.map((c: any) => (
+                {historyCommand.map((c) => (
                     <Tag key={c} closeIcon onClose={() => removeHistory(c)}>{c}</Tag>
                 ))}
             </div>

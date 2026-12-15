@@ -1,6 +1,12 @@
 import {http} from "../utils/http";
 
-async function autoCheckStatusApi(cluster: any) {
+export interface AutoCheckConfig {
+    enable?: number | boolean;
+    interval?: number;
+    announcement?: string;
+}
+
+async function autoCheckStatusApi(cluster: string | undefined) {
     const url = '/api/auto/check/status'
     const response = await http.get(url,{
         headers: {
@@ -10,7 +16,7 @@ async function autoCheckStatusApi(cluster: any) {
     return response.data
 }
 
-async function enableAutoCheckMasterRunApi(cluster: any, enable: any) {
+async function enableAutoCheckMasterRunApi(cluster: string | undefined, enable: boolean) {
     let e = 0
     if (enable) {
         e = 1
@@ -24,7 +30,7 @@ async function enableAutoCheckMasterRunApi(cluster: any, enable: any) {
     return response.data
 }
 
-async function enableAutoCheckCavesRunApi(cluster: any, enable: any) {
+async function enableAutoCheckCavesRunApi(cluster: string | undefined, enable: boolean) {
     let e = 0
     if (enable) {
         e = 1
@@ -38,7 +44,7 @@ async function enableAutoCheckCavesRunApi(cluster: any, enable: any) {
     return response.data
 }
 
-async function enableAutoCheckUpdateVersionApi(cluster: any, enable: any) {
+async function enableAutoCheckUpdateVersionApi(cluster: string | undefined, enable: boolean) {
     let e = 0
     if (enable) {
         e = 1
@@ -52,7 +58,7 @@ async function enableAutoCheckUpdateVersionApi(cluster: any, enable: any) {
     return response.data
 }
 
-async function enableAutoCheckMasterModUpdateApi(cluster: any, enable: any) {
+async function enableAutoCheckMasterModUpdateApi(cluster: string | undefined, enable: boolean) {
     let e = 0
     if (enable) {
         e = 1
@@ -66,7 +72,7 @@ async function enableAutoCheckMasterModUpdateApi(cluster: any, enable: any) {
     return response.data
 }
 
-async function enableAutoCheckCavesModUpdateApi(cluster: any, enable: any) {
+async function enableAutoCheckCavesModUpdateApi(cluster: string | undefined, enable: boolean) {
     let e = 0
     if (enable) {
         e = 1
@@ -80,7 +86,7 @@ async function enableAutoCheckCavesModUpdateApi(cluster: any, enable: any) {
     return response.data
 }
 
-async function autoCheckApi(cluster: any, name: any) {
+async function autoCheckApi(cluster: string | undefined, name: string) {
     const url = `/api/auto/check?name=${name}`
     const response = await http.get(url,{
         headers: {
@@ -90,7 +96,7 @@ async function autoCheckApi(cluster: any, name: any) {
     return response.data
 }
 
-async function saveAutoCheckApi(cluster: any, data: any) {
+async function saveAutoCheckApi(cluster: string | undefined, data: AutoCheckConfig) {
     if (data.enable) {
         data.enable = 1
     } else {
@@ -105,7 +111,7 @@ async function saveAutoCheckApi(cluster: any, data: any) {
     return response.data
 }
 
-async function autoCheck2Api(cluster: any, checkType: any) {
+async function autoCheck2Api(cluster: string | undefined, checkType: string) {
     const url = `/api/auto/check2?checkType=${checkType}`
     const response = await http.get(url,{
         headers: {
@@ -115,7 +121,7 @@ async function autoCheck2Api(cluster: any, checkType: any) {
     return response.data
 }
 
-async function saveAutoCheck2Api(cluster: any, data: any) {
+async function saveAutoCheck2Api(cluster: string | undefined, data: AutoCheckConfig) {
     if (data.enable) {
         data.enable = 1
     } else {

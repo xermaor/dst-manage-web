@@ -4,13 +4,30 @@ import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
 import {saveAutoCheck2Api} from "../../../api/autoCheckApi.tsx";
+import type {ApiResponse} from "../../../types";
 import DstEmoji from "../../DstServerList/DstEmoji/index.tsx";
 import style from "../../DstServerList/index.module.css";
 
 
 const {TextArea} = Input;
 
-export default ({isGameUpdate, isMod, autoCheck}: any) => {
+export interface AutoCheckItem {
+    levelName?: string;
+    uuid?: string;
+    enable?: boolean;
+    interval?: number;
+    announcement?: string;
+    sleep?: number;
+    times?: number;
+}
+
+interface RecoveryProps {
+    isGameUpdate?: boolean;
+    isMod?: boolean;
+    autoCheck: AutoCheckItem;
+}
+
+export default ({isGameUpdate, isMod, autoCheck}: RecoveryProps) => {
     const {t} = useTranslation()
     const {cluster} = useParams()
     const [form] = Form.useForm()
@@ -23,9 +40,9 @@ export default ({isGameUpdate, isMod, autoCheck}: any) => {
 
     function saveAutoCheck() {
         setSpin(true)
-        const data = form.getFieldsValue()
+        const data = form.getFieldsValue() as AutoCheckItem
         saveAutoCheck2Api(cluster, data)
-            .then((resp: any)=>{
+            .then((resp: ApiResponse<AutoCheckItem>)=>{
                 if (resp.code === 200) {
                     message.success(t('backup.save.ok'))
                     form.setFieldsValue(resp.data)

@@ -1,4 +1,5 @@
 import {useTranslation} from "react-i18next";
+import type {ChangeEvent} from "react";
 
 const langs = {
     en: {nativeName: 'English'},
@@ -10,7 +11,7 @@ export default () => {
     return (
         <div>
             <select
-                onChange={(evt: any) => {
+                onChange={(evt: ChangeEvent<HTMLSelectElement>) => {
                 i18n.changeLanguage(evt.target.value)
                 console.log(evt.target.value)
             }}>

@@ -1,11 +1,24 @@
-import {Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, message, Spin, Skeleton} from "antd";
+import {Avatar, Alert, Button, Card, Col, Form, Radio, Row, Space, message, Spin, Skeleton, type RadioChangeEvent} from "antd";
 import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 
 import {usePreinstallApi} from "../../../api/preinstallApi.tsx";
+import type {ApiResponse} from "../../../types";
 
-export default ({reload}: any) => {
+interface PreinstallItem {
+    key?: string;
+    name?: string;
+    description?: string;
+    src?: string;
+    value?: string;
+}
+
+interface PreinstallProps {
+    reload?: () => void;
+}
+
+export default ({reload}: PreinstallProps) => {
     const {t} = useTranslation()
     const {cluster} = useParams()
 
@@ -13,16 +26,16 @@ export default ({reload}: any) => {
     const [name, setName] = useState("default")
     const [spin, setSpin] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [preinstalls, setPreinstalls] = useState<any[]>([]);
+    const [preinstalls, setPreinstalls] = useState<PreinstallItem[]>([]);
 
     useEffect(() => {
         setLoading(true)
         fetch('/misc/preinstall.json')
-            .then((response: any) => response.json())
-            .then((data: any) => {
+            .then((response) => response.json())
+            .then((data: PreinstallItem[]) => {
                 setPreinstalls(data)
                 setLoading(false)
-            }).catch((error: any) => {
+            }).catch((error: unknown) => {
             console.error('无法加载配置文件', error)
         })
     }, [])
@@ -31,7 +44,7 @@ export default ({reload}: any) => {
         setSpin(true)
         // eslint-disable-next-line react-hooks/rules-of-hooks
         usePreinstallApi(cluster, name)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<unknown>) => {
                 if (resp.code === 200) {
                     message.success(t('tool.preinstall.setSuccess'))
                     if (reload) {
@@ -50,9 +63,9 @@ export default ({reload}: any) => {
                 <Spin spinning={spin} tip={t('tool.preinstall.replacing')}>
                     <Form form={form} layout="vertical" initialValues={{template: 'default'}}>
                         <Form.Item name="template" label={t('tool.preinstall.worldTemplate')}>
-                            <Radio.Group style={{width: '100%'}} onChange={(event: any) => setName(event.target.value)}>
+                            <Radio.Group style={{width: '100%'}} onChange={(event: RadioChangeEvent) => setName(event.target.value)}>
                                 <Row gutter={[16,16]}>
-                                    {preinstalls.map((item: any, index: any) => (
+                                    {preinstalls.map((item, index) => (
                                         <Col key={index} xs={24} sm={12} md={12} lg={8} xl={8}>
                                             <Radio value={item.value} style={{display: 'block'}}>
                                                 <Card hoverable>

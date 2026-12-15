@@ -7,6 +7,50 @@ import {sendCommandApi} from "../../../api/commdApi.ts";
 import {useParams} from "react-router-dom";
 import {generateUUID} from "../../../utils/dateUitls.ts";
 import {readLevelServerLogApi} from "../../../api/levelApi.ts";
+import type {Player} from "../../../types";
+import type {ApiResponse} from "../../../type";
+
+interface PlayerStat {
+    max: number;
+    current: number;
+    percent: number;
+}
+
+interface PlayerEquipment {
+    name?: string;
+    prefab?: string;
+    count?: number;
+    slots?: number;
+    type?: string;
+}
+
+interface PlayerItem {
+    freshness?: number;
+    name: string;
+    slot: number;
+    prefab?: string;
+    count: number;
+}
+
+interface PlayerDetailData {
+    name?: string;
+    prefab?: string;
+    health: PlayerStat;
+    hunger: PlayerStat;
+    sanity: PlayerStat;
+    temperature?: number;
+    moisture?: number;
+    head_equipment?: PlayerEquipment;
+    hand_equipment?: PlayerEquipment;
+    body_equipment?: PlayerEquipment;
+    backpack_items: PlayerItem[];
+    inventory_items: PlayerItem[];
+    stats: {
+        backpack_count: number;
+        total_items: number;
+        inventory_count: number;
+    };
+}
 
 // Mock data - using the structure provided by user
 const _mockPlayerData = {
@@ -40,7 +84,7 @@ const _mockPlayerData = {
  * @param {string} targetUuid - 目标 uuid（如 "197b97cd-2eed-4252-bb29-ef9300964feaKU_Mt-zrX8K"）
  * @returns {Object|null} 解析后的玩家数据对象，失败则返回 null
  */
-function _extractPlayerData(logArray: any, targetUuid: any) {
+function _extractPlayerData(logArray: string[], targetUuid: string): PlayerDetailData | null {
     if (!Array.isArray(logArray) || !targetUuid) {
         console.error('Invalid input parameters');
         return null;
@@ -76,7 +120,7 @@ function _extractPlayerData(logArray: any, targetUuid: any) {
     }
 
     // 3️⃣ 提取并拼接 JSON 字符串片段
-    const jsonParts = [];
+    const jsonParts: string[] = [];
 
     // 3.1 处理 start 行：提取 `marker\t` 之后的内容（通常是 `{`）
     const startLine = logArray[startIndex];
@@ -107,19 +151,26 @@ function _extractPlayerData(logArray: any, targetUuid: any) {
     const jsonString = jsonParts.join('').trim();
 
     try {
-        return JSON.parse(jsonString);
-    } catch (parseError: any) {
+        return JSON.parse(jsonString) as PlayerDetailData;
+    } catch (parseError: unknown) {
         console.error('❌ Failed to parse JSON:', parseError);
         console.log('🔍 Raw JSON string:', jsonString);
         return null;
     }
 }; void _extractPlayerData;
 
-export default ({player, visible, onClose, levelName}: any) => {
+interface PlayerDetailDrawerProps {
+    player: Player | null;
+    visible: boolean;
+    onClose: () => void;
+    levelName: string;
+}
+
+export default ({player, visible, onClose, levelName}: PlayerDetailDrawerProps) => {
     if (!player) return null;
     const {t} = useTranslation();
     const {cluster} = useParams();
-    const [data, setData] = useState<any>(null);
+    const [data, setData] = useState<PlayerDetailData | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -133,7 +184,7 @@ export default ({player, visible, onClose, levelName}: any) => {
                 // 如果这是发送给 Lua/特定脚本引擎的命令，请确保引号转义正确
                 const command = `print(ToJSONStr(GetPlayerData(\"${player.kuId}\", \"${uuid}\")))`;
 
-                const commandResp = await sendCommandApi(cluster || "", levelName, command);
+                const commandResp: ApiResponse<void> = await sendCommandApi(cluster || "", levelName, command);
 
                 if (commandResp.code === 200) {
                     // 2. 使用 setTimeout 包裹异步逻辑
@@ -141,24 +192,24 @@ export default ({player, visible, onClose, levelName}: any) => {
                         try {
                             const logResp = await readLevelServerLogApi(cluster || "", levelName, 1000);
                             if (logResp.code === 200) {
-                                const lines = logResp.data || [];
+                                const lines = (logResp.data ?? []) as unknown as string[];
                                 for (let line of lines) {
                                     if (line.includes("uuid") && line.includes(uuid)) {
                                         const jsonStr = line.slice(12)
-                                        const parse = JSON.parse(jsonStr);
-                                        setData(parse?.data);
+                                        const parse = JSON.parse(jsonStr) as { data?: PlayerDetailData };
+                                        setData(parse?.data ?? null);
                                         break
                                     }
                                 }
                             }
                             console.log(data)
                             setLoading(false);
-                        } catch (logError: any) {
+                        } catch (logError: unknown) {
                             console.error('Failed to read logs:', logError);
                         }
                     }, 1000);
                 }
-            } catch (error: any) {
+            } catch (error: unknown) {
                 console.error('Command execution failed:', error);
             }
         };
@@ -245,7 +296,7 @@ export default ({player, visible, onClose, levelName}: any) => {
                             <List
                                 size="small"
                                 dataSource={data.backpack_items}
-                                renderItem={(item: any) => (
+                                renderItem={(item: PlayerItem) => (
                                     <List.Item>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
                                         <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>
@@ -267,7 +318,7 @@ export default ({player, visible, onClose, levelName}: any) => {
                             <List
                                 size="small"
                                 dataSource={data.inventory_items}
-                                renderItem={(item: any) => (
+                                renderItem={(item: PlayerItem) => (
                                     <List.Item>
                                         <Tag>{t('panel.slot', {n: item.slot})}</Tag>
                                         <span style={{flex: 1, marginLeft: 8}}>{item.name}</span>

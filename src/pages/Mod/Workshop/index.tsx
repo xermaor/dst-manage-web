@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import {useEffect, useState} from 'react';
+import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
 import {Row, Col, Card, Input, Pagination, Button, message, Empty, Spin} from 'antd';
 import {StarFilled} from '@ant-design/icons';
 import {useParams} from "react-router-dom";
@@ -8,18 +8,25 @@ import {useTranslation} from "react-i18next";
 import {getModInfo, searchMod} from '../../../api/modApi.tsx';
 import {format} from "../../../utils/dateUitls";
 import {fShortenNumber} from "../../../utils/formatNumber";
+import type {ApiResult, ModInfo, WorkshopModInfo, WorkshopSearchPage} from "../types";
 
 
 const {Search} = Input;
 const {Meta} = Card;
 
-const extractAuthorId = (authorUrl: any) => {
+const extractAuthorId = (authorUrl?: string) => {
     if (!authorUrl) return '';
     const match = authorUrl.match(/profiles\/(\d+)/);
     return match ? match[1] : '';
 };
 
-const ModCard2 = ({modinfo, addModList, subscribe}: any) => {
+interface ModCard2Props {
+    modinfo: WorkshopModInfo;
+    addModList: Dispatch<SetStateAction<ModInfo[]>>;
+    subscribe: (modId: string, modName: string, addModList: Dispatch<SetStateAction<ModInfo[]>>, setLoading: Dispatch<SetStateAction<boolean>>) => void;
+}
+
+const ModCard2 = ({modinfo, addModList, subscribe}: ModCard2Props) => {
 
     const { t } = useTranslation()
 
@@ -47,13 +54,13 @@ const ModCard2 = ({modinfo, addModList, subscribe}: any) => {
                     target={'_blank'}
                     href={workshopUrl}
                     rel="noreferrer"
-                    onClick={(event: any) => event.stopPropagation()}>
+                    onClick={(event) => event.stopPropagation()}>
                     <img alt="example" style={{
                         height: 160,
                         objectFit: 'cover',
                         width: '100%'
-                    }} src={modinfo.img} onError={(e: any) => {
-                        e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Crect fill="%23f0f0f0" width="160" height="160"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23999"%3ENo Image%3C/text%3E%3C/svg%3E';
+                    }} src={modinfo.img} onError={(e) => {
+                        e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Crect fill="%23f0f0f0" width="160" height="160"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23999"%3ENo Image%3C/text%3E%3C/svg%3E';
                     }}/>
                 </a>
             </div>}
@@ -120,7 +127,7 @@ const ModCard2 = ({modinfo, addModList, subscribe}: any) => {
                     type="primary"
                     size={'small'}
                     block
-                    onClick={(event: any) => {
+                    onClick={(event) => {
                         event.stopPropagation()
                         subscribe(modinfo.id, modinfo.name, addModList, setLoading)
                     }}
@@ -132,13 +139,13 @@ const ModCard2 = ({modinfo, addModList, subscribe}: any) => {
     )
 }
 
-export default ({addModList}: any) => {
+export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>}) => {
 
     const { t } = useTranslation()
     const { i18n } = useTranslation();
     const lang = i18n.language;
 
-    const [modList, setModList] = useState<any[]>([])
+    const [modList, setModList] = useState<WorkshopModInfo[]>([])
     const [pageSize, setPageSize] = useState(20)
     const [page, setPage] = useState(1)
     const [total, setTotal] = useState(0)
@@ -152,7 +159,12 @@ export default ({addModList}: any) => {
         updateModList("", page, pageSize)
     }, [])
 
-    const subscribe = (modId: any, modName: any, addModList: any, setLoading: any) => {
+    const subscribe = (
+        modId: string,
+        modName: string,
+        addModList: Dispatch<SetStateAction<ModInfo[]>>,
+        setLoading: Dispatch<SetStateAction<boolean>>
+    ) => {
         messageApi.open({
             type: 'loading',
             content: `${t('mod.subscribing')} ${modName}`,
@@ -160,11 +172,11 @@ export default ({addModList}: any) => {
         });
         setLoading(true)
         // message.info(`正在订阅 ${modName}`)
-        getModInfo(lang, cluster, modId).then((data: any) => {
+        getModInfo(lang, cluster, modId).then((data: ApiResult<ModInfo>) => {
             data.data.installed = true
-            addModList((current: any) => {
-                const newData = []
-                current.forEach((item: any)=>{
+            addModList((current) => {
+                const newData: ModInfo[] = []
+                current.forEach((item)=>{
                     if (item.modid !== data.data.modid) {
                         newData.push(item)
                     }
@@ -177,7 +189,7 @@ export default ({addModList}: any) => {
             setTimeout(messageApi.destroy, 1);
             message.success(`${t('mod.subscribe.ok')} ${modName}`)
             setLoading(false)
-        }).catch((error: any) => {
+        }).catch((error: unknown) => {
             setTimeout(messageApi.destroy, 1);
             message.warning(`${t('mod.subscribe.error')} ${modName}`)
             setLoading(false)
@@ -185,31 +197,31 @@ export default ({addModList}: any) => {
         })
     }
 
-    const updateModList = (text: any, page: any, pageSize: any) => {
+    const updateModList = (text: string, page: number, pageSize: number) => {
         setSearching(true)
-        searchMod(lang, cluster, text, page, pageSize).then((data: any) => {
+        searchMod(lang, cluster, text, page, pageSize).then((data: ApiResult<WorkshopSearchPage>) => {
             setModList(data.data.data)
             setPage(data.data.page)
             setPageSize(data.data.size)
             setTotal(data.data.total)
-        }).catch((error: any) => {
+        }).catch((error: unknown) => {
             console.log(error)
         }).finally(() => {
             setSearching(false)
         })
     }
 
-    const onSearch = (text: any) => {
+    const onSearch = (text: string) => {
         setText(text)
         updateModList(text, 1, pageSize)
     }
 
-    const onShowSizeChange = (current: any, pageSize: any) => {
+    const onShowSizeChange = (current: number, pageSize: number) => {
         setPageSize(pageSize)
         updateModList(text, current, pageSize)
     }
 
-    const onChange = (page: any) => {
+    const onChange = (page: number) => {
         updateModList(text, page, pageSize)
     }
 
@@ -239,7 +251,7 @@ export default ({addModList}: any) => {
                 ) : (
                     <>
                         <Row gutter={[16, 16]}>
-                            {modList.map((modinfo: any) => (
+                            {modList.map((modinfo) => (
                                 <Col key={modinfo.id} xs={24} sm={8} md={8} lg={4} xl={4}>
                                     <ModCard2 modinfo={modinfo} addModList={addModList} subscribe={subscribe}/>
                                 </Col>

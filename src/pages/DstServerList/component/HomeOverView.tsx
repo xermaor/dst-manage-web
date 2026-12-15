@@ -1,12 +1,17 @@
 import {Form, Space, Typography} from 'antd';
 import {useTranslation} from "react-i18next";
+import type {DstHomeSuccessInfo} from "../home/index.tsx";
 
 import style from "../index.module.css"
 
 const {Paragraph} = Typography;
 
+interface HomeOverViewProps {
+    home: DstHomeSuccessInfo;
+}
+
 // eslint-disable-next-line react/prop-types
-const HomeOverView = ({home}: any) => {
+const HomeOverView = ({home}: HomeOverViewProps) => {
     const {t} = useTranslation()
     return (
     <>

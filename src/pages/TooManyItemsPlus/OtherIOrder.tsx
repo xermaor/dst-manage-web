@@ -34,7 +34,7 @@ export default function OtherIOrder(){
 
     function give(prefab: string, amount: number, kuId: string) {
         const command = `ThePlayer = UserToPlayer(\"${kuId}\")   c_give(\"${prefab}\", ${amount}) ThePlayer = nil`
-        sendCommandApi(cluster || "", levelName, command)
+        sendCommandApi(cluster || "", levelName ?? "", command)
             .then(resp =>{
                 if (resp.code === 200) {
                     message.success(t('tooManyItems.sendSuccess'))

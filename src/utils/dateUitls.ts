@@ -1,7 +1,7 @@
 function add0(m: number | string) {
     return Number(m) < 10 ? `0${m}` : m
 }
-function format(unix: any) {
+function format(unix: number | string | Date) {
     // shijianchuo是整数，否则要parseInt转换
     const time = new Date(unix);
     const y = time.getFullYear();
@@ -14,18 +14,18 @@ function format(unix: any) {
     return `${y}-${add0(m)}-${add0(d)}`
 }
 
-function translateFormat(unixs: any) {
-    return unixs.map((unix: any) => format(unix))
+function translateFormat(unixs: (number | string | Date)[]) {
+    return unixs.map((unix: number | string | Date) => format(unix))
 }
 /**
  * 日期范围工具类
  */
-export function startTime(time: any) {
+export function startTime(time: number | string | Date) {
     const nowTimeDate = new Date(time)
     return nowTimeDate.setHours(0, 0, 0, 0)
 }
 
-export function endTime(time: any) {
+export function endTime(time: number | string | Date) {
     const nowTimeDate = new Date(time)
     return nowTimeDate.setHours(23, 59, 59, 999)
 }
@@ -186,7 +186,7 @@ export function getEndLastMonth() {
  * @param year 年
  * @param month 月
  * */
-export function getPriorMonthFirstDay(year: any, month: any) {
+export function getPriorMonthFirstDay(year: number, month: number) {
     // 年份为0代表,是本年的第一月,所以不能减
     if (month === 0) {
         month = 11; // 月份为上年的最后月份
@@ -201,7 +201,7 @@ export function getPriorMonthFirstDay(year: any, month: any) {
 };
 
 
-function timestampToString(timestamp: any) {
+function timestampToString(timestamp: number | string | Date) {
     const date = new Date(timestamp);
     const year = date.getFullYear();
     const month = date.getMonth() + 1; // 月份从 0 开始，需要加 1
@@ -241,7 +241,7 @@ function generateUUID() {
     buffer[8] = (buffer[8] & 0x3f) | 0x80;
 
     const hexCodes = Array.from(buffer)
-        .map((byte: any) => byte.toString(16).padStart(2, '0'));
+        .map((byte: number) => byte.toString(16).padStart(2, '0'));
 
     const uuid = hexCodes.join('');
     // eslint-disable-next-line consistent-return

@@ -15,7 +15,15 @@ import {getAllOnlinePlayersApi, getOnlinePlayersApi} from "../../../api/onlinPla
 import PlayerBtn from "./PlayerBtn.tsx";
 import PlayerDetailDrawer from "./PlayerDetailDrawer.tsx";
 import {Card} from "antd";
+import type {Player} from "../../../types";
+import type {ApiResponse} from "../../../type";
 
+interface LevelInfo {
+    key: string;
+    levelName: string;
+    status?: boolean;
+    [key: string]: unknown;
+}
 
 const Online = () => {
     const {t} = useTranslation()
@@ -24,20 +32,20 @@ const Online = () => {
     const [loading, setLoading] = useState(true)
     const [spin, setSpin] = useState(false)
 
-    const levels = useLevelsStore((state: any) => state.levels)
-    const playerList = usePlayerListStore((state: any) => state.playerList)
-    const setPlayerList = usePlayerListStore((state: any) => state.setPlayerList)
+    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[]
+    const playerList = usePlayerListStore((state) => state.playerList)
+    const setPlayerList = usePlayerListStore((state) => state.setPlayerList)
 
     const notHasLevels = levels === undefined || levels === null || levels.length === 0
     const [levelName, setLevelName] = useState(notHasLevels ? "" : levels[0].key)
-    const [detailPlayer, setDetailPlayer] = useState<any>(null)
+    const [detailPlayer, setDetailPlayer] = useState<Player | null>(null)
 
     useEffect(() => {
         setLoading(true)
         getAllOnlinePlayersApi(cluster || "")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<Player[]>) => {
                 if (resp.code === 200) {
-                    setPlayerList(resp.data)
+                    setPlayerList(resp.data ?? [])
                 }
                 setLoading(false)
             })
@@ -47,9 +55,9 @@ const Online = () => {
     function queryPlayers() {
         setSpin(true)
         getOnlinePlayersApi(cluster || "", levelName)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<Player[]>) => {
                 if (resp.code === 200) {
-                    setPlayerList(resp.data)
+                    setPlayerList(resp.data ?? [])
                 }
                 setSpin(false)
             })
@@ -58,15 +66,15 @@ const Online = () => {
     function queryAllPlayers() {
         setSpin(true)
         getAllOnlinePlayersApi(cluster || "")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<Player[]>) => {
                 if (resp.code === 200) {
-                    setPlayerList(resp.data)
+                    setPlayerList(resp.data ?? [])
                 }
                 setSpin(false)
             })
     }
 
-    const handleChange = (value: any) => {
+    const handleChange = (value: string) => {
         setLevelName(value)
     }
 
@@ -80,7 +88,7 @@ const Online = () => {
                     }}
                     onChange={handleChange}
                     defaultValue={notHasLevels ? "" : levels[0].levelName}
-                    options={levels.map((level: any) => ({
+                    options={levels.map((level: LevelInfo) => ({
                         value: level.key,
                         label: level.levelName,
                     }))}
@@ -109,7 +117,7 @@ const Online = () => {
                                 pageSizeOptions: [5, 10, 20, 50, 100]
                             }}
                             dataSource={playerList}
-                            renderItem={(item: any) => (
+                            renderItem={(item: Player) => (
                                 <List.Item>
                                     <Space align="center" size={'middle'}>
                                         <div>

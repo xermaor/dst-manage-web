@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { message } from 'antd';
+import axios from 'axios';
 import { http } from '../utils/http';
 import i18next from '../locales/i18n.tsx';
 
@@ -38,8 +39,8 @@ export const useUserStore = create<UserState>((set) => ({
             } else {
                 set({ user: null, loading: false, initialized: true });
             }
-        } catch (err: any) {
-            const status = err.response?.status;
+        } catch (err: unknown) {
+            const status = axios.isAxiosError(err) ? err.response?.status : undefined;
 
             // 401 会被 http 拦截器处理，自动跳转登录页
             // 这里只处理 500 错误

@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState, type Dispatch, type RefObject, type SetStateAction} from "react";
 import { Badge, Button, Drawer, message, Popconfirm, Space, Spin, Typography } from "antd";
 import {useTranslation} from "react-i18next";
 import {useParams} from "react-router-dom";
@@ -9,10 +9,11 @@ import {updateModApi} from "../../../api/modApi.tsx";
 import OptionSelect from "./OptionsSelect/index.tsx";
 import i18n from "i18next";
 import {useModPreferences} from "../../../hooks/useModPreferences";
+import type {ApiResult, ModConfigValues, ModInfo as ModInfoType} from "../types";
 
 const { Paragraph } = Typography;
 
-const ModInfo = ({mod}: any) => {
+const ModInfo = ({mod}: {mod: ModInfoType}) => {
     const {t} = useTranslation()
     return (
         <>
@@ -32,7 +33,7 @@ const ModInfo = ({mod}: any) => {
                 </div>
                 <div>
                     <span>{t('mod.version')}: {mod?.mod_config?.version}</span>
-                    <div>{t('mod.lasttime')}: {timestampToString(mod.last_time * 1000)}</div>
+                    <div>{t('mod.lasttime')}: {timestampToString(mod.last_time! * 1000)}</div>
                     <span>{mod?.mod_config?.dont_starve_compatible === true && <span>{t('mod.dst.compatible')}</span>}</span>
                     <span>{mod?.mod_config?.dont_starve_compatible === false && <span>-</span>}</span>
                 </div>
@@ -48,7 +49,15 @@ const ModInfo = ({mod}: any) => {
 }
 
 
-export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}: any) => {
+interface ModConfigOptionsProps {
+    mod: ModInfoType;
+    setMod?: Dispatch<SetStateAction<ModInfoType>>;
+    setModList: Dispatch<SetStateAction<ModInfoType[]>>;
+    defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>;
+    modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>;
+}
+
+export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}: ModConfigOptionsProps) => {
 
     const {cluster} = useParams()
     const {t} = useTranslation()
@@ -63,17 +72,17 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}:
     function updateMod() {
         setSpinning(true)
         updateModApi(cluster, mod.modid, lang)
-            .then((resp: any) => {
+            .then((resp: ApiResult<ModInfoType>) => {
                 if (resp.code === 200) {
                     const newMod = resp.data
                     newMod.installed = true
-                    setModList((current: any) => {
+                    setModList((current) => {
                         let index = 0;
                         // eslint-disable-next-line no-plusplus
                         for (let i = 0; i < current.length; i++) {
                             if (current[i].modid === newMod.modid) {
                                 index = i
-                                if (current.enable) {
+                                if ((current as ModInfoType[] & {enable?: boolean}).enable) {
                                     newMod.enable = true
                                 }
                             }
@@ -101,7 +110,7 @@ export default ({mod, setModList, defaultConfigOptionsRef, modConfigOptionsRef}:
             } else {
                 message.error(t('mod.preference.save.error'))
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Save preference error:', error)
             message.error(t('mod.preference.save.error'))
         } finally {

@@ -1,6 +1,6 @@
 import {http} from "../utils/http";
 
-async function getAnnounceSettingApi(cluster: any) {
+async function getAnnounceSettingApi(cluster: string | undefined) {
     const url = '/api/game/announce/setting'
     const response = await http.get(url,{
         headers: {
@@ -10,7 +10,7 @@ async function getAnnounceSettingApi(cluster: any) {
     return response.data
 }
 
-async function saveAnnounceSettingApi(cluster: any, data: any) {
+async function saveAnnounceSettingApi(cluster: string | undefined, data: unknown) {
     const url = `/api/game/announce/setting`
     const response = await http.post(url,data,{
         headers: {

@@ -11,7 +11,9 @@ import {
     Col,
     Space,
     Upload,
-    Card
+    Card,
+    type FormInstance,
+    type FormListFieldData
 } from 'antd';
 import {
     PlusOutlined,
@@ -35,8 +37,12 @@ interface NameListProps {
     saveApi: (cluster: string, list: PlayerListResponse) => Promise<ApiResponse<void>>;
 }
 
+interface NameListFormValues {
+    list: PlayerListResponse;
+}
+
 interface ReadTxtFileProps {
-    form: any;
+    form: FormInstance<NameListFormValues>;
 }
 
 const ReadTxtFileWithAntd: React.FC<ReadTxtFileProps> = ({form}) => {
@@ -52,7 +58,7 @@ const ReadTxtFileWithAntd: React.FC<ReadTxtFileProps> = ({form}) => {
                 .filter((line) => line.trim() !== '');
             console.log(lines);
             setFileLines(lines);
-            let list = form.getFieldValue("list");
+            let list = form.getFieldValue("list") as PlayerListResponse | undefined;
             if (!list) {
                 list = [];
             }
@@ -88,7 +94,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
     const [batchText, setBatchText] = useState<string>('');
     const [searchText, setSearchText] = useState<string>('');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<NameListFormValues>();
     const lines = tips.split("\n");
 
     const fetchData = useCallback(async () => {
@@ -127,13 +133,13 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
         }
     }, [cluster, saveApi, t]);
 
-    const onFinish = (values: { list: PlayerListResponse }) => {
+    const onFinish = (values: NameListFormValues) => {
         console.log('Received values of form:', values);
         saveData(values.list);
     };
 
     const handleExport = () => {
-        const list = form.getFieldValue("list") || [];
+        const list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
         const content = list.join('\n');
         const blob = new Blob([content], {type: 'text/plain'});
         const url = URL.createObjectURL(blob);
@@ -155,7 +161,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
             .map(line => line.trim())
             .filter(line => line !== '');
 
-        let list = form.getFieldValue("list") || [];
+        let list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
         form.setFieldsValue({
             list: [...list, ...lines]
         });
@@ -164,7 +170,7 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
     };
 
     const handleSort = () => {
-        const list = form.getFieldValue("list") || [];
+        const list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
         let sortedList = [...list];
 
         if (sortOrder === 'asc') {
@@ -180,12 +186,12 @@ const NameList: React.FC<NameListProps> = ({title, tips, getApi, saveApi}) => {
         });
     };
 
-    const getFilteredFields = (fields: any[]) => {
+    const getFilteredFields = (fields: FormListFieldData[]) => {
         if (!searchText.trim()) {
             return fields;
         }
 
-        const list = form.getFieldValue("list") || [];
+        const list = (form.getFieldValue("list") as PlayerListResponse | undefined) || [];
         return fields.filter((field) => {
             const value = list[field.name];
             return value && value.toLowerCase().includes(searchText.toLowerCase());

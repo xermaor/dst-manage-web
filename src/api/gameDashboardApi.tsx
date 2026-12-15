@@ -1,6 +1,6 @@
 import { http } from "../utils/http";
 
-export async function getGameDashboardApi(cluster: any) {
+export async function getGameDashboardApi(cluster: string | undefined) {
     const url = '/api/game/dashboard'
 
     const response = await http.get(url,{

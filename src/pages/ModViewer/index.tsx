@@ -2,6 +2,7 @@ import {Button, Card, Col, Divider, Drawer, Form, Image, Row, Select, Switch} fr
 import React, {RefObject, useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {getMyModInfoList} from "../../api/modApi.tsx";
+import type {ApiResponse} from "../../types";
 import {parse} from "lua-json";
 import {useParams} from "react-router-dom";
 
@@ -55,6 +56,9 @@ interface ConfigurationOption {
     options: ConfigurationOptionItem[];
 }
 
+type ModOptionValue = string | boolean | number;
+type ModoverridesMap = Map<string, Record<string, ModOptionValue>>;
+
 function generateUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
         const r = (Math.random() * 16) | 0;
@@ -71,7 +75,6 @@ const ModItem2: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = ({
         setModoverridesMap(parseModoverrides(valueRef.current || "return{}"))
         // console.log(parseModoverrides(valueRef.current))
     }, [valueRef.current]);
-    // @ts-ignore
     return (
         <>
             <Card bordered={true} bodyStyle={{
@@ -92,7 +95,7 @@ const ModItem2: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = ({
                         <div style={{float: "right"}}>
                             <div style={{paddingBottom: 8}}>
                                 <Switch checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')}
-                                        defaultValue={modoverridesMap?.has(modInfo.modid)}/>
+                                        defaultValue={modoverridesMap?.has(modInfo.modid ?? '')}/>
                             </div>
                             <Button type="link" onClick={() => setOpen1(true)}>{t('modViewer.configure')}</Button>
                         </div>
@@ -114,17 +117,16 @@ const ModItem2: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = ({
     )
 }
 
-function parseModoverrides(modoverrides: string) {
+function parseModoverrides(modoverrides: string): ModoverridesMap {
     try {
-        const result = parse(modoverrides);
+        const result = parse(modoverrides) as Record<string, { configuration_options?: Record<string, ModOptionValue> }>;
         const keys = Object.keys(result)
-        const workshopMap = new Map();
+        const workshopMap: ModoverridesMap = new Map();
         keys.forEach(workshopId => {
-            // @ts-ignore
             workshopMap.set(workshopId.replace('workshop-', '').replace('"', '').replace('"', ''), {...result[workshopId].configuration_options})
         })
         return workshopMap
-    } catch (error) {
+    } catch (error: unknown) {
         console.log(error)
         return new Map()
     }
@@ -132,8 +134,7 @@ function parseModoverrides(modoverrides: string) {
 
 const ModOptions: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = ({modInfo, valueRef}) => {
     const {t} = useTranslation();
-    // @ts-ignore
-    const [modoverridesMap, setModoverridesMap] = useState<Map<any, any>>()
+    const [modoverridesMap, setModoverridesMap] = useState<ModoverridesMap>()
     useEffect(() => {
         const map = parseModoverrides(valueRef.current || "return{}");
         // console.log(map)
@@ -178,9 +179,9 @@ const ModOptions: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = 
                                 </Divider>
                             </div>
                         }
-                        let defaultValue: string | boolean | number
-                        if (modoverridesMap?.has(modInfo.modid)) {
-                            defaultValue = modoverridesMap?.get(modInfo.modid)[item.name]
+                        let defaultValue: string | boolean | number | undefined
+                        if (modoverridesMap?.has(modInfo.modid ?? '')) {
+                            defaultValue = modoverridesMap.get(modInfo.modid ?? '')?.[item.name]
                         } else {
                             defaultValue = item.default
                         }
@@ -196,12 +197,12 @@ const ModOptions: React.FC<{ modInfo: ModInfo, valueRef: RefObject<string> }> = 
     )
 }
 
-const Select4: React.FC<{ item: ConfigurationOption, defaultValue: string | boolean | number }> = ({
+const Select4: React.FC<{ item: ConfigurationOption, defaultValue: string | boolean | number | undefined }> = ({
                                                                                                        item,
                                                                                                        defaultValue
                                                                                                    }) => {
 
-    function checkDefault(defaultValue1: any, defaultValue2: any) {
+    function checkDefault(defaultValue1: string | boolean | number | undefined, defaultValue2: number | boolean | null | undefined) {
         if (defaultValue1 === undefined || defaultValue2 === null) {
             return true
         }
@@ -210,7 +211,6 @@ const Select4: React.FC<{ item: ConfigurationOption, defaultValue: string | bool
 
     const [isDefault, setIsDefault] = useState(checkDefault(defaultValue, item.default))
 
-    // @ts-ignore
     return <>
         {typeof item.default === 'object' && (
             <>
@@ -235,11 +235,10 @@ const Select4: React.FC<{ item: ConfigurationOption, defaultValue: string | bool
                     onChange={(value) => {
                         setIsDefault(value === item.default)
                     }}
-                    // @ts-ignore
-                    options={Array.isArray(item?.options) && item?.options.map(option => ({
-                        value: option.data,
+                    options={Array.isArray(item?.options) ? item.options.map(option => ({
+                        value: option.data as string | number,
                         label: option.description,
-                    }))}
+                    })) : []}
                 />
             </Form.Item>
         )}
@@ -253,7 +252,7 @@ const ModViewer: React.FC<{ valueRef?: RefObject<string> }> = ({valueRef = { cur
 
     useEffect(() => {
         getMyModInfoList(cluster || "")
-            .then(resp => {
+            .then((resp: ApiResponse<ModInfo[]>) => {
                 if (resp.code === 200) {
                     const data = resp.data
                     sort(data, valueRef.current || 'return {}')
@@ -265,7 +264,7 @@ const ModViewer: React.FC<{ valueRef?: RefObject<string> }> = ({valueRef = { cur
     function sort(modList: ModInfo[], modoverrides: string) {
         const map = parseModoverrides(modoverrides);
         modList.forEach(mod => {
-            mod.enable = !!map?.has(mod.modid);
+            mod.enable = !!map?.has(mod.modid ?? '');
         })
         modList.sort((a, b) => {
             if (a.enable === b.enable) {

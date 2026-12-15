@@ -2,12 +2,24 @@ import {useTranslation} from "react-i18next";
 
 import EChartComponent from "./EChartComponent.tsx";
 import {Card} from "antd";
+import type {EChartsOption} from "echarts";
 
-export default ({chartData, title}: any) => {
+export interface ActivePlayerChartData {
+    xData: string[];
+    y1: number[];
+    y2: number[];
+}
+
+interface ActivePlayerChartProps {
+    chartData: ActivePlayerChartData;
+    title: string;
+}
+
+export default ({chartData, title}: ActivePlayerChartProps) => {
     const {t} = useTranslation()
 
     console.log(chartData)
-    const options = {
+    const options: EChartsOption = {
         tooltip: {
             trigger: 'axis'
         },

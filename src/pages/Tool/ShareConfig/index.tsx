@@ -2,13 +2,20 @@ import {useEffect, useRef, useState} from "react";
 import {Alert, Button, Input, message, Skeleton, Space, Spin, Switch, type InputRef} from "antd";
 import {useTranslation} from "react-i18next";
 import {enableKeyCerApi, getKeyCerApi, importClusterApi, reflushKeyCerApi} from "../../../api/shareApi";
+import type {ApiResponse} from "../../../types";
 import HiddenText from "../../Home/HiddenText/HiddenText";
 
+interface KeyCer {
+    enable?: string;
+    ip?: string;
+    port?: number | string;
+    key?: string;
+}
 
 export default ()=>{
     const {t} = useTranslation()
 
-    const [keyCer, setKeyCer] = useState<any>({})
+    const [keyCer, setKeyCer] = useState<KeyCer>({})
     const inputRef = useRef<InputRef>(null);
 
     const [spin, setSpin] = useState(false);
@@ -17,7 +24,7 @@ export default ()=>{
     useEffect(()=>{
         setLoading(true)
         getKeyCerApi()
-            .then((resp: any)=>{
+            .then((resp: ApiResponse<KeyCer>)=>{
                 if (resp.code === 200) {
                     setKeyCer(resp.data)
                 }
@@ -38,7 +45,7 @@ export default ()=>{
                                 <Input ref={inputRef} placeholder={t('tool.share.linkPlaceholder')}/>
                                 <Button type="primary" onClick={()=>{
                                     importClusterApi(inputRef.current?.input?.value || '')
-                                        .then((resp: any)=>{
+                                        .then((resp: ApiResponse<unknown>)=>{
                                             if (resp.code === 200) {
                                                 message.success(t('tool.share.importSuccess'))
                                             } else {
@@ -52,10 +59,10 @@ export default ()=>{
                             <h4>{t('tool.share.myShareLink')}</h4>
                             <Space size={8} wrap>
                                 <Switch checked={keyCer.enable === "1"} checkedChildren={t('switch.open')} unCheckedChildren={t('switch.close')}
-                                        onChange={(checked: any)=>{
+                                        onChange={(checked: boolean)=>{
                                             setSpin(true)
                                             enableKeyCerApi(checked)
-                                                .then((resp: any)=>{
+                                                .then((resp: ApiResponse<KeyCer>)=>{
                                                     if (resp.code === 200) {
                                                         setKeyCer(resp.data)
                                                     }
@@ -66,7 +73,7 @@ export default ()=>{
                                 <Button size={'small'} type={"primary"} onClick={()=>{
                                     setSpin(true)
                                     reflushKeyCerApi()
-                                        .then((resp: any)=>{
+                                        .then((resp: ApiResponse<KeyCer>)=>{
                                             if (resp.code === 200) {
                                                 setKeyCer(resp.data)
                                             }

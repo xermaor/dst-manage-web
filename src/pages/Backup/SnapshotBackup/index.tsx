@@ -5,6 +5,18 @@ import {useTranslation} from "react-i18next";
 import {Alert, Button, Form, InputNumber, message, Skeleton, Switch} from "antd";
 import {getBackupSnapshotsSettingApi, saveBackupSnapshotsSettingApi} from "../../../api/backupApi.tsx";
 
+interface SnapshotSettings {
+    enable?: boolean;
+    isCSave?: boolean;
+    interval?: number;
+    maxSnapshots?: number;
+}
+
+interface SnapshotSettingResponse {
+    code: number;
+    msg?: string;
+    data?: SnapshotSettings;
+}
 
 export default () => {
 
@@ -16,8 +28,8 @@ export default () => {
     useEffect(() => {
         setLoading(true)
         getBackupSnapshotsSettingApi(cluster)
-            .then((resp: any) => {
-                if (resp.code === 200) {
+            .then((resp: SnapshotSettingResponse) => {
+                if (resp.code === 200 && resp.data) {
                     if (resp.data.interval === 0) {
                         resp.data.interval = 36
                     }
@@ -33,8 +45,9 @@ export default () => {
     }, [])
 
     function save() {
-        saveBackupSnapshotsSettingApi(cluster, form.getFieldsValue())
-            .then((resp: any) => {
+        const values = form.getFieldsValue() as SnapshotSettings;
+        saveBackupSnapshotsSettingApi(cluster, values)
+            .then((resp: SnapshotSettingResponse) => {
                 if (resp.code === 200) {
                     message.success(t('backup.save.ok'))
                 } else {

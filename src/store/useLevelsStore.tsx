@@ -1,11 +1,20 @@
-// @ts-ignore
 import {http} from "../utils/http";
 
 import {create} from 'zustand'
 
 import {StateCreator} from 'zustand'
+import type { ApiResponse } from "../types";
+import type { LevelData } from "../type";
 
-type Level = Record<string, any> // 替换成你的具体类型
+export type Level = Partial<LevelData> & {
+    key?: string;
+    uuid?: string;
+    levelName?: string;
+    location?: string;
+    ps?: string;
+    Ps?: string;
+    status?: boolean;
+};
 
 interface LevelsStore {
     levels: Level[]
@@ -14,7 +23,7 @@ interface LevelsStore {
     reFlushLevels: (cluster: string) => Promise<Level[]>
 }
 
-async function getLevelApi(cluster: string) {
+async function getLevelApi(cluster: string): Promise<ApiResponse<Level[]>> {
     const url = '/api/cluster/level'
     const response = await http.get(url, {
         headers: {
@@ -28,7 +37,7 @@ async function getLevelApi(cluster: string) {
 const fetchLevelApi = async (cluster: string): Promise<Level[]> => {
     const levelResp = await getLevelApi(cluster)
     if (levelResp.code === 200) {
-        return levelResp.data
+        return levelResp.data ?? []
     }
     return []
 }

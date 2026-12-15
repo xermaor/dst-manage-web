@@ -1,5 +1,5 @@
 import {useTranslation} from "react-i18next";
-import {Dropdown} from "antd";
+import {Dropdown, type MenuProps} from "antd";
 import {TranslationOutlined} from "@ant-design/icons";
 
 export const LANGUAGES = [
@@ -13,8 +13,7 @@ export const LANGUAGES = [
 export const ToggleLanguage = () => {
 
     const {i18n} = useTranslation();
-    // @ts-ignore
-    const onClick = ({key}) => {
+    const onClick: MenuProps['onClick'] = ({key}) => {
         localStorage.setItem('language', key)
         i18n.changeLanguage(key)
     };

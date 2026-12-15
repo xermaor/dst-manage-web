@@ -16,6 +16,12 @@ type LevelDataOverride = {
     overrides?: Record<string, string>;
 };
 
+interface LevelListEntry {
+    levelName: string;
+    uuid: string;
+    leveldataoverride?: string;
+}
+
 function getLevelObject(value: string): LevelDataOverride {
     if (!value) return {};
     value = value.replace(/\n/g, "");
@@ -43,7 +49,7 @@ export default () => {
         try {
             const resp = await getLevelListApi();
             if (resp.code === 200) {
-                const newLevels: Level[] = resp.data.map((l: any) => {
+                const newLevels: Level[] = resp.data.map((l: LevelListEntry) => {
                     // leveldataoverride 可能为空、"return {}" 等
                     const raw = (l.leveldataoverride && l.leveldataoverride.trim()) ? l.leveldataoverride : "";
                     let location: string = "forest"; // 默认 forest（和你之前逻辑一致）

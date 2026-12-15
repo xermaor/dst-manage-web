@@ -1,6 +1,14 @@
 import {http} from "../utils/http";
 
-async function getWebLinkListApi(cluster: any) {
+export interface WebLinkItem {
+    ID?: number | string;
+    title: string;
+    url: string;
+    width?: number | string;
+    height?: number | string;
+}
+
+async function getWebLinkListApi(cluster: string | undefined) {
     const url = '/api/web/link'
     const response = await http.get(url,{
         headers: {
@@ -10,7 +18,7 @@ async function getWebLinkListApi(cluster: any) {
     return response.data
 }
 
-async function addWebLinkApi(cluster: any, webLink: any) {
+async function addWebLinkApi(cluster: string | undefined, webLink: WebLinkItem) {
     const url = '/api/web/link'
     const response = await http.post(url,webLink,{
         headers: {
@@ -20,7 +28,7 @@ async function addWebLinkApi(cluster: any, webLink: any) {
     return response.data
 }
 
-async function deleteWebLinkApi(cluster: any, ID: any) {
+async function deleteWebLinkApi(cluster: string | undefined, ID: number | string) {
     const url = `/api/web/link?ID=${ID}`
     const response = await http.delete(url,{
         headers: {

@@ -1,6 +1,13 @@
 import { http } from "../utils/http";
 
-async function createBackupApi(cluster: any) {
+export interface BackupSnapshotSetting {
+    enable?: number | boolean;
+    isCSave?: number | boolean;
+    interval?: number;
+    maxSnapshots?: number;
+}
+
+async function createBackupApi(cluster: string | undefined) {
     const url = '/api/game/backup'
     const response = await http.post(url,null,{
         headers: {
@@ -10,7 +17,7 @@ async function createBackupApi(cluster: any) {
     return response.data
 }
 
-async function getBackupApi(cluster: any) {
+async function getBackupApi(cluster: string | undefined) {
     const url = '/api/game/backup'
     const response = await http.get(url,{
         params: { _t: Date.now() },
@@ -21,7 +28,7 @@ async function getBackupApi(cluster: any) {
     return response.data
 }
 
-async function deleteBackupApi(cluster: any,names: any) {
+async function deleteBackupApi(cluster: string | undefined,names: string[]) {
     const url = '/api/game/backup'
     const response = await http.delete(url, {
         data: {
@@ -34,7 +41,7 @@ async function deleteBackupApi(cluster: any,names: any) {
     return response.data
 }
 
-async function renameBackupApi(cluster: any,data: any) {
+async function renameBackupApi(cluster: string | undefined,data: unknown) {
     const url = '/api/game/backup'
     const response = await http.put(url, data,{
         headers: {
@@ -44,7 +51,7 @@ async function renameBackupApi(cluster: any,data: any) {
     return response.data
 }
 
-async function restoreBackupApi(cluster: any,fileName: any) {
+async function restoreBackupApi(cluster: string | undefined,fileName: string) {
     const response = await http.get('/api/game/backup/restore', {
         params: { backupName: fileName },
         headers: {
@@ -54,7 +61,7 @@ async function restoreBackupApi(cluster: any,fileName: any) {
     return response.data
 }
 
-async function getBackupSnapshotsSettingApi(cluster: any) {
+async function getBackupSnapshotsSettingApi(cluster: string | undefined) {
     const url = '/api/game/backup/snapshot/setting'
     const response = await http.get(url,{
         headers: {
@@ -64,7 +71,7 @@ async function getBackupSnapshotsSettingApi(cluster: any) {
     return response.data
 }
 
-async function saveBackupSnapshotsSettingApi(cluster: any, data: any) {
+async function saveBackupSnapshotsSettingApi(cluster: string | undefined, data: BackupSnapshotSetting) {
     if (data.enable) {
         data.enable = 1
     } else {
@@ -84,7 +91,7 @@ async function saveBackupSnapshotsSettingApi(cluster: any, data: any) {
     return response.data
 }
 
-async function getBackupSnapshotsList(cluster: any) {
+async function getBackupSnapshotsList(cluster: string | undefined) {
     const url = '/api/game/backup/snapshot/list'
     const response = await http.get(url,{
         params: { _t: Date.now() },

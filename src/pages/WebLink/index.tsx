@@ -4,19 +4,28 @@ import {Tabs} from "antd";
 
 import EmbeddedPage from "../System/EmbeddedPage.tsx";
 import {getWebLinkListApi} from "../../api/WebLinkApi.tsx";
+import type {ApiResponse} from "../../types";
+
+interface WebLinkItem {
+    ID: number | string;
+    title: string;
+    url: string;
+    width: string | number;
+    height: string | number;
+}
 
 export default () => {
     // "https://dstserverlist.top/"
-    const [links, setLinks] = useState<any[]>([])
+    const [links, setLinks] = useState<WebLinkItem[]>([])
     useEffect(() => {
         getWebLinkListApi("")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<WebLinkItem[]>) => {
                 setLinks(resp.data || [])
-            }).catch((erorr: any) => {
+            }).catch((erorr: unknown) => {
             console.log(erorr)
         })
     }, [])
-    const items = links.map((link: any) => ({
+    const items = links.map((link) => ({
         key: link.url,
         label: link.title,
         children: <div style={{

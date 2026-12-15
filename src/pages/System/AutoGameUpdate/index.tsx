@@ -3,19 +3,20 @@ import {Skeleton, Tabs} from "antd";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {autoCheck2Api} from "../../../api/autoCheckApi.tsx";
-import Recovery from "../AutoGameDown/Recovery.tsx";
+import type {ApiResponse} from "../../../types";
+import Recovery, {type AutoCheckItem} from "../AutoGameDown/Recovery.tsx";
 
 
 export default ()=>{
 
     const {t} = useTranslation()
     const {cluster} = useParams()
-    const [autoChecks, setAutoChecks] = useState<any[]>([])
+    const [autoChecks, setAutoChecks] = useState<AutoCheckItem[]>([])
     const [loading, setLoading] = useState(true)
     useEffect(()=>{
         setLoading(true)
         autoCheck2Api(cluster, "UPDATE_GAME")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<AutoCheckItem[]>) => {
                 if (resp.code === 200) {
                     setAutoChecks(resp.data)
                 }
@@ -32,10 +33,10 @@ export default ()=>{
                         <Tabs
                             defaultActiveKey="1"
 
-                            items={autoChecks.map((autoCheck: any, index: any) => {
+                            items={autoChecks.map((autoCheck, index) => {
                                 return {
                                     label: t('setting.autoGameUpdate.tabLabel'),
-                                    key: index,
+                                    key: String(index),
                                     children: <Recovery isGameUpdate isMod key={index} autoCheck={autoCheck}/>,
                                 }
                             })}

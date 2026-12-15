@@ -3,20 +3,48 @@ import { http } from "../utils/http";
 const dstHomeServerListUrl = "/api/dst/home/server"
 const dstHomeServerDetailUrl = "/api/dst/home/server/detail"
 
-async function getHomeListApi(params: any) {
+export interface DstHomeListParams {
+    name?: string;
+    current?: number;
+    pageSize?: number;
+    mod?: number | string;
+    password?: number | string;
+    sort_way?: number | string;
+    world?: number | string;
+    pvp?: number | string;
+    sort_type?: string;
+    search_type?: number;
+    search_content?: string;
+    page?: number;
+    paginate?: number;
+    [key: string]: unknown;
+}
+
+export interface DstHomeDetailParams {
+    rowId: number | string;
+    region: string;
+}
+
+export interface DstHomeListQuery {
+    current?: number;
+    pageSize?: number;
+    [key: string]: string | number | boolean | undefined;
+}
+
+async function getHomeListApi(params: DstHomeListParams) {
     // const url = '/dst/index/serverlist/getserverlist.html'
     const  _payload = {}; void _payload;
     if (params.mod !== undefined) {
-        params.mod = parseInt(params.mod, 10)
+        params.mod = parseInt(String(params.mod), 10)
     }
     if (params.password !== undefined) {
-        params.password = parseInt(params.password, 10)
+        params.password = parseInt(String(params.password), 10)
     }
     if (params.sort_way !== undefined) {
-        params.sort_way = parseInt(params.sort_way, 10)
+        params.sort_way = parseInt(String(params.sort_way), 10)
     }
     if (params.world !== undefined) {
-        params.world = parseInt(params.world, 10)
+        params.world = parseInt(String(params.world), 10)
     }
 
     const response = await http.post(dstHomeServerListUrl, {
@@ -41,15 +69,15 @@ async function getHomeListApi(params: any) {
     return response.data
 }
 
-export async function dstHomeListApi(params: any) {
+export async function dstHomeListApi(params: DstHomeListParams) {
     const response = await getHomeListApi(params)
     const responseData = JSON.parse(response)
     const fields = responseData.successinfo.fields
     const data = responseData.successinfo.data
 
-    const homelist = data.map((value: any) => {
+    const homelist = data.map((value: unknown[]) => {
         const info: Record<string, unknown> = {}
-        fields.map((key: any, index: any) => {
+        fields.map((key: string, index: number) => {
             info[key] = value[index]
             return key
         })
@@ -68,7 +96,7 @@ export async function dstHomeListApi(params: any) {
     return temp
 }
 
-export async function dstHomeDetailApi(params: any) {
+export async function dstHomeDetailApi(params: DstHomeDetailParams) {
     // const url = '/dst/index/serverlist/getserverdetail.html'
 
     const response = await http.post(dstHomeServerDetailUrl, {
@@ -84,7 +112,7 @@ export async function dstHomeDetailApi(params: any) {
 
 
 
-export async function dstHomeListApi2(params: any) {
+export async function dstHomeListApi2(params: DstHomeListQuery) {
 
     const params2 = new URLSearchParams();
 
@@ -93,7 +121,7 @@ export async function dstHomeListApi2(params: any) {
     for (const key in params) {
         // eslint-disable-next-line no-prototype-builtins
         if (params.hasOwnProperty(key) && params[key] !== undefined) {
-            params2.append(key, params[key]);
+            params2.append(key, String(params[key]));
         }
     }
 
@@ -104,7 +132,7 @@ export async function dstHomeListApi2(params: any) {
     return response.data
 }
 
-export async function dstHomeDetailApi2(rowId: any) {
+export async function dstHomeDetailApi2(rowId: number | string) {
     const url = `/api/dst/home/server/detail2?rowId=${rowId}`
     const response = await http.get(url)
 

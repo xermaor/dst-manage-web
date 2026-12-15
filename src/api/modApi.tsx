@@ -1,6 +1,6 @@
 import { http } from "../utils/http";
 
-async function searchMod(lang: any, cluster: any,text: any, page: any, size: any) {
+async function searchMod(lang: string, cluster: string | undefined,text: string, page: number | string, size: number | string) {
 
     const url = `/api/mod/search?text=${text}&page=${page}&size=${size}&lang=${lang}`
     const response = await http.get(url,{
@@ -11,7 +11,7 @@ async function searchMod(lang: any, cluster: any,text: any, page: any, size: any
     return response.data
 }
 
-async function getModInfo(lang: any,cluster: any,modId: any) {
+async function getModInfo(lang: string,cluster: string | undefined,modId: string) {
     if (lang.includes('zh')) {
         lang = 'zh'
     }
@@ -25,7 +25,7 @@ async function getModInfo(lang: any,cluster: any,modId: any) {
     return response.data
 }
 
-async function deleteModInfo(cluster: any,modId: any) {
+async function deleteModInfo(cluster: string | undefined,modId: string) {
     const url = `/api/mod/${modId}`
     const response = await http.delete(url,{
         headers: {
@@ -35,7 +35,7 @@ async function deleteModInfo(cluster: any,modId: any) {
     return response.data
 }
 
-async function getMyModInfoList(cluster: any) {
+async function getMyModInfoList(cluster: string | undefined) {
     const url = '/api/mod'
     const response = await http.get(url,{
         headers: {
@@ -45,7 +45,7 @@ async function getMyModInfoList(cluster: any) {
     return response.data
 }
 
-async function deleteStepupWorkshopApi(cluster: any) {
+async function deleteStepupWorkshopApi(cluster: string | undefined) {
     const url = '/api/mod/setup/workshop'
     const response = await http.delete(url,{
         headers: {
@@ -54,7 +54,7 @@ async function deleteStepupWorkshopApi(cluster: any) {
     })
     return response.data
 }
-async function updateModinfosApi(lang: any) {
+async function updateModinfosApi(lang: string) {
     if (lang.includes('zh')) {
         lang = 'zh'
     }
@@ -64,7 +64,7 @@ async function updateModinfosApi(lang: any) {
 }
 
 
-async function getModInfoFileApi(cluster: any,modId: any) {
+async function getModInfoFileApi(cluster: string | undefined,modId: string) {
     const url = `/api/mod/modinfo/${modId}`
     const response = await http.get(url,{
         headers: {
@@ -74,7 +74,7 @@ async function getModInfoFileApi(cluster: any,modId: any) {
     return response.data
 }
 
-async function updateModApi(cluster: any,modId: any, lang: any) {
+async function updateModApi(cluster: string | undefined,modId: string, lang: string) {
     if (lang.includes('zh')) {
         lang = 'zh'
     }
@@ -87,7 +87,7 @@ async function updateModApi(cluster: any,modId: any, lang: any) {
     return response.data
 }
 
-async function addModInfoFileApi(cluster: any,data: any) {
+async function addModInfoFileApi(cluster: string | undefined,data: unknown) {
     const url = `/api/mod/modinfo/file`
     const response = await http.post(url,data,{
         headers: {
@@ -97,7 +97,7 @@ async function addModInfoFileApi(cluster: any,data: any) {
     return response.data
 }
 
-async function getUgcModAcfApi(cluster: any, levelName: any) {
+async function getUgcModAcfApi(cluster: string | undefined, levelName: string) {
     const url = `/api/mod/ugc/acf?levelName=${levelName}`
     const response = await http.get(url,{
         headers: {
@@ -107,7 +107,7 @@ async function getUgcModAcfApi(cluster: any, levelName: any) {
     return response.data
 }
 
-async function deleteUgcModAcfFileApi(cluster: any, levelName: any, workshopId: any) {
+async function deleteUgcModAcfFileApi(cluster: string | undefined, levelName: string, workshopId: string) {
     const url = `/api/mod/ugc?levelName=${levelName}&workshopId=${workshopId}`
     const response = await http.delete(url,{
         headers: {

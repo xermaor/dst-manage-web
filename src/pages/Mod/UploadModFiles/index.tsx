@@ -5,7 +5,7 @@
 // import axios from "axios";
 //
 // const App = () => {
-//     const [fileList, setFileList] = useState<any[]>([]);
+//     const [fileList, setFileList] = useState<File[]>([]);
 //     const [uploading, setUploading] = useState(false);
 //     const handleUpload = () => {
 //         const formData = new FormData();
@@ -54,22 +54,22 @@
 
 
 
-import {useState} from "react";
+import {useState, type ChangeEvent} from "react";
 import {Button} from "antd";
 import axios from "axios";
 
 const FileUpload = () => {
-    const [files, setFiles] = useState<any[]>([]);
+    const [files, setFiles] = useState<File[]>([]);
 
-    const handleFileChange = (event: any) => {
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
         const selectedFiles = event.target.files;
-        const fileArray = Array.from(selectedFiles);  // 将 FileList 转为数组
+        const fileArray = selectedFiles ? Array.from(selectedFiles) : [];  // 将 FileList 转为数组
         setFiles(fileArray);
     };
 
     const handleUpload = async () => {
         const formData = new FormData();
-        files.forEach((file: any) => {
+        files.forEach((file) => {
             const filePath = file.webkitRelativePath || file.name; // Get the file path including directory structure
             formData.append('files', file, );
             formData.append('filePaths', filePath);
@@ -82,7 +82,7 @@ const FileUpload = () => {
                 },
             });
             alert('Upload successful');
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error uploading files:', error);
         }
     };

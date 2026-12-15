@@ -1,12 +1,23 @@
 
 import EChartComponent from "./EChartComponent.tsx";
 import {Card} from "antd";
+import type {EChartsOption} from "echarts";
 
-export default ({chartData, title}: any) => {
+export interface TopNPlayerItem {
+    name: string;
+    count: number;
+}
 
-    let ydata = chartData?.map((item: any)=>item?.name)?.reverse();
-    let xdata = chartData?.map((item: any)=>item?.count)?.reverse();
-    const options = {
+interface TopNPlayerChartProps {
+    chartData: TopNPlayerItem[];
+    title: string;
+}
+
+export default ({chartData, title}: TopNPlayerChartProps) => {
+
+    let ydata = chartData?.map((item)=>item?.name)?.reverse();
+    let xdata = chartData?.map((item)=>item?.count)?.reverse();
+    const options: EChartsOption = {
         tooltip: {
             trigger: "axis",
         },
@@ -32,10 +43,9 @@ export default ({chartData, title}: any) => {
             },
             axisLabel: {
                 margin: 100,
-                barWidth: 20,
                 align: "left",
                 overflow: "truncate",
-                formatter: function (value: any, index: any) {
+                formatter: function (value: string, index: number) {
                     let ind = index + 1;
                     if (ind === ydata.length) {
                         return "{one|" + (ydata.length - index) + "} {a|" + value + "}";
@@ -129,7 +139,6 @@ export default ({chartData, title}: any) => {
             },
             barWidth: 16,
             itemStyle: {
-                marginLeft: 12,
                 color: "#5B8FF9",
                 borderRadius: [5, 5, 5, 5]
             },

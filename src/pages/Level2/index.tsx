@@ -27,6 +27,7 @@ import {useParams} from "react-router-dom";
 
 import axios from "axios";
 import LevelViewer from "./LevelViewer.tsx";
+import type {WorldSetting, PorklandSetting} from "./LevelViewer.tsx";
 import {getLevelListApi, createLevelApi, deleteLevelApi, updateLevelsApi} from "../../api/levelApi";
 import type {LevelData, LevelServerIni} from "../../type";
 import {cave, forest, porkland} from "../../utils/dst";
@@ -48,8 +49,8 @@ const LevelTags: React.FC<LevelTagsProps> = ({isMaster, serverPort}) => {
 };
 
 interface LevelItemProps {
-    dstWorldSetting?: Record<string, object>
-    porklandSetting?: Record<string, object>
+    dstWorldSetting: WorldSetting
+    porklandSetting?: PorklandSetting
     levelName: string,
     level: LevelData,
     changeLevel: (levelName: string, newValue: Record<string, unknown>) => void,
@@ -60,7 +61,7 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
     const {t} = useTranslation();
     useEffect(() => {
     }, [level]);
-    const items: any = [
+    const items: TabsProps['items'] = [
         {
             label: t('level.leveldataoverride'),
             children: <div className={'scrollbar'} style={{
@@ -73,7 +74,7 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
                                    levelName={levelName}
                                    level={level} changeLevel={changeLevel} has={has}/>
             </div>,
-            key: 1,
+            key: '1',
         },
         {
             label: t('level.modoverrides'),
@@ -82,20 +83,20 @@ const LevelItem: React.FC<LevelItemProps> = ({dstWorldSetting, porklandSetting, 
                 minHeight: '400px',
                 maxHeight: '800px',
                 overflowY: 'auto',
-            }}><Modoverrides levelName={levelName} level={level}
+            }}><Modoverrides dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
                              changeLevel={changeLevel} has={has}/>
             </div>,
-            key: 2,
+            key: '2',
         },
         {
-            key: 3,
+            key: '3',
             label: t('level.serverIni'),
             children: <div className={'scrollbar'} style={{
                 height: 'calc(100vh - 340px)',
                 minHeight: '400px',
                 maxHeight: '800px',
                 overflowY: 'auto',
-            }}><ServerIni levelName={levelName} level={level}
+            }}><ServerIni dstWorldSetting={dstWorldSetting} levelName={levelName} level={level}
                           changeLevel={changeLevel} has={has}/>
             </div>,
         },
@@ -348,8 +349,8 @@ const Level2 = () => {
     const {i18n} = useTranslation();
     const lang = i18n.language;
 
-    const [dstWorldSetting, setDstWorldSetting] = useState(defaultDstWorldSetting)
-    const [porklandSetting, setPorklandSetting] = useState({})
+    const [dstWorldSetting, setDstWorldSetting] = useState<WorldSetting>(defaultDstWorldSetting)
+    const [porklandSetting, setPorklandSetting] = useState<PorklandSetting>({})
     const [loading, setLoading] = useState(true)
 
     const levelListRef = useRef<LevelData[]>([]);

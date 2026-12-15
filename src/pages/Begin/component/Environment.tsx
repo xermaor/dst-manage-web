@@ -1,7 +1,7 @@
 import { LoadingOutlined } from '@ant-design/icons';
 import { Spin, message, Popconfirm } from 'antd';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
 import { getGameDashboardApi } from '../../../api/gameDashboardApi';
 import { useTranslation } from "react-i18next";
 
@@ -15,18 +15,31 @@ const antIcon = (
     />
 );
 
+interface HostInfo {
+    os: string;
+    hostname: string;
+    kernelArch: string;
+    platform: string;
+}
+
+interface DashboardResponse {
+    data: {
+        host: HostInfo;
+    };
+}
+
 const Environment = () => {
     const { t } = useTranslation();
-    const [host, setHost] = useState<any>({})
+    const [host, setHost] = useState<Partial<HostInfo>>({})
     const [checkLoading, setCheckLoading] = useState(true)
     const [intsalling, setIntsalling] = useState(false)
 
-    const confirm = (e: any) => {
+    const confirm = (e?: MouseEvent<HTMLElement>) => {
         console.log(e);
         message.success(t('begin.environment.confirm.success'));
         setIntsalling(true)
     };
-    const cancel = (e: any) => {
+    const cancel = (e?: MouseEvent<HTMLElement>) => {
         console.log(e);
         message.error(t('begin.environment.confirm.cancel'));
     };
@@ -34,7 +47,7 @@ const Environment = () => {
     useEffect(() => {
         // const terminal = newTerminal(config, "", "environmentId")
         getGameDashboardApi(undefined)
-            .then((reponse: any) => {
+            .then((reponse: DashboardResponse) => {
                 console.log(reponse.data.host)
                 setCheckLoading(false)
                 setHost(reponse.data.host)

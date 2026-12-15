@@ -1,6 +1,21 @@
 import { http } from "../utils/http";
 
-async function logPage(name: any, page: any, size: any) {
+export interface PlayerLogParams {
+    current?: number;
+    pageSize?: number;
+    name?: string;
+    role?: string;
+    kuId?: string;
+    steamId?: string;
+    action?: string;
+    ip?: string;
+}
+
+export interface DeleteLogsPayload {
+    ids: unknown[];
+}
+
+async function logPage(name: string | undefined, page: number | string, size: number | string) {
     let url
     if (name === undefined || name === null || name === '') {
         url = `/api/player/log?page=${page}&size=${size}`
@@ -13,7 +28,7 @@ async function logPage(name: any, page: any, size: any) {
     return response.data
 }
 
-async function getPlayerLog(cluster: any,paramsData: any) {
+async function getPlayerLog(cluster: string | undefined,paramsData: PlayerLogParams) {
 
     const params = {
         page: paramsData.current,
@@ -26,12 +41,15 @@ async function getPlayerLog(cluster: any,paramsData: any) {
         ip: paramsData.ip,
     };
 
-    const filteredParams = Object.fromEntries(
-        Object.entries(params).filter(([_, value]: any) => value !== null && value !== undefined && value !== '')
-    );
+    const filteredParams: Record<string, string | number> = {};
+    Object.entries(params).forEach(([key, value]: [string, string | number | undefined]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            filteredParams[key] = value;
+        }
+    });
 
     const queryString = Object.keys(filteredParams)
-        .map((key: any) => `${encodeURIComponent(key)}=${encodeURIComponent(filteredParams[key])}`)
+        .map((key: string) => `${encodeURIComponent(key)}=${encodeURIComponent(filteredParams[key])}`)
         .join('&');
 
     const url = `/api/player/log?${queryString}`;
@@ -43,7 +61,7 @@ async function getPlayerLog(cluster: any,paramsData: any) {
     return response.data
 }
 
-async function deleteLogs(cluster: any, data: any) {
+async function deleteLogs(cluster: string | undefined, data: DeleteLogsPayload) {
     const url  = `/api/player/log/delete`
     const response = await http.post(url, data,{
         timeout: 1000 * 60 * 30,

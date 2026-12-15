@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {message, Skeleton, Tabs} from "antd";
@@ -11,6 +11,7 @@ import Workshop from "./Workshop/index.tsx";
 import UgcAcf from "./UgcAcf/index.tsx";
 import {useLevelsStore} from "../../store/useLevelsStore";
 import {useModPreferences} from "../../hooks/useModPreferences";
+import type {ApiResult, ModConfigOption, ModConfigValues, ModInfo, ModLevel} from "./types";
 
 
 export default () => {
@@ -23,19 +24,19 @@ export default () => {
     const [selectedLevelUuid, setSelectedLevelUuid] = useState('')
 
     // 模组列表展示数据
-    const [modList, setmodList] = useState<any[]>([])
-    const [modDataList, setModDataList] = useState<any[]>([])
+    const [modList, setmodList] = useState<ModInfo[]>([])
+    const [modDataList, setModDataList] = useState<ModInfo[]>([])
     // 模组默认的配置项 Module default configuration items
-    const defaultConfigOptionsRef = useRef(new Map())
+    const defaultConfigOptionsRef = useRef<Map<string, ModConfigValues>>(new Map())
     // 模组配置项
-    const modConfigOptionsRef = useRef({})
+    const modConfigOptionsRef = useRef<Record<string, ModConfigValues>>({})
 
     const {getAllPreferences, applyPreference} = useModPreferences()
 
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true)
-            const modInfoListResp = await getMyModInfoList(cluster)
+            const modInfoListResp = await getMyModInfoList(cluster) as ApiResult<ModInfo[] | null>
             if (modInfoListResp.code !== 200) {
                 message.warning(t('mod.fetch.error'))
                 return
@@ -47,7 +48,7 @@ export default () => {
             setmodList([...modList])
             setModDataList([...modList])
             // modInfoListResp.data
-            const loadedLevels = await reFlushLevels(cluster)
+            const loadedLevels = await reFlushLevels(cluster || '') as ModLevel[]
             const defaultLevel = findDefaultLevel(loadedLevels)
             if (defaultLevel) {
                 setSelectedLevelUuid(defaultLevel.uuid)
@@ -61,31 +62,37 @@ export default () => {
 
     }, [])
 
-    const levels = useLevelsStore((state: any) => state.levels)
-    const reFlushLevels = useLevelsStore((state: any) => state.reFlushLevels)
+    const levels = useLevelsStore((state) => state.levels) as ModLevel[]
+    const reFlushLevels = useLevelsStore((state) => state.reFlushLevels)
 
-    function findDefaultLevel(levelList: any) {
+    function findDefaultLevel(levelList: ModLevel[]) {
         if (!Array.isArray(levelList) || levelList.length === 0) {
             return null
         }
-        return levelList.find((level: any) => level.uuid === 'Master') || levelList[0]
+        return levelList.find((level) => level.uuid === 'Master') || levelList[0]
     }
 
-    async function changeLevel(newLevel: any) {
-        const selectedLevel = levels.find((level: any)=>level.uuid === newLevel)
+    async function changeLevel(newLevel: string) {
+        const selectedLevel = levels.find((level)=>level.uuid === newLevel)
         if (!selectedLevel) {
             message.warning(t('level.fetch.error'))
             return
         }
         setSelectedLevelUuid(newLevel)
         const modoverrides = selectedLevel.modoverrides
-        const newModDataList = modDataList.map((a: any)=>{
+        const newModDataList = modDataList.map((a)=>{
             return {...a}
         })
         await initModConfigList(modoverrides, newModDataList, setmodList, defaultConfigOptionsRef, modConfigOptionsRef)
     }
 
-    async function initModConfigList(modoverrides: any, subscribeModList: any, setModList: any, defaultConfigOptionsRef: any, modConfigOptionsRef: any) {
+    async function initModConfigList(
+        modoverrides: string,
+        subscribeModList: ModInfo[],
+        setModList: Dispatch<SetStateAction<ModInfo[]>>,
+        defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>,
+        modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>
+    ) {
         const workshopMap = parseModoverrides(modoverrides);
         //console.log("workshopMap", workshopMap)
 
@@ -107,17 +114,17 @@ export default () => {
         //     img: "https://steamuserimages-a.akamaihd.net/ugc/1829046490069435373/B2073D1E5B13DA00D29D316FC946C154C0854146/?imw=64&imh=64&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=true"
         //
         // })
-        const modOptions: Record<string, Record<string, unknown>> = {}
-        const visibleModList: Array<Record<string, unknown> & {enable?: boolean; modid?: string; updated?: boolean}> = []
-        const subscribeModMap = new Map()
-        subscribeModList.forEach((mod: any) => {
+        const modOptions: Record<string, ModConfigValues> = {}
+        const visibleModList: ModInfo[] = []
+        const subscribeModMap = new Map<string, ModInfo>()
+        subscribeModList.forEach((mod) => {
             const {modid} = mod
             subscribeModMap.set(modid, mod)
-            const options = mod.mod_config.configuration_options
+            const options = mod.mod_config?.configuration_options
             if (typeof options === 'object' && options !== undefined && options !== null) {
-                const defaultOptions: Record<string, unknown> = {}
-                options?.forEach((item: any) => {
-                    if (item.default !== '' && item.name !== "null" && item.name !== undefined) {
+                const defaultOptions: ModConfigValues = {}
+                options.forEach((item: ModConfigOption) => {
+                    if (item.default !== '' && item.name !== "null" && item.name !== undefined && item.name !== null) {
                         defaultOptions[item.name] = item.default
                     }
                 })
@@ -135,7 +142,7 @@ export default () => {
 
         if (allPreferences) {
             // 遍历所有模组，仅对未启用的模组应用已保存的偏好配置
-            subscribeModList.forEach((mod: any) => {
+            subscribeModList.forEach((mod) => {
                 const {modid} = mod
 
                 // 只有模组未启用时，才应用保存的偏好配置
@@ -146,7 +153,8 @@ export default () => {
 
                     if (savedPreference) {
                         // 智能合并：保留新增的配置项，同时应用已保存的偏好
-                        const mergedConfig = applyPreference(modid, {[modid]: {...defaultConfig, ...savedPreference}}) || defaultConfig
+                        // Preference values are stored Lua option values for this module.
+                        const mergedConfig = (applyPreference(modid, {[modid]: {...defaultConfig, ...savedPreference}}) || defaultConfig) as ModConfigValues
                         workshopMap.set(modid, mergedConfig)
                     }
                 }
@@ -154,7 +162,7 @@ export default () => {
         }
 
         // 如果当前世界的 modoverrides 中有未订阅/未安装的 mod，仍显示出来用于编辑或删除。
-        workshopMap.forEach((_value: any, key: any) => {
+        workshopMap.forEach((_value, key) => {
             if (subscribeModMap.get(key) === undefined) {
                 console.log("not subscribe mod: ", key)
                 visibleModList.push({
@@ -171,7 +179,7 @@ export default () => {
             }
         });
 
-        visibleModList.sort((a: any, b: any) => {
+        visibleModList.sort((a, b) => {
             if (a.enable === b.enable) {
                 return 0;
             }
@@ -186,19 +194,20 @@ export default () => {
         modConfigOptionsRef.current = modOptions
     }
 
-    function parseModoverrides(modoverrides: any) {
+    function parseModoverrides(modoverrides: string) {
         console.log(modoverrides)
         try {
-            const result = parse(modoverrides) as Record<string, {configuration_options?: Record<string, unknown>}>
+            const result = parse(modoverrides) as Record<string, {configuration_options?: ModConfigValues}>
             const keys = Object.keys(result)
-            const workshopMap = new Map<string, Record<string, unknown>>();
-            keys.forEach((workshopId: any) => {
+            const workshopMap = new Map<string, ModConfigValues>();
+            keys.forEach((workshopId: string) => {
                 workshopMap.set(workshopId.replace('workshop-', '').replace('"', '').replace('"', ''), {...(result[workshopId]?.configuration_options || {})})
             })
             console.log("modoverrides 解析对象", workshopMap)
             return workshopMap
-        } catch (error: any) {
-            return new Map()
+        } catch (error: unknown) {
+            void error
+            return new Map<string, ModConfigValues>()
         }
     }
 
@@ -210,7 +219,7 @@ export default () => {
             children: <ModList modList={modList} setModList={setmodList}
                                defaultConfigOptionsRef={defaultConfigOptionsRef}
                                modConfigOptionsRef={modConfigOptionsRef}
-                               changeLevel={changeLevel}
+                               changeLevel={(newLevel: string) => changeLevel(newLevel)}
                                selectedLevelUuid={selectedLevelUuid}
             />,
         },
@@ -229,7 +238,7 @@ export default () => {
     return (
         <>
             <Skeleton loading={loading}>
-                <Tabs activeKey={activeTab} items={items} onChange={(key: any) => {
+                <Tabs activeKey={activeTab} items={items} onChange={(key: string) => {
                     setActiveTab(key)
                 }}/>
             </Skeleton>

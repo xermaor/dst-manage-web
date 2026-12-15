@@ -13,26 +13,58 @@ import {dstSeason, dstSegs, getDstMod} from "../../../utils/dst.ts";
 import {usePlayerListStore} from "../../../store/usePlayerListStore.tsx";
 import OpBtnGroup from "../OpBtnGroup/index.tsx";
 import {readDstConfigSync} from "../../../api/dstConfigApi.tsx";
+import type {ApiResponse} from "../../../type";
 
+interface ArchiveSeason {
+    ElapsedDaysInSeason?: number;
+    RemainingDaysInSeason?: number;
+    Season?: string;
+}
+
+interface ArchiveClock {
+    Cycles?: number;
+    Phase?: string;
+}
+
+interface ArchiveData {
+    clusterName?: string;
+    gameMod?: string;
+    mods?: number | string;
+    maxPlayers?: number;
+    version?: number;
+    lastVersion?: number;
+    port?: number;
+    ipConnect?: string;
+    clusterPassword?: string;
+    meta?: {
+        Clock?: ArchiveClock;
+        Seasons?: ArchiveSeason;
+    };
+}
+
+interface DstConfig {
+    beta?: number;
+    [key: string]: unknown;
+}
 
 export default () => {
 
     const {t} = useTranslation()
 
     const {cluster} = useParams()
-    const [archive, setArchive] = useState<any>({})
+    const [archive, setArchive] = useState<ArchiveData>({})
 
-    const playerList = usePlayerListStore((state: any) => state.playerList)
+    const playerList = usePlayerListStore((state) => state.playerList)
 
     useEffect(() => {
         archiveApi(cluster)
-            .then((data: any) => {
-                setArchive(data.data)
-            }).catch((error: any) => console.log(error))
+            .then((data: ApiResponse<ArchiveData>) => {
+                setArchive(data.data ?? {})
+            }).catch((error: unknown) => console.log(error))
 
     }, [])
 
-    function getTimeStatus(daysElapsedInSeason: any, daysLeftInSeason: any) {
+    function getTimeStatus(daysElapsedInSeason: number, daysLeftInSeason: number) {
         const totalDays = daysElapsedInSeason + daysLeftInSeason;
         const thresholdEarly = totalDays / 3;
 
@@ -45,19 +77,26 @@ export default () => {
         return '';
     }
 
-    const [dstConfig, setDstConfig] = useState<any>({})
+    const [dstConfig, setDstConfig] = useState<DstConfig>({})
     useEffect(() => {
         // 获取配置文件
         readDstConfigSync()
-            .then((data: any) => {
-                setDstConfig(data.data)
+            .then((data: ApiResponse<DstConfig>) => {
+                setDstConfig(data.data ?? {})
             })
     }, [])
 
     function getSeasonInfo() {
+        const clock = archive?.meta?.Clock
+        const seasons = archive?.meta?.Seasons
+        const cycles = clock?.Cycles ?? 0
+        const phase = clock?.Phase ?? ''
+        const elapsed = seasons?.ElapsedDaysInSeason ?? 0
+        const remaining = seasons?.RemainingDaysInSeason ?? 0
+        const season = seasons?.Season ?? ''
         return (
             <span translate="no">
-                {t('panel.archive.dayCount', {day: archive?.meta?.Clock?.Cycles + 1})}/{dstSegs[archive?.meta?.Clock?.Phase]} {getTimeStatus(archive?.meta?.Seasons?.ElapsedDaysInSeason, archive?.meta?.Seasons?.RemainingDaysInSeason)}{dstSeason[archive?.meta?.Seasons?.Season]}({archive?.meta?.Seasons?.ElapsedDaysInSeason}/{archive?.meta?.Seasons?.ElapsedDaysInSeason + archive?.meta?.Seasons?.RemainingDaysInSeason})
+                {t('panel.archive.dayCount', {day: cycles + 1})}/{dstSegs[phase]} {getTimeStatus(elapsed, remaining)}{dstSeason[season]}({elapsed}/{elapsed + remaining})
             </span>
         )
     }
@@ -92,7 +131,7 @@ export default () => {
                             {dstConfig.beta === 1 && <Tag color={'orange'}>{t('panel.beta')}</Tag>}{archive.clusterName}
                         </span>
                     </Descriptions.Item>
-                    <Descriptions.Item label={t('panel.gameMod')}>{getDstMod(archive.gameMod)}</Descriptions.Item>
+                    <Descriptions.Item label={t('panel.gameMod')}>{getDstMod(archive.gameMod ?? '')}</Descriptions.Item>
                     <Descriptions.Item label={t('panel.mods')}>{archive.mods || 0}</Descriptions.Item>
                     <Descriptions.Item label={t('panel.dayProgress')}>{getSeasonInfo()}</Descriptions.Item>
                     <Descriptions.Item label={t('panel.playerCount')}>
@@ -103,14 +142,14 @@ export default () => {
                     </Descriptions.Item>
                     <Descriptions.Item label={t('panel.ipConnect')}>
                         <Space size={8}>
-                            <HiddenText text={archive.ipConnect}/>
+                            <HiddenText text={archive.ipConnect ?? ''}/>
                             <Tooltip placement="topLeft" title={t('panel.portTooltip', {port: archive.port})}>
                                 <QuestionCircleOutlined/>
                             </Tooltip>
                         </Space>
                     </Descriptions.Item>
                     <Descriptions.Item label={t('panel.password')}>
-                        <HiddenText text={archive?.clusterPassword}/>
+                        <HiddenText text={archive?.clusterPassword ?? ''}/>
                     </Descriptions.Item>
                 </Descriptions>
             </Card>

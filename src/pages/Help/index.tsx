@@ -11,11 +11,11 @@ export default ()=>{
     const [markdownContent, setMarkdownContent] = useState("")
     useEffect(()=>{
         fetch(isEs ? 'misc/FQA.es.md' : 'misc/FQA.md')
-            .then((response: any) => response.text())
-            .then((data: any) => {
+            .then((response: Response) => response.text())
+            .then((data: string) => {
                 setMarkdownContent(data)
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.error('无法加载config配置文件', error);
             });
     },[isEs])

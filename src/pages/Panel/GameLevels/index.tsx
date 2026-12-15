@@ -21,15 +21,50 @@ import {parse} from "lua-json";
 
 import {cleanLevelApi, getLevelStatusApi, startAllLevelApi, startLevelApi} from "../../../api/level.tsx";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
+import type {Level as StoreLevel} from "../../../store/useLevelsStore.tsx";
 import {useThemeConfigStore} from "../../../store/useThemeConfigStore.tsx";
+import type {TableColumnsType} from "antd";
+import type {ApiResponse} from "../../../type";
 
+interface ProcessStat {
+    RSS?: number;
+    VSZ?: number;
+    memUage?: number;
+    cpuUage?: number;
+    [key: string]: unknown;
+}
 
-function formatData(data: any, num: any) {
+interface LevelStatusRecord {
+    uuid: string;
+    levelName: string;
+    leveldataoverride?: string;
+    ps?: ProcessStat;
+    Ps?: ProcessStat;
+    status: boolean;
+    modoverrides?: string;
+}
+
+interface LevelInfo {
+    key: string;
+    uuid: string;
+    levelName: string;
+    location?: string;
+    ps?: ProcessStat;
+    Ps?: ProcessStat;
+    status: boolean;
+    leveldataoverride?: string;
+    modoverrides?: string;
+    [key: string]: unknown;
+}
+
+type PendingAction = 'starting' | 'stopping';
+
+function formatData(data: number | string, num: number) {
     const numValue = Number(data)
     return Number.isFinite(numValue) ? numValue.toFixed(num) : (0).toFixed(num)
 }
 
-function roundTo(value: any, digits: any = 1) {
+function roundTo(value: number | string | undefined, digits: number = 1) {
     const numValue = Number(value)
     if (!Number.isFinite(numValue)) return 0
     const factor = 10 ** digits
@@ -39,12 +74,12 @@ function roundTo(value: any, digits: any = 1) {
 
 export default () => {
 
-    const levels = useLevelsStore((state: any) => state.levels)
-    const setLevels = useLevelsStore((state: any) => state.setLevels)
+    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[]
+    const setLevels = useLevelsStore((state) => state.setLevels)
 
-    const normalizeLevels = (data: any) => {
-        return data.map((level: any) => {
-            const item = {
+    const normalizeLevels = (data: LevelStatusRecord[]): LevelInfo[] => {
+        return data.map((level: LevelStatusRecord) => {
+            const item: LevelInfo = {
                 key: level.uuid,
                 uuid: level.uuid,
                 levelName: level.levelName,
@@ -54,9 +89,9 @@ export default () => {
                 status: level.status
             }
             try {
-                const parsed = parse(level.leveldataoverride) as { location?: string }
+                const parsed = parse(level.leveldataoverride ?? '') as { location?: string }
                 item.location = parsed.location
-            } catch (error: any) {
+            } catch (error: unknown) {
                 console.log(error)
             }
             return item
@@ -65,15 +100,15 @@ export default () => {
 
     const refreshLevelStatus = () => {
         return getLevelStatusApi(undefined)
-                .then((resp: any) => {
+                .then((resp: ApiResponse<LevelStatusRecord[]>) => {
                     if (resp.code === 200) {
-                        const items = normalizeLevels(resp.data)
-                        setLevels(items)
+                        const items = normalizeLevels(resp.data ?? [])
+                        setLevels(items as unknown as StoreLevel[])
                         return items
                     }
                     return []
                 })
-                .catch((error: any) => {
+                .catch((error: unknown) => {
                     console.log(error)
                     message.error(t('panel.refreshLevelStatus.error'))
                     return []
@@ -93,11 +128,11 @@ export default () => {
 
     const {cluster} = useParams()
     const [spin, setSpin] = useState(false)
-    const [pendingActions, setPendingActions] = useState<any>({})
+    const [pendingActions, setPendingActions] = useState<Record<string, PendingAction | undefined>>({})
     const {t} = useTranslation()
 
-    const setLevelPending = (uuid: any, action: any) => {
-        setPendingActions((prev: any) => {
+    const setLevelPending = (uuid: string, action: PendingAction | null) => {
+        setPendingActions((prev) => {
             const next = {...prev}
             if (action) {
                 next[uuid] = action
@@ -108,19 +143,19 @@ export default () => {
         })
     }
 
-    const waitForLevelStatus = async (uuid: any, expectedStatus: any, attempts: any = 12) => {
+    const waitForLevelStatus = async (uuid: string, expectedStatus: boolean, attempts: number = 12) => {
         for (let i = 0; i < attempts; i++) {
             const items = await refreshLevelStatus()
-            const level = items.find((item: any) => item.uuid === uuid)
+            const level = items.find((item) => item.uuid === uuid)
             if (level && level.status === expectedStatus) {
                 return true
             }
-            await new Promise((resolve: any) => setTimeout(resolve, 1000))
+            await new Promise<void>((resolve) => setTimeout(resolve, 1000))
         }
         return false
     }
 
-    const statusOnClick = async (checked: any, _event: any, levelName: any, uuid: any) => {
+    const statusOnClick = async (checked: boolean, _event: unknown, levelName: string, uuid: string) => {
         const prefix = checked ? t('panel.start.up') : t('panel.start.down')
         setLevelPending(uuid, checked ? 'starting' : 'stopping')
         try {
@@ -137,7 +172,7 @@ export default () => {
             } else {
                 message.error(`${prefix} ${levelName}${t('panel.failed')}：${t('panel.processStatusUnconfirmed')}`)
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.log(error)
             message.error(`${prefix} ${levelName}${t('panel.failed')}`)
             await refreshLevelStatus()
@@ -146,25 +181,25 @@ export default () => {
         }
     }
 
-    const _columns = [
+    const _columns: Array<TableColumnsType<LevelInfo>[number] & { hideInSearch?: boolean }> = [
         {
             title: t('panel.levelName'),
             dataIndex: 'levelName',
             key: 'levelName',
             hideInSearch: true,
-            render: (text: any, record: any) => (
+            render: (text: string, record: LevelInfo) => (
                 <div style={{wordWrap: 'break-word', wordBreak: 'break-word'}}>
                     <Tooltip placement="rightTop"
                              title={(<div>
                                  <div>
                                      <Space size={8}>
-                                         <span>{`${t('panel.mem')}: ${formatData((record.Ps !== undefined ? record.Ps.RSS : 0) / 1024, 2)}MB`}</span>
-                                         <span>{t('panel.virtualMem', {n: formatData((record.Ps !== undefined ? record.Ps.VSZ : 0) / 1024, 2)})}</span>
+                                         <span>{`${t('panel.mem')}: ${formatData((record.Ps?.RSS ?? 0) / 1024, 2)}MB`}</span>
+                                         <span>{t('panel.virtualMem', {n: formatData((record.Ps?.VSZ ?? 0) / 1024, 2)})}</span>
                                      </Space>
-                                     <Progress percent={roundTo(record.Ps.memUage, 1)} size={'small'}/>
+                                     <Progress percent={roundTo(record.Ps?.memUage, 1)} size={'small'}/>
                                  </div>
                                  <div>
-                                     {t('panel.cpuUsage')}: <Progress type="circle" percent={roundTo(record.Ps.cpuUage, 1)} size={40}/>
+                                     {t('panel.cpuUsage')}: <Progress type="circle" percent={roundTo(record.Ps?.cpuUage, 1)} size={40}/>
                                  </div>
                              </div>)}>
                         {record.status && <Tag color={'green'}>{text}</Tag>}
@@ -177,9 +212,9 @@ export default () => {
             title: t('panel.mem'),
             dataIndex: 'mem',
             key: 'mem',
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: LevelInfo) => (
                 <>
-                    <span>{`${formatData((record.Ps !== undefined ? record.Ps.RSS : 0) / 1024, 2)}MB`}</span>
+                    <span>{`${formatData((record.Ps?.RSS ?? 0) / 1024, 2)}MB`}</span>
                 </>
             ),
         },
@@ -187,23 +222,23 @@ export default () => {
             title: t('panel.action'),
             key: 'action',
             hideInSearch: true,
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: LevelInfo) => (
                 <Space size="middle" wrap>
                     <Popconfirm
                         title={t('panel.clearLevel.confirm.title', {levelName: record.levelName})}
                         description={t('panel.clearLevel.confirm.desc')}
                         onConfirm={() => {
-                            const levels = []
+                            const levels: string[] = []
                             levels.push(record.uuid)
                             cleanLevelApi(cluster, levels)
-                                .then((resp: any) => {
+                                .then((resp: ApiResponse<void>) => {
                                     if (resp.code === 200) {
                                         message.success(t('panel.clear.success'))
                                     } else {
                                         message.error(t('panel.clear.error'))
                                     }
                                 })
-                                .catch((error: any) => {
+                                .catch((error: unknown) => {
                                     console.log(error)
                                     message.error(t('panel.clear.error'))
                                 })
@@ -222,7 +257,7 @@ export default () => {
                             disabled={Boolean(pendingActions[record.uuid])}
                             checkedChildren={pendingActions[record.uuid] === 'starting' ? t('panel.starting') : t('panel.run')}
                             unCheckedChildren={pendingActions[record.uuid] === 'stopping' ? t('panel.stopping') : t('panel.stop')}
-                            onClick={(checked: any, event: any) => {
+                            onClick={(checked, event) => {
                                 statusOnClick(checked, event, record.levelName, record.uuid)
                             }}
                     />
@@ -243,7 +278,7 @@ export default () => {
 
     const {themeConfig} = useThemeConfigStore();
 
-    function GetLevelIcon(level: any) {
+    function GetLevelIcon(level: LevelInfo) {
 
         const levelObject = getLevelObject(level?.leveldataoverride || '');
         const location = levelObject?.location
@@ -291,8 +326,8 @@ export default () => {
                          title={t('panel.start.all')}
                          onConfirm={() => {
                              setSpin(true)
-                             startAllLevelApi("", true)
-                                 .then((resp: any) => {
+                            startAllLevelApi("", true)
+                                .then((resp: ApiResponse<void>) => {
                                      if (resp.code === 200) {
                                          message.success(t('panel.startAll.success'))
                                      } else {
@@ -301,9 +336,9 @@ export default () => {
                                      setSpin(false)
                                      setTimeout(refreshLevelStatus, 800)
                                  })
-                                 .catch((error: any) => {
-                                     console.log(error)
-                                     message.error(t('panel.startAll.error'))
+                                .catch((error: unknown) => {
+                                    console.log(error)
+                                    message.error(t('panel.startAll.error'))
                                      setSpin(false)
                                      setTimeout(refreshLevelStatus, 800)
                                  })
@@ -325,8 +360,8 @@ export default () => {
                          title={t('panel.stop.all')}
                          onConfirm={() => {
                              setSpin(true)
-                             startAllLevelApi("", false)
-                                 .then((resp: any) => {
+                            startAllLevelApi("", false)
+                                .then((resp: ApiResponse<void>) => {
                                      if (resp.code === 200) {
                                          message.success(t('panel.stopAll.success'))
                                      } else {
@@ -335,9 +370,9 @@ export default () => {
                                      setSpin(false)
                                      setTimeout(refreshLevelStatus, 800)
                                  })
-                                 .catch((error: any) => {
-                                     console.log(error)
-                                     message.error(t('panel.stopAll.error'))
+                                .catch((error: unknown) => {
+                                    console.log(error)
+                                    message.error(t('panel.stopAll.error'))
                                      setSpin(false)
                                      setTimeout(refreshLevelStatus, 800)
                                  })
@@ -367,7 +402,7 @@ export default () => {
                         pageSizeOptions: [5, 10, 20, 50, 100]
                     }}
                     dataSource={levels}
-                    renderItem={(record: any) => (
+                    renderItem={(record: LevelInfo) => (
                         <List.Item>
                             <Card style={{width: '100%'}} className={'dst'}>
                                 <div>
@@ -379,15 +414,15 @@ export default () => {
                                                              title={(<div>
                                                                  <div>
                                                                      <Space size={8}>
-                                                                         <span>{`${t('panel.mem')}: ${formatData((record.Ps !== undefined ? record.Ps.RSS : 0) / 1024, 2)}MB`}</span>
-                                                                         <span>{t('panel.virtualMem', {n: formatData((record.Ps !== undefined ? record.Ps.VSZ : 0) / 1024, 2)})}</span>
+                                                                         <span>{`${t('panel.mem')}: ${formatData((record.Ps?.RSS ?? 0) / 1024, 2)}MB`}</span>
+                                                                         <span>{t('panel.virtualMem', {n: formatData((record.Ps?.VSZ ?? 0) / 1024, 2)})}</span>
                                                                      </Space>
-                                                                     <Progress percent={record.Ps.memUage}
+                                                                     <Progress percent={record.Ps?.memUage ?? 0}
                                                                                size={'small'}/>
                                                                  </div>
                                                                  <div>
                                                                      {t('panel.cpuUsage')}: <Progress type="circle"
-                                                                                    percent={record.Ps.cpuUage}
+                                                                                    percent={record.Ps?.cpuUage ?? 0}
                                                                                     size={40}/>
                                                                  </div>
                                                              </div>)}>
@@ -399,7 +434,7 @@ export default () => {
                                                     {!record.status && <Tag color={'default'} bordered={false}>{record.levelName}</Tag>}
                                                     <div style={{fontSize: 12}}>
                                                         <>
-                                                            <span>{`${formatData((record.Ps !== undefined ? record.Ps.RSS : 0) / 1024, 2)}MB`}</span>
+                                                            <span>{`${formatData((record.Ps?.RSS ?? 0) / 1024, 2)}MB`}</span>
                                                         </>
                                                     </div>
                                                 </div>
@@ -411,17 +446,17 @@ export default () => {
                                                     title={t('panel.clearLevel.confirm.title', {levelName: record.levelName})}
                                                     description={t('panel.clearLevel.confirm.desc')}
                                                     onConfirm={() => {
-                                                        const levels = []
+                                                        const levels: string[] = []
                                                         levels.push(record.uuid)
                                                         cleanLevelApi(cluster, levels)
-                                                            .then((resp: any) => {
+                                                            .then((resp: ApiResponse<void>) => {
                                                                 if (resp.code === 200) {
                                                                     message.success(t('panel.clear.success'))
                                                                 } else {
                                                                     message.error(t('panel.clear.error'))
                                                                 }
                                                             })
-                                                            .catch((error: any) => {
+                                                            .catch((error: unknown) => {
                                                                 console.log(error)
                                                                 message.error(t('panel.clear.error'))
                                                             })
@@ -441,7 +476,7 @@ export default () => {
                                                         disabled={Boolean(pendingActions[record.uuid])}
                                                         checkedChildren={pendingActions[record.uuid] === 'starting' ? t('panel.starting') : t('panel.run')}
                                                         unCheckedChildren={pendingActions[record.uuid] === 'stopping' ? t('panel.stopping') : t('panel.stop')}
-                                                        onClick={(checked: any, event: any) => {
+                                                        onClick={(checked, event) => {
                                                             statusOnClick(checked, event, record.levelName, record.uuid)
                                                         }}
                                                 />

@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
+import type { RefObject } from "react";
 import {Alert, message, Select, Space, Tabs} from "antd";
 import {parse,format} from "lua-json";
 
@@ -12,6 +13,56 @@ type LevelObject = {
     overrides?: Record<string, unknown>;
 };
 
+export interface SettingItem {
+    image: {x: number; y: number};
+    text: string;
+    desc?: Record<string, string>;
+    value: string;
+    order?: number;
+}
+
+export interface SettingGroup {
+    order: number;
+    text: string;
+    desc?: Record<string, string>;
+    atlas: {
+        width: number;
+        height: number;
+        item_size: number;
+    };
+    items: Record<string, SettingItem>;
+}
+
+export type SettingGroups = Record<string, SettingGroup>;
+
+export interface WorldSettingLanguage {
+    forest: {
+        WORLDGEN_GROUP: SettingGroups;
+        WORLDSETTINGS_GROUP: SettingGroups;
+    };
+    cave: {
+        WORLDGEN_GROUP: SettingGroups;
+        WORLDSETTINGS_GROUP: SettingGroups;
+    };
+}
+
+export interface WorldSetting {
+    zh: WorldSettingLanguage;
+    en: WorldSettingLanguage;
+}
+
+export interface PorklandSetting {
+    WORLDGEN_GROUP?: SettingGroups;
+    WORLDSETTINGS_GROUP?: SettingGroups;
+}
+
+export interface ConfigViewEditorProps {
+    valueRef: RefObject<string>;
+    dstWorldSetting: WorldSetting;
+    changeValue: (value: string) => void;
+    porklandSetting?: PorklandSetting;
+}
+
 function getLevelObject(value: string): LevelObject {
     value = value.replace(/\n/g, "")
     try {
@@ -23,14 +74,14 @@ function getLevelObject(value: string): LevelObject {
     }
 }
 
-export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) => {
+export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: ConfigViewEditorProps) => {
 
     const { t } = useTranslation()
     const { i18n } = useTranslation()
     const [lang, setLang] = useState(i18n.language)
     console.log(i18n.language)
     useEffect(() => {
-        const handleLanguageChange = (lng: any) => {
+        const handleLanguageChange = (lng: string) => {
             setLang(lng)
         };
 
@@ -45,7 +96,7 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
     const levelObject = getLevelObject(valueRef.current)
     const levelType = levelObject.location
     // 获取用户默认值
-    const [leveldataoverrideObject, setLeveldataoverrideObject] = useState(levelObject.overrides)
+    const [leveldataoverrideObject, setLeveldataoverrideObject] = useState<Record<string, unknown> | undefined>(levelObject.overrides)
 
     // 获取世界默认值
     const forestWorldGenGroup = lang.includes('zh')? dstWorldSetting.zh.forest.WORLDGEN_GROUP : dstWorldSetting.en.forest.WORLDGEN_GROUP
@@ -67,10 +118,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={porklandSetting?.WORLDSETTINGS_GROUP}
                     url={"/api/dst-static/customization_porkland.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -87,10 +139,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={porklandSetting?.WORLDGEN_GROUP}
                     url={"/api/dst-static/customization_porkland.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -111,10 +164,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={forestWorldSettingsGroup}
                     url={"/api/dst-static/worldsettings_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -130,10 +184,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={forestWorldGenGroup}
                     url={"/api/dst-static/worldgen_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -152,10 +207,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={cavesWorldSettingsGroup}
                     url={"/api/dst-static/worldsettings_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -171,10 +227,11 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
                     data={cavesWorldGenGroup}
                     url={"/api/dst-static/worldgen_customization.webp"}
                     leveldataoverrideObject={leveldataoverrideObject}
-                    onStateChange={(name: any, newValue: any) => {
-                        setLeveldataoverrideObject((current: any)=> {
-                            current[name]=newValue
-                            return {...current}
+                    onStateChange={(name: string, newValue: unknown) => {
+                        setLeveldataoverrideObject((current) => {
+                            const next = current ?? {}
+                            next[name]=newValue
+                            return {...next}
                         })
                     }}
                     changeValue={changeValue}
@@ -212,9 +269,25 @@ export default ({valueRef, dstWorldSetting, changeValue, porklandSetting}: any) 
     )
 }
 
-const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, changeValue, type, isWorldGen}: any) => {
+interface GroupProps {
+    valueRef: RefObject<string>;
+    data?: SettingGroups;
+    url: string;
+    leveldataoverrideObject?: Record<string, unknown>;
+    onStateChange: (name: string, newValue: unknown) => void;
+    changeValue: (value: string) => void;
+    type?: string;
+    isWorldGen?: boolean;
+}
 
-    function getWebp(key: any, key2: any) {
+interface SelectOption {
+    value: string;
+    label: string;
+}
+
+const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, changeValue, type, isWorldGen}: GroupProps) => {
+
+    function getWebp(key: string, key2: string) {
         if (type === 'porkland' && key === 'global' && isWorldGen) {
             return url
         }
@@ -230,16 +303,26 @@ const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, cha
         return url
     }
 
+    if (!data) {
+        return null
+    }
 
     return (<>
         {Object.keys(data)
-            .sort((a: any, b: any) => data[a].order - data[b].order)
-            .map((key: any) =>
+            .sort((a, b) => data[a].order - data[b].order)
+            .map((key) =>
                 <div key={key}>
                     <h3>{data[key].text}</h3>
                     <Space size={[32, 8]} wrap>
                         {Object.entries(data[key].items)
-                            .map(([key2, value]: any) =>
+                            .map(([key2, value]) => {
+                                const options: SelectOption[] | undefined =
+                                    (value.desc !== undefined && value.desc !== null)
+                                        ? Object.entries(value.desc).map(([k, v]) => ({ value: k, label: v }))
+                                        : (data[key].desc !== undefined && data[key].desc !== null)
+                                            ? Object.entries(data[key].desc).map(([k, v]) => ({ value: k, label: v }))
+                                            : undefined
+                                return (
                                 // 可以在回调函数内对 value 进行操作
                                 <Space key={key2} align="center" size={'middle'}>
                                     <div style={{
@@ -251,20 +334,8 @@ const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, cha
                                     <div>
                                         <span>{value.text}</span>
                                         <Item
-                                            options={
-                                                ((value.desc !== undefined &&
-                                                        value.desc !== null) &&
-                                                    Object.entries(value.desc).map(([k, v]: any) => ({
-                                                        value: k,
-                                                        label: v,
-                                                    }))) || (data[key].desc !== undefined &&
-                                                    data[key].desc !== null) &&
-                                                Object.entries(data[key].desc).map(([k, v]: any) => ({
-                                                    value: k,
-                                                    label: v,
-                                                }))
-                                            }
-                                            currentValue={leveldataoverrideObject[key2]}
+                                            options={options}
+                                            currentValue={leveldataoverrideObject?.[key2] as string | undefined}
                                             defaultValue={value.value}
                                             name={key2}
                                             valueRef={valueRef}
@@ -273,6 +344,7 @@ const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, cha
                                         />
                                     </div>
                                 </Space>)
+                            })
                         }
                     </Space>
                 </div>
@@ -280,7 +352,17 @@ const Group = ({valueRef, data, url, leveldataoverrideObject, onStateChange, cha
     </>)
 }
 
-const Item = ({currentValue, defaultValue, options, name, valueRef,onStateChange, changeValue}: any) => {
+interface ItemProps {
+    currentValue?: string;
+    defaultValue: string;
+    options?: SelectOption[];
+    name: string;
+    valueRef: RefObject<string>;
+    onStateChange: (name: string, newValue: unknown) => void;
+    changeValue: (value: string) => void;
+}
+
+const Item = ({currentValue, defaultValue, options, name, valueRef,onStateChange, changeValue}: ItemProps) => {
     const { t } = useTranslation()
     const [isDefault, setIsDefault] = useState(true);
 
@@ -290,7 +372,7 @@ const Item = ({currentValue, defaultValue, options, name, valueRef,onStateChange
         }
     }, [])
 
-    function handleChange(value: any) {
+    function handleChange(value: string) {
         try {
             setIsDefault(value === defaultValue);
             // console.log("value: ", value, "name: ", name)
@@ -302,7 +384,7 @@ const Item = ({currentValue, defaultValue, options, name, valueRef,onStateChange
             onStateChange(name, value)
             // valueRef.current = format(data)
             changeValue(format(data))
-        } catch (error: any) {
+        } catch (error: unknown) {
             message.warning(t("level.warning.lua.error"))
         }
     }
@@ -317,7 +399,7 @@ const Item = ({currentValue, defaultValue, options, name, valueRef,onStateChange
                     }}
                     value={currentValue}
                     defaultValue={defaultValue}
-                    onChange={(value: any) => {
+                    onChange={(value: string) => {
                         handleChange(value)
                     }}
                     className={selectClassName}

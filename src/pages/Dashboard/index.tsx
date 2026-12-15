@@ -9,12 +9,65 @@ import i18n from "i18next";
 import {useParams} from "react-router-dom";
 import dayjs from "dayjs";
 import {dstRolesMap} from "../../utils/dst.ts";
-import {Card, Col, ConfigProvider, DatePicker, Row, Segmented, Space, Timeline} from "antd";
+import {Card, Col, ConfigProvider, DatePicker, Row, Segmented, Space, Timeline, type TimelineProps} from "antd";
+import type {AxiosResponse} from "axios";
+import type {TopNPlayerItem} from "./TopNPlayerChart.tsx";
+import type {RoleVisitItem} from "./RoleVisits.tsx";
 
 import TopNPlayerChart from "./TopNPlayerChart.tsx";
 import {getAntdLocale} from "../../locales/antdLocale";
 
 const {RangePicker} = DatePicker;
+
+interface ActivePlayersSeries {
+    x: number[];
+    y1: number[];
+    y2: number[];
+}
+
+interface ActivePlayersAxiosData {
+    data: ActivePlayersSeries;
+}
+
+interface RoleRateItem {
+    role: string;
+    count: number;
+}
+
+interface RoleRateResponse {
+    data: RoleRateItem[];
+}
+
+interface TopNActiveResponse {
+    data: TopNPlayerItem[];
+}
+
+interface RegenerateItem {
+    CreatedAt: string;
+}
+
+interface RegenerateResponse {
+    data: RegenerateItem[];
+}
+
+interface UserChartData {
+    title: string;
+    xData: string[];
+    y1: number[];
+    y2: number[];
+}
+
+interface TopNChartData {
+    title: string;
+    chartData: TopNPlayerItem[];
+}
+
+interface RoleRateChartData {
+    title: string;
+    chartData: RoleVisitItem[];
+}
+
+type TimelineItems = NonNullable<TimelineProps['items']>;
 
 export default () => {
 
@@ -26,42 +79,44 @@ export default () => {
     const startOfWeek = today.startOf('week');
     const endOfWeek = today.endOf('week');
     const defaultRange: [dayjs.Dayjs, dayjs.Dayjs] = [startOfWeek, endOfWeek];
-    const [, setSelectedRange] = useState<any[]>([]);
+    const [, setSelectedRange] = useState<dayjs.Dayjs[]>([]);
 
     // 处理日期范围选择变化
-    const handleRangeChange = (dates: any) => {
+    const handleRangeChange = (dates: (dayjs.Dayjs | null)[] | null) => {
         if (dates && dates.length === 2) {
             const [start, end] = dates;
-            setSelectedRange([start, end]);
-            count(start.valueOf(), end.valueOf())
+            if (start && end) {
+                setSelectedRange([start, end]);
+                count(start.valueOf(), end.valueOf())
+            }
         } else {
             // 处理用户清空选择的情况
             setSelectedRange([]);
         }
     };
 
-    const [userChartData, setUserChartData] = useState({
+    const [userChartData, setUserChartData] = useState<UserChartData>({
         title: '',
         xData: [],
         y1: [],
         y2: []
     })
 
-    const [topNActive, setTopNActive] = useState({
+    const [topNActive, setTopNActive] = useState<TopNChartData>({
         title: t('top10PlayerRankingsOfThisWeek'),
         chartData: [],
     })
 
-    const [roleRate, setRoleRate] = useState({
+    const [roleRate, setRoleRate] = useState<RoleRateChartData>({
         title: t('roleRatioOfThisTheWeek'),
         chartData: [],
     })
 
-    const [timelineList, setTimelineList] = useState<any[]>([])
+    const [timelineList, setTimelineList] = useState<TimelineItems>([])
 
-    function count(start: any, end: any) {
+    function count(start: number | string, end: number | string) {
         countActivePlayers(cluster, "DAY", start, end)
-            .then((response: any) => {
+            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
                 const {data} = response
                 setUserChartData({
                     title: t('playerActiveOfThisWeek'),
@@ -70,28 +125,28 @@ export default () => {
                     y2: data.data.y2,
                 })
             })
-            .catch((ereor: any) => {
+            .catch((ereor: unknown) => {
                 console.error(ereor);
             })
 
         countTopNActive(cluster, 10, start, end)
-            .then((response: any) => {
+            .then((response: TopNActiveResponse) => {
                 const {data} = response
                 setTopNActive({
                     title: t('top10PlayerRankingsOfThisWeek'),
                     chartData: data
                 })
             })
-            .catch((ereor: any) => {
+            .catch((ereor: unknown) => {
                 console.error(ereor);
             })
 
         countRoleRate(cluster, start, end)
-            .then((response: any) => {
+            .then((response: RoleRateResponse) => {
                 const {data} = response
                 setRoleRate({
                     title: t('roleRatioOfThisTheWeek'),
-                    chartData: data.map((item: any) => {
+                    chartData: data.map((item) => {
                         if (item.role === '') {
                             return ({label: "other", value: item.count})
                         }
@@ -102,7 +157,7 @@ export default () => {
                     })
                 })
             })
-            .catch((ereor: any) => {
+            .catch((ereor: unknown) => {
                 console.error(ereor);
             })
     }
@@ -110,15 +165,15 @@ export default () => {
     useEffect(() => {
         count(getBeginWeek(), getEndWeek())
         lastThNRegenerateApi(cluster, 10)
-            .then((response: any) => {
+            .then((response: RegenerateResponse) => {
                 const {data} = response
-                const regenerates = data.map((regenerate: any) => {
+                const regenerates = data.map((regenerate) => {
                     const data = new Date(regenerate.CreatedAt)
                     return {children: data.toLocaleString()}
                 })
                 setTimelineList(regenerates)
             })
-            .catch((ereor: any) => {
+            .catch((ereor: unknown) => {
                 console.error(ereor);
             })
 
@@ -139,7 +194,7 @@ export default () => {
                         />
                         <Segmented
                             options={[t('time.this.week'), t('time.last.week'), t('time.this.month'), t('time.last.month')]}
-                            onChange={(value: any) => {
+                            onChange={(value: string | number) => {
                                 if (value === t('time.last.week')) {
                                     count(dayjs().subtract(1, 'week').startOf('week').format('YYYY-MM-DD').valueOf(), dayjs().subtract(1, 'week').endOf('week').format('YYYY-MM-DD').valueOf())
                                 } else if (value === t('time.this.month')) {

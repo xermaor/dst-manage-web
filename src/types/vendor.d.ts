@@ -1,22 +1,63 @@
 declare module 'luaparse' {
-    const luaparse: {
-        parse(input: string, options?: Record<string, unknown>): any;
-    };
+    export interface LuaNode {
+        type: string;
+        value: LuaNode;
+        raw: string;
+        name: string;
+        body: LuaNode[];
+        arguments: LuaNode[];
+        fields: LuaNode[];
+        key: LuaNode;
+        expression?: LuaNode;
+        [key: string]: unknown;
+    }
+
+    export function parse(input: string, options?: Record<string, unknown>): LuaNode;
+
+    const luaparse: { parse: typeof parse };
     export default luaparse;
 }
 
 declare module 'lua-format' {
-    export function Beautify(code: string, options?: Record<string, unknown>): string;
+    export interface BeautifyOptions {
+        RenameVariables?: boolean;
+        RenameGlobals?: boolean;
+        SolveMath?: boolean;
+        [key: string]: unknown;
+    }
+
+    export function Beautify(code: string, options?: BeautifyOptions): string;
 }
 
 declare module 'numeral' {
-    const numeral: any;
+    export interface NumeralInstance {
+        format(pattern?: string): string;
+        value(): number;
+    }
+
+    interface NumeralStatic {
+        (value?: string | number | null): NumeralInstance;
+    }
+
+    const numeral: NumeralStatic;
     export default numeral;
 }
 
 declare module 'react-syntax-highlighter' {
-    export const Prism: any;
-    export default any;
+    import type { ComponentType, ReactNode } from 'react';
+
+    export interface SyntaxHighlighterProps {
+        language?: string;
+        style?: Record<string, unknown>;
+        PreTag?: string | ComponentType<Record<string, unknown>>;
+        children?: ReactNode;
+        className?: string;
+        [key: string]: unknown;
+    }
+
+    export const Prism: ComponentType<SyntaxHighlighterProps>;
+    const SyntaxHighlighter: ComponentType<SyntaxHighlighterProps>;
+    export default SyntaxHighlighter;
 }
 
 declare module 'react-syntax-highlighter/dist/esm/styles/prism' {
@@ -24,5 +65,22 @@ declare module 'react-syntax-highlighter/dist/esm/styles/prism' {
 }
 
 declare module 'react-window' {
-    export const FixedSizeList: any;
+    import type { ComponentType, CSSProperties, ReactNode } from 'react';
+
+    export interface ListChildComponentProps {
+        index: number;
+        style: CSSProperties;
+    }
+
+    export interface FixedSizeListProps {
+        height: number;
+        width?: number;
+        itemCount: number;
+        itemSize: number;
+        children: (props: ListChildComponentProps) => ReactNode;
+        [key: string]: unknown;
+    }
+
+    export const FixedSizeList: ComponentType<FixedSizeListProps>;
 }
+

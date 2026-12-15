@@ -6,29 +6,34 @@ import {useTranslation} from "react-i18next";
 import {MonacoEditor} from "../../NewEditor/index.tsx";
 import {readPanelLogApi} from "../../../api/level.tsx";
 import {useTheme} from "../../../hooks/useTheme";
+import type * as monaco from "monaco-editor";
+import type {ApiResponse} from "../../../type";
 
+interface MonacoRefHandle {
+    current: monaco.editor.IStandaloneCodeEditor | null;
+}
 
 export default ()=>{
 
-    const editorRef = useRef<any>(null)
+    const editorRef = useRef<MonacoRefHandle | null>(null)
     const inputRef = useRef<InputRef>(null);
     const {theme} = useTheme();
     const { t } = useTranslation()
 
     useEffect(() => {
         readPanelLogApi(100)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<string[]>) => {
                 if (resp.code === 200) {
                     let logs = ""
-                    const lines = resp.data || []
+                    const lines = resp.data ?? []
                     lines.reverse()
-                    lines.forEach((line: any) => {
+                    lines.forEach((line) => {
                         logs += `${line}\n`
                     })
-                    editorRef.current.current.setValue(logs)
-                    editorRef.current.current.revealLine(editorRef.current.current.getModel().getLineCount());
+                    editorRef.current?.current?.setValue(logs)
+                    editorRef.current?.current?.revealLine(editorRef.current?.current?.getModel()?.getLineCount() ?? 0);
                 } else {
-                    editorRef.current.current.setValue("")
+                    editorRef.current?.current?.setValue("")
                 }
             })
     }, [])
@@ -37,18 +42,18 @@ export default ()=>{
         const lines = inputRef.current?.input?.value || ""
         // setSpinLoading(true)
         readPanelLogApi(lines)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<string[]>) => {
                 if (resp.code === 200) {
                     let logs = ""
-                    const lines = resp.data || []
+                    const lines = resp.data ?? []
                     lines.reverse()
-                    lines.forEach((line: any) => {
+                    lines.forEach((line) => {
                         logs += `${line}\n`
                     })
-                    editorRef.current.current.setValue(logs)
-                    editorRef.current.current.revealLine(editorRef.current.current.getModel().getLineCount());
+                    editorRef.current?.current?.setValue(logs)
+                    editorRef.current?.current?.revealLine(editorRef.current?.current?.getModel()?.getLineCount() ?? 0);
                 }else {
-                    editorRef.current.current.setValue("")
+                    editorRef.current?.current?.setValue("")
                 }
                 // setSpinLoading(false)
             })

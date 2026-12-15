@@ -1,6 +1,10 @@
 import { http } from "../utils/http";
 
-async function getPlayerListApi(cluster: any) {
+export interface PlayerRef {
+    kuId: string;
+}
+
+async function getPlayerListApi(cluster: string | undefined) {
     const url = '/api/game/player'
     const response = await http.get(url,{
         headers: {
@@ -9,7 +13,7 @@ async function getPlayerListApi(cluster: any) {
     })
     return response.data
 }
-async function getAdminPlayerListApi(cluster: any) {
+async function getAdminPlayerListApi(cluster: string | undefined) {
     const url = '/api/game/player/adminlist'
     const response = await http.get(url,{
         headers: {
@@ -18,7 +22,7 @@ async function getAdminPlayerListApi(cluster: any) {
     })
     return response.data
 }
-async function getBlackListPlayerListApi(cluster: any) {
+async function getBlackListPlayerListApi(cluster: string | undefined) {
     const url = '/api/game/player/blacklist'
     const response = await http.get(url,{
         headers: {
@@ -28,7 +32,7 @@ async function getBlackListPlayerListApi(cluster: any) {
     return response.data
 }
 
-async function addAdminPlayerListApi(cluster: any,playerList: any) {
+async function addAdminPlayerListApi(cluster: string | undefined,playerList: string[]) {
     const url = '/api/game/player/adminlist'
     const response = await http.post(url, {
         adminList: playerList
@@ -39,7 +43,7 @@ async function addAdminPlayerListApi(cluster: any,playerList: any) {
     })
     return response.data
 }
-async function addBlackListPlayerListApi(cluster: any,playerList: any) {
+async function addBlackListPlayerListApi(cluster: string | undefined,playerList: string[]) {
     const url = '/api/game/player/blacklist'
     const response = await http.post(url, {
         blacklist: playerList
@@ -51,7 +55,7 @@ async function addBlackListPlayerListApi(cluster: any,playerList: any) {
     return response.data
 }
 
-async function deleteAdminPlayerListApi(cluster: any,playerList: any) {
+async function deleteAdminPlayerListApi(cluster: string | undefined,playerList: string[]) {
     const url = '/api/game/player/adminlist'
     const response = await http.delete(url, {
         headers: {
@@ -61,7 +65,7 @@ async function deleteAdminPlayerListApi(cluster: any,playerList: any) {
     })
     return response.data
 }
-async function deleteBlackListPlayerListApi(cluster: any,playerList: any) {
+async function deleteBlackListPlayerListApi(cluster: string | undefined,playerList: string[]) {
     const url = '/api/game/player/blacklist'
     const response = await http.delete(url, {
         headers: {
@@ -72,7 +76,7 @@ async function deleteBlackListPlayerListApi(cluster: any,playerList: any) {
     return response.data
 }
 
-async function kickPlayerApi(cluster: any,player: any) {
+async function kickPlayerApi(cluster: string | undefined,player: PlayerRef) {
     const url = '/api/game/kick/player'
     const response = await http.get(url, {
         params: {
@@ -84,7 +88,7 @@ async function kickPlayerApi(cluster: any,player: any) {
     return response.data
 }
 
-async function killPlayerApi(cluster: any,player: any) {
+async function killPlayerApi(cluster: string | undefined,player: PlayerRef) {
     const url = '/api/game/kill/player'
     const response = await http.get(url, {
         params: {
@@ -95,7 +99,7 @@ async function killPlayerApi(cluster: any,player: any) {
     })
     return response.data
 }
-async function respawnPlayerApi(cluster: any,player: any) {
+async function respawnPlayerApi(cluster: string | undefined,player: PlayerRef) {
     const url = '/api/game/respawn/player'
     const response = await http.get(url, {
         params: {

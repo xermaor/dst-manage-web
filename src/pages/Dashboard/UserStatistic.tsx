@@ -2,10 +2,17 @@ import {Col, Row, Statistic} from "antd";
 import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import dayjs from "dayjs";
+import type {AxiosResponse} from "axios";
 
 import {countActivePlayers} from "../../api/statisticsApi.tsx";
 import {Card} from "antd";
 import {useTranslation} from "react-i18next";
+
+interface ActivePlayersAxiosData {
+    data: {
+        y1: number[];
+    };
+}
 
 export default () => {
     const {cluster} = useParams()
@@ -16,7 +23,7 @@ export default () => {
     useEffect(()=>{
 
         countActivePlayers(cluster, "DAY", dayjs().startOf('day').add(-1, "day").valueOf(), dayjs().startOf('day').valueOf())
-            .then((response: any) => {
+            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
                 const {data} = response
                 if (data.data.y1 !== null && data.data.y1 !== undefined) {
                     // const sum = data.data.y1.reduce((accumulator, currentValue) => accumulator + currentValue, 0);
@@ -25,22 +32,22 @@ export default () => {
                 }
 
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.error(error);
             })
     }, [])
 
     useEffect(()=>{
         countActivePlayers(cluster, "DAY", dayjs().startOf('month').valueOf(), dayjs().endOf('month').valueOf())
-            .then((response: any) => {
+            .then((response: AxiosResponse<ActivePlayersAxiosData>) => {
                 const {data} = response
                 if (data.data.y1 !== null && data.data.y1 !== undefined) {
-                    const sum = data.data.y1.reduce((accumulator: any, currentValue: any) => accumulator + currentValue, 0);
+                    const sum = data.data.y1.reduce((accumulator: number, currentValue: number) => accumulator + currentValue, 0);
                     setThisMonthUsers(sum)
                 }
 
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.error(error);
             })
     }, [])

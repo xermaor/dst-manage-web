@@ -1,18 +1,15 @@
 import {Image, List, Tooltip} from 'antd';
 import {useTranslation} from "react-i18next";
+import type {DstHome2Mod} from "../home/index.tsx";
 
-const data = [
-    [
-        "workshop-1595631294",
-        "Smart Minisign",
-        "1.1.5",
-        "1.1.5",
-        true
-    ]
-]
+const data: DstHome2Mod[] = [{}]
+
+interface HomeModInfoProps {
+    mods?: DstHome2Mod[];
+}
 
 // eslint-disable-next-line react/prop-types
-const HomeModInfo = ({mods}: any) => {
+const HomeModInfo = ({mods}: HomeModInfoProps) => {
     const {t} = useTranslation()
 
     return (
@@ -24,7 +21,7 @@ const HomeModInfo = ({mods}: any) => {
                 <List
                     itemLayout="horizontal"
                     dataSource={mods || data}
-                    renderItem={(item: any) => (
+                    renderItem={(item) => (
                         <List.Item
                             actions={
                                 [<span>

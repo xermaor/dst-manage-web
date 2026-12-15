@@ -1,13 +1,20 @@
 import { Divider, Form, Tooltip } from "antd";
-import {useEffect, useState} from "react";
+import {useEffect, useState, type RefObject} from "react";
 import _ from "lodash";
-import { FixedSizeList as List } from 'react-window';
+import { FixedSizeList as List, type ListChildComponentProps } from 'react-window';
 import {useTranslation} from "react-i18next";
 
 import Select2 from "../../component/Select2.tsx";
 import {generateUUID} from "../../../../utils/dateUitls";
+import type {ModConfigOption, ModConfigValue, ModConfigValues, ModInfo} from "../../types";
 
-const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) => {
+interface OptionSelectProps {
+    mod: ModInfo;
+    defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>;
+    modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>;
+}
+
+const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: OptionSelectProps) => {
 
     const {t} = useTranslation()
     const defaultConfigOptions = defaultConfigOptionsRef.current
@@ -17,7 +24,7 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
     }, []);
 
     // eslint-disable-next-line no-unused-vars
-    const handleFormChange = (changedValues: any, _allValues: any) => {
+    const handleFormChange = (changedValues: Record<string, ModConfigValue>, _allValues: Record<string, ModConfigValue>) => {
         const root = modConfigOptionsRef.current
         // eslint-disable-next-line no-restricted-syntax
         for (const fieldName in changedValues) {
@@ -31,13 +38,14 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
                 const newDefaultValue = _.cloneDeep(defaultConfigOptionsRef.current)
                 // _.set(newDefaultValue, `"${mod.modid}".${fieldName}`, fieldValue)
                 console.log("newDefaultValue.get(mod.modid): ", newDefaultValue.get(mod.modid))
-                if (newDefaultValue.get(mod.modid) === undefined || newDefaultValue.get(mod.modid) === null) {
+                const currentDefault = newDefaultValue.get(mod.modid)
+                if (currentDefault === undefined || currentDefault === null) {
                     const obj = {
                         fieldName: fieldValue
                     }
                     newDefaultValue.set(mod.modid, obj)
                 } else {
-                    newDefaultValue.get(mod.modid)[`${fieldName}`] = fieldValue
+                    currentDefault[`${fieldName}`] = fieldValue
                 }
                 console.log("defaultValuesMap: ", defaultConfigOptionsRef.current)
                 defaultConfigOptionsRef.current = newDefaultValue
@@ -48,7 +56,7 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
         console.log("new modConfigOptionsRef", modConfigOptionsRef.current)
     };
 
-    const configurationOptions = mod?.mod_config?.configuration_options !== undefined? mod?.mod_config?.configuration_options?.filter((item: any) => item.options !== undefined).map((item: any)=>item):[]
+    const configurationOptions = mod?.mod_config?.configuration_options !== undefined? mod?.mod_config?.configuration_options?.filter((item: ModConfigOption) => item.options !== undefined).map((item: ModConfigOption)=>item):[]
     console.log("configurationOptions", configurationOptions.length)
 
     const [pageHeight, setPageHeight] = useState(0);
@@ -87,7 +95,7 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
                         itemSize={60}
                         // width={500}
                     >
-                        {({index, style }: any)=>{
+                        {({index, style }: ListChildComponentProps)=>{
                             const item = configurationOptions[index]
                             if (item?.options?.length === 1 && item?.options[0]?.data === item?.default && !item?.options[0]?.description) {
                                 // 在DST中,如果label为空字符串,就直接是显示空白行,这里用||会导致label为空也显示name,为了跟DST保持一样使用了??
@@ -110,9 +118,10 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
                                 </div>
                             }
 
-                            let defaultValue
-                            if (defaultConfigOptions.get(`${mod.modid}`) !== undefined && defaultConfigOptions.get(`${mod.modid}`) !== null) {
-                                defaultValue = defaultConfigOptions.get(`${mod.modid}`)[`${item.name}`]
+                            let defaultValue: ModConfigValue
+                            const modDefaultOptions = defaultConfigOptions.get(`${mod.modid}`)
+                            if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
+                                defaultValue = modDefaultOptions[`${item.name}`]
                             } else {
                                 defaultValue = undefined
                             }
@@ -126,8 +135,8 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
                 )}
                 {mod?.mod_config?.configuration_options !== undefined && configurationOptions.length <= 30 &&(
                     mod.mod_config.configuration_options
-                        .filter((item: any) => item.options !== undefined)
-                        .map((item: any) =>
+                        .filter((item: ModConfigOption) => item.options !== undefined)
+                        .map((item: ModConfigOption) =>
                                 // eslint-disable-next-line react/jsx-key
                             {
                                 // 例如2928810007,2334209327都是这样的,options只有一个,而且就只是默认值,并且该项的description没有内容
@@ -147,10 +156,11 @@ const OptionSelect = ({mod, defaultConfigOptionsRef, modConfigOptionsRef}: any) 
                                         style={{fontSize: "14px", fontWeight: "600"}}>{item.label} {t('mod.config.title')}</span></Divider>
                                 }
 
-                                let defaultValue
-                                if (defaultConfigOptions.get(`${mod.modid}`) !== undefined && defaultConfigOptions.get(`${mod.modid}`) !== null) {
-                                    console.log(defaultConfigOptions.get(`${mod.modid}`))
-                                    defaultValue = defaultConfigOptions.get(`${mod.modid}`)[`${item.name}`]
+                                let defaultValue: ModConfigValue
+                                const modDefaultOptions = defaultConfigOptions.get(`${mod.modid}`)
+                                if (modDefaultOptions !== undefined && modDefaultOptions !== null) {
+                                    console.log(modDefaultOptions)
+                                    defaultValue = modDefaultOptions[`${item.name}`]
                                 } else {
                                     defaultValue = undefined
                                 }

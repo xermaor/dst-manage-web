@@ -2,13 +2,21 @@
 import { useRef, useEffect } from 'react';
 
 import * as echarts from 'echarts';
+import type {EChartsOption} from 'echarts';
 
-const EChartComponent = ({ options, title: _title, width: _width, height: _height }: any) => {
-    const chartRef = useRef(null);
+interface EChartComponentProps {
+    options?: EChartsOption;
+    title?: string;
+    width?: string | number;
+    height?: string | number;
+}
+
+const EChartComponent = ({ options, title: _title, width: _width, height: _height }: EChartComponentProps) => {
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const chartInstance = echarts.init(chartRef.current);
-        chartInstance.setOption(options);
+        chartInstance.setOption(options as EChartsOption);
 
         // Resize chart on window resize
         const handleResize = () => {

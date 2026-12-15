@@ -1,9 +1,15 @@
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Button, Drawer} from "antd";
+import type {CSSProperties} from "react";
 import DstMapData from "../../DstData/DstMapData";
 
-export default ({block, style}: any)=>{
+interface DstMapReviewerProps {
+    block?: boolean;
+    style?: CSSProperties;
+}
+
+export default ({block, style}: DstMapReviewerProps)=>{
     const [open, setOpen] = useState(false);
     const showDrawer = () => {
         setOpen(true);

@@ -5,6 +5,26 @@ import {useTranslation} from 'react-i18next';
 import {getKv, saveKv} from '../../api/clusterApi';
 import RemoteImportModal from '../../components/RemoteImportModal';
 
+interface CustomCommandItem {
+    key: string;
+    name: string;
+}
+
+interface CustomCommandCategory {
+    key: string;
+    items: CustomCommandItem[];
+}
+
+interface CustomCommandsFormValues {
+    tips?: string;
+    categories: CustomCommandCategory[];
+}
+
+interface CustomCommandsData {
+    _tips?: string;
+    [category: string]: unknown;
+}
+
 export default function CustomCommands() {
     const {t} = useTranslation();
     const [form] = Form.useForm();
@@ -17,19 +37,22 @@ export default function CustomCommands() {
             const response = await getKv('custom-commands');
             if (response.code === 200 && response.data) {
                 const jsonString = response.data as string;
-                const data = JSON.parse(jsonString);
+                const data = JSON.parse(jsonString) as CustomCommandsData;
                 const tips = data._tips || '';
 
                 const categoriesList = Object.entries(data)
                     .filter(([key]) => key !== '_tips')
                     .map(([key, value]) => {
                         const categoryData = value as Record<string, string> | { data?: Record<string, string> };
-                        const items = (categoryData as any).data
-                            ? Object.entries((categoryData as any).data).map(([itemKey, itemName]) => ({
+                        const nestedData = typeof categoryData === 'object' && categoryData !== null && 'data' in categoryData
+                            ? categoryData.data
+                            : undefined;
+                        const items = nestedData
+                            ? Object.entries(nestedData).map(([itemKey, itemName]) => ({
                                 key: itemKey,
                                 name: itemName
                             }))
-                            : Object.entries(categoryData).map(([itemKey, itemName]) => ({
+                            : Object.entries(categoryData as Record<string, string>).map(([itemKey, itemName]) => ({
                                 key: itemKey,
                                 name: itemName
                             }));
@@ -58,15 +81,12 @@ export default function CustomCommands() {
 
     const saveData = async () => {
         try {
-            const values = await form.validateFields();
+            const values = await form.validateFields() as CustomCommandsFormValues;
             const categoriesMap: Record<string, Record<string, string>> = {};
 
-            values.categories.forEach((cat: {
-                key: string;
-                items: Array<{ key: string; name: string }>
-            }) => {
+            values.categories.forEach((cat) => {
                 const data: Record<string, string> = {};
-                cat.items.forEach((item: { key: string; name: string }) => {
+                cat.items.forEach((item) => {
                     data[item.key] = item.name;
                 });
                 categoriesMap[cat.key] = data;
@@ -101,16 +121,20 @@ export default function CustomCommands() {
         reader.readAsText(file);
     };
 
-    const handleMergeImportData = (importedData: any) => {
-        if (importedData._tips) {
-            form.setFieldValue('tips', importedData._tips);
+    const handleMergeImportData = (importedData: unknown) => {
+        const importedRecord = importedData as CustomCommandsData;
+        if (importedRecord._tips) {
+            form.setFieldValue('tips', importedRecord._tips);
         }
 
-        const currentCategories = form.getFieldValue('categories') || [];
-        const newCategories = Object.entries(importedData)
+        const currentCategories = (form.getFieldValue('categories') as CustomCommandCategory[] | undefined) || [];
+        const newCategories = Object.entries(importedRecord)
             .filter(([key]) => key !== '_tips')
             .map(([key, items]) => {
-                const itemData = (items as any).data || items;
+                const nestedData = typeof items === 'object' && items !== null && 'data' in items
+                    ? items.data
+                    : undefined;
+                const itemData = nestedData || items;
                 return {
                     key,
                     items: Object.entries(itemData as Record<string, string>).map(([itemKey, itemName]) => ({
@@ -126,15 +150,12 @@ export default function CustomCommands() {
 
     const handleExportJson = async () => {
         try {
-            const values = await form.validateFields();
+            const values = await form.validateFields() as CustomCommandsFormValues;
             const categoriesMap: Record<string, Record<string, string>> = {};
 
-            values.categories.forEach((cat: {
-                key: string;
-                items: Array<{ key: string; name: string }>
-            }) => {
+            values.categories.forEach((cat) => {
                 const data: Record<string, string> = {};
-                cat.items.forEach((item: { key: string; name: string }) => {
+                cat.items.forEach((item) => {
                     data[item.key] = item.name;
                 });
                 categoriesMap[cat.key] = data;

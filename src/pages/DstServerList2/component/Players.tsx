@@ -1,19 +1,23 @@
 import { Image, List } from 'antd';
 
 import {dstRoles, dstRolesMap2} from '../../../utils/dst';
+import type {DstHome2Player} from "../home/index.tsx";
 
-const data = [
+const data: DstHome2Player[] = [
     {
-        "eventlevel": 0,
-        "name": "wanda",
-        "netid": "",
-        "prefab": "wanda",
-        "colour": "FFA54F"
+        Prefab: "",
+        Name: "",
+        NetId: "",
+        Color: undefined
     },
 ]
 
+interface PlayersProps {
+    players?: DstHome2Player[];
+}
+
 // eslint-disable-next-line react/prop-types
-const Players = ({ players }: any) => (
+const Players = ({ players }: PlayersProps) => (
     <>
         <div style={{
             height: 400,
@@ -22,7 +26,7 @@ const Players = ({ players }: any) => (
             <List
                 itemLayout="horizontal"
                 dataSource={players || data}
-                renderItem={(item: any) => (
+                renderItem={(item) => (
                     <List.Item
                         actions={
                             [<a

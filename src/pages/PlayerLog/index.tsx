@@ -1,10 +1,11 @@
 import {useParams} from "react-router-dom";
 import { useEffect, useState } from 'react';
-import {Table, type TableColumnsType} from 'antd';
+import {Table, type TableColumnType} from 'antd';
 import {Button, ConfigProvider, Image, message, Popconfirm, Space, Tag} from 'antd';
 
 import {useTranslation} from "react-i18next";
 import i18n from "i18next";
+import type {Key} from "react";
 
 import {deleteLogs, getPlayerLog} from '../../api/playerLogApi.tsx';
 import {dstRoles, dstRolesMap} from '../../utils/dst.ts';
@@ -12,6 +13,31 @@ import {addBlackListPlayerListApi} from "../../api/playerApi.tsx";
 import style from "../DstServerList2/index.module.css";
 import HiddenText from "../Home/HiddenText/HiddenText";
 import {getAntdLocale} from "../../locales/antdLocale";
+import type {ApiResponse} from "../../types";
+
+interface PlayerLogRecord {
+    ID: string | number;
+    name: string;
+    role: string;
+    kuId: string;
+    steamId: string;
+    CreatedAt: string;
+    ip: string;
+    action: string;
+    actionDesc: string;
+}
+
+interface PlayerLogListResponse {
+    data: PlayerLogRecord[];
+    total: number;
+}
+
+type PlayerLogColumn = TableColumnType<PlayerLogRecord> & {
+    copyable?: boolean;
+    valueEnum?: Record<string, string>;
+    search?: boolean;
+    valueType?: string;
+};
 
 
 export default ()=> {
@@ -32,21 +58,21 @@ export default ()=> {
 
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<PlayerLogRecord[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(false);
-    const [selectedRowKeys, setSelectedRowKeys] = useState<any[]>([]);
+    const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
     const rowSelection = {
         selectedRowKeys,
-        onChange: (selectedRowKeys: any, selectedRows: any) => {
+        onChange: (selectedRowKeys: Key[], selectedRows: PlayerLogRecord[]) => {
             console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows)
             setSelectedRowKeys(selectedRowKeys)
         },
     }
-    const loadLogs = async (current: any = currentPage, size: any = pageSize) => {
+    const loadLogs = async (current: number = currentPage, size: number = pageSize) => {
         setLoading(true);
         try {
-            const response = await getPlayerLog(cluster || "", {current, pageSize: size});
+            const response = await getPlayerLog(cluster || "", {current, pageSize: size}) as ApiResponse<PlayerLogListResponse>;
             setData(response.data.data);
             setTotal(response.data.total);
         } finally {
@@ -58,13 +84,13 @@ export default ()=> {
         loadLogs();
     }, [cluster, currentPage, pageSize]);
 
-    const columns = [
+    const columns: PlayerLogColumn[] = [
         {
             title: t('player.log.column.name'),
             dataIndex: 'name',
             key: 'name',
             copyable: true,
-            render: (_text: any, record: any) => {
+            render: (_text: unknown, record: PlayerLogRecord) => {
                 return (<div className={style.icon}>{record.name}</div>)
             }
         },
@@ -75,7 +101,7 @@ export default ()=> {
             ellipsis: true,
             valueEnum: dstRolesMap,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text: unknown, record: PlayerLogRecord) => (<div>
                 <Image preview={false} width={36.8} src={dstRoles[record.role] || dstRoles.mod}/>
             </div>)
         },
@@ -85,7 +111,7 @@ export default ()=> {
             key: 'kuId',
             ellipsis: true,
             // <Text>{`${record.kuId.slice(0, 3)}***${record.kuId.slice(record.kuId.length - 2)}`}</Text>
-            render: (_text: any, record: any, _: any, _action: any) => <HiddenText text={record.kuId}/>
+            render: (_text: unknown, record: PlayerLogRecord) => <HiddenText text={record.kuId}/>
         },
         {
             title: t('player.log.column.steamId'),
@@ -95,7 +121,7 @@ export default ()=> {
             align: 'left',
             // <span>{`${record.steamId.slice(0, 5)}***${record.steamId.slice(record.steamId.length - 2)}  `}</span>
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text: unknown, record: PlayerLogRecord) => (<div>
                 <Space size={4}>
                     <HiddenText text={record.steamId}/>
                     <a
@@ -113,14 +139,14 @@ export default ()=> {
         },
         {
             title: t('player.log.column.date'),
-            render: (_: any, record: any) => new Date(record.CreatedAt).toLocaleString(),
+            render: (_text: unknown, record: PlayerLogRecord) => new Date(record.CreatedAt).toLocaleString(),
         },
         {
             title: t('player.log.column.ip'),
             dataIndex: 'ip',
             key: 'ip',
             valueType: 'string',
-            render: (_text: any, record: any, _: any, _action: any) => <HiddenText text={record.ip}/>
+            render: (_text: unknown, record: PlayerLogRecord) => <HiddenText text={record.ip}/>
         },
         {
             title: t('panel.action'),
@@ -128,7 +154,7 @@ export default ()=> {
             key: 'action',
             valueEnum: playerActionEnum,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text: unknown, record: PlayerLogRecord) => (<div>
                 {record.action === '[JoinAnnouncement]' && <Tag color="magenta">{t('player.log.tag.join')}</Tag>}
                 {record.action === '[LeaveAnnouncement]' && <Tag>{t('player.log.tag.leave')}</Tag>}
                 {record.action === '[DeathAnnouncement]' && <Tag color="red">{t('player.log.tag.death')}</Tag>}
@@ -142,7 +168,7 @@ export default ()=> {
             search: false,
             dataIndex: 'actionDesc',
             key: 'actionDesc',
-            render: (text: any, _record: any) => (
+            render: (text: string, _record: PlayerLogRecord) => (
                 <div className={style.icon} style={{wordWrap: 'break-word', wordBreak: 'break-word'}}>
                     {text}
                 </div>
@@ -152,13 +178,13 @@ export default ()=> {
             title: t('panel.action'),
             key: 'index',
             search: false,
-            render: (_text: any, record: any, _: any, _action: any) => (
+            render: (_text: unknown, record: PlayerLogRecord) => (
                 <div>
                     <Popconfirm
                         title={t('player.log.block.title')}
                         onConfirm={() => {
                             addBlackListPlayerListApi(cluster || "", [record.kuId])
-                                .then((resp: any) => {
+                                .then((resp: ApiResponse<unknown>) => {
                                     if (resp.code === 200) {
                                         message.success(t('player.log.block.ok'))
                                     }
@@ -173,7 +199,7 @@ export default ()=> {
                     </Popconfirm>
                 </div>)
         },
-    ] as TableColumnsType;
+    ];
 
 
     return (
@@ -181,7 +207,7 @@ export default ()=> {
             <div style={{marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                 <strong>{t('player.log.title')}</strong>
                 <Button type="primary" danger onClick={() => {
-                    deleteLogs("", {ids: selectedRowKeys}).then(async (response: any) => {
+                    deleteLogs("", {ids: selectedRowKeys.filter((key): key is string | number => typeof key === 'string' || typeof key === 'number')}).then(async (response: ApiResponse<unknown>) => {
                         if (response.code === 200) {
                             message.success(t('player.log.delete.ok'));
                             setSelectedRowKeys([]);
@@ -204,7 +230,7 @@ export default ()=> {
                     pageSize,
                     total,
                     showSizeChanger: true,
-                    onChange: (page: any, size: any) => {
+                    onChange: (page: number, size: number) => {
                         setCurrentPage(page);
                         setPageSize(size);
                     },

@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import {useEffect, useState} from 'react';
+import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
 import {useTranslation} from "react-i18next";
 import _ from 'lodash';
 import {Modal, Button, Space, Form, Typography, Divider, message, Popconfirm, Spin, Badge} from 'antd';
@@ -8,6 +8,7 @@ import {timestampToString} from "../../../utils/dateUitls";
 import {updateModApi} from "../../../api/modApi";
 import {useParams} from "react-router-dom";
 import i18n from "i18next";
+import type {ApiResult, ModConfigOption, ModConfigValue, ModConfigValues, ModInfo} from "../types";
 
 const {Paragraph} = Typography;
 
@@ -28,28 +29,37 @@ function generateUUID() {
     buffer[8] = (buffer[8] & 0x3f) | 0x80;
 
     const hexCodes = Array.from(buffer)
-        .map((byte: any) => byte.toString(16).padStart(2, '0'));
+        .map((byte: number) => byte.toString(16).padStart(2, '0'));
 
     const uuid = hexCodes.join('');
     // eslint-disable-next-line consistent-return
     return `${uuid.substr(0, 8)}-${uuid.substr(8, 4)}-${uuid.substr(12, 4)}-${uuid.substr(16, 4)}-${uuid.substr(20)}`;
 }
 
-const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaultValuesMap, setDefaultValuesMap}: any) => {
+interface OptionSelectProps {
+    mod: ModInfo;
+    root: ModConfigValues;
+    setRoot: (root: ModConfigValues) => void;
+    defaultValues?: unknown;
+    defaultValuesMap: Map<string, ModConfigValues>;
+    setDefaultValuesMap: Dispatch<SetStateAction<Map<string, ModConfigValues>>>;
+}
+
+const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaultValuesMap, setDefaultValuesMap}: OptionSelectProps) => {
 
     const [form] = Form.useForm();
     useEffect(() => {
-        const options = mod.mod_config.configuration_options;
+        const options = mod.mod_config?.configuration_options;
         if (options !== undefined && options !== null) {
             const object: Record<string, unknown> = {};
-            options.forEach((item: any) => {
+            options.forEach((item) => {
                 const {name} = item;
                 const value = item.default;
-                object[name] = value;
+                object[String(name)] = value;
             });
             const newDefault: Record<string, unknown> = {};
-            options.forEach((o: any) => {
-                newDefault[o.name] = o.default;
+            options.forEach((o) => {
+                newDefault[String(o.name)] = o.default;
             });
             // setDefaultValue(newDefault);
             //   console.log('init', options,object);
@@ -57,7 +67,7 @@ const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaul
     }, []);
 
     // eslint-disable-next-line no-unused-vars
-    const handleFormChange = (changedValues: any, _allValues: any) => {
+    const handleFormChange = (changedValues: Record<string, ModConfigValue>, _allValues: Record<string, ModConfigValue>) => {
         // console.log('Changed values:', changedValues);
         // eslint-disable-next-line no-restricted-syntax
         for (const fieldName in changedValues) {
@@ -71,13 +81,14 @@ const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaul
                 const newDefaultValue = _.cloneDeep(defaultValuesMap)
                 // _.set(newDefaultValue, `"${mod.modid}".${fieldName}`, fieldValue)
                 console.log("newDefaultValue.get(mod.modid): ", newDefaultValue.get(mod.modid))
-                if (newDefaultValue.get(mod.modid) === undefined || newDefaultValue.get(mod.modid) === null) {
+                const currentDefault = newDefaultValue.get(mod.modid)
+                if (currentDefault === undefined || currentDefault === null) {
                     const obj = {
                         fieldName: fieldValue
                     }
                     newDefaultValue.set(mod.modid, obj)
                 } else {
-                    newDefaultValue.get(mod.modid)[`${fieldName}`] = fieldValue
+                    currentDefault[`${fieldName}`] = fieldValue
                 }
                 setDefaultValuesMap(newDefaultValue)
 
@@ -102,10 +113,10 @@ const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaul
                     span: 16,
                 }}
             >
-                {mod.mod_config.configuration_options !== undefined &&
+                {mod.mod_config?.configuration_options !== undefined &&
                     mod.mod_config.configuration_options
-                        .filter((item: any) => item.options !== undefined)
-                        .map((item: any,_index: any) =>
+                        .filter((item): item is ModConfigOption & {options: NonNullable<ModConfigOption['options']>} => item.options !== undefined)
+                        .map((item) =>
                                 // eslint-disable-next-line react/jsx-key
                             {
                                 // 例如2928810007,2334209327都是这样的,options只有一个,而且就只是默认值,并且该项的description没有内容
@@ -122,9 +133,10 @@ const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaul
                                     return <Divider key={generateUUID()} ><span style={{fontSize: "14px", fontWeight: "600"}}>{item.label} {i18n.t('mod.config.title')}</span></Divider>
                                 }
 
-                                let defaultValue
-                                if (defaultValuesMap.get(`${mod.modid}`) !== undefined) {
-                                    defaultValue = defaultValuesMap.get(`${mod.modid}`)[`${item.name}`]
+                                let defaultValue: ModConfigValue
+                                const modDefaultValues = defaultValuesMap.get(`${mod.modid}`)
+                                if (modDefaultValues !== undefined) {
+                                    defaultValue = modDefaultValues[`${item.name}`]
                                 } else {
                                     defaultValue = undefined
                                 }
@@ -139,8 +151,19 @@ const OptionSelect = ({mod, root, setRoot, defaultValues: _defaultValues, defaul
     );
 };
 
+interface ModDetailProps {
+    mod: ModInfo;
+    setMod: Dispatch<SetStateAction<ModInfo>>;
+    setModList: Dispatch<SetStateAction<ModInfo[]>>;
+    root: ModConfigValues;
+    setRoot: (root: ModConfigValues) => void;
+    defaultValues?: unknown;
+    defaultValuesMap: Map<string, ModConfigValues>;
+    setDefaultValuesMap: Dispatch<SetStateAction<Map<string, ModConfigValues>>>;
+}
+
 // eslint-disable-next-line react/prop-types
-const ModDetail = ({mod, setMod, setModList, root, setRoot, defaultValues, defaultValuesMap, setDefaultValuesMap}: any) => {
+const ModDetail = ({mod, setMod, setModList, root, setRoot, defaultValues, defaultValuesMap, setDefaultValuesMap}: ModDetailProps) => {
     const { t } = useTranslation()
 
     const [open, setOpen] = useState(false);
@@ -153,17 +176,17 @@ const ModDetail = ({mod, setMod, setModList, root, setRoot, defaultValues, defau
     function updateMod() {
         setSpinning(true)
         updateModApi(cluster, mod.modid, lang)
-            .then((resp: any)=>{
+            .then((resp: ApiResult<ModInfo>)=>{
                 if (resp.code === 200) {
                     const newMod = resp.data
                     newMod.installed = true
-                    setModList((current: any)=>{
+                    setModList((current)=>{
                         let index = 0;
                         // eslint-disable-next-line no-plusplus
                         for (let i = 0; i < current.length; i++) {
                             if (current[i].modid === newMod.modid) {
                                 index = i
-                                if (current.enable) {
+                                if ((current as ModInfo[] & {enable?: boolean}).enable) {
                                     newMod.enable = true
                                 }
                             }
@@ -196,7 +219,7 @@ const ModDetail = ({mod, setMod, setModList, root, setRoot, defaultValues, defau
                             <span style={{
                                 fontSize: '16px',
                                 fontWeight: 500
-                            }}>{mod?.name.slice(0, 20)}</span>
+                            }}>{mod.name.slice(0, 20)}</span>
                         <br/>
                         <span>{t('mod.modid')}:{mod?.modid}</span>
                         <br/>
@@ -204,7 +227,7 @@ const ModDetail = ({mod, setMod, setModList, root, setRoot, defaultValues, defau
                     </div>
                     <div>
                         <span>{t('mod.version')}: {mod?.mod_config?.version}</span>
-                        <div>{t('mod.lasttime')}: {timestampToString(mod.last_time* 1000)}</div>
+                        <div>{t('mod.lasttime')}: {timestampToString(mod.last_time! * 1000)}</div>
                         <span>{mod?.mod_config?.dont_starve_compatible === true && <span>{t('mod.dst.compatible')}</span>}</span>
                         <span>{mod?.mod_config?.dont_starve_compatible === false && <span>-</span>}</span>
                     </div>

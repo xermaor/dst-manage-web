@@ -7,6 +7,8 @@ import {deleteStepupWorkshopApi} from "../../../api/modApi.tsx";
 import CreateBackUpBtn from "./CreateBackUpBtn.tsx";
 import ArchiveList from "./ArchiveList";
 import DstMapReviewer from "./DstMapReviewer.tsx";
+import type {AxiosError} from "axios";
+import type {ApiResponse} from "../../../type";
 
 export default () => {
 
@@ -19,24 +21,25 @@ export default () => {
     const repairModDownload = async () => {
         setRepairing(true)
         try {
-            const response = await repairModDownloadApi(cluster)
+            const response: ApiResponse<void> = await repairModDownloadApi(cluster)
             if (response.code === 200) {
                 message.success(t('panel.repairModDownload.success'))
             } else {
                 message.error(response.msg || t('panel.repairModDownload.error'))
             }
-        } catch (error: any) {
-            message.error(error.response?.data?.msg || t('panel.repairModDownload.error'))
+        } catch (error: unknown) {
+            const errorMessage = (error as AxiosError<{msg?: string}>).response?.data?.msg
+            message.error(errorMessage || t('panel.repairModDownload.error'))
         } finally {
             setRepairing(false)
         }
     }
 
-    const updateGameOnclick = (isDelete: any = false) => {
+    const updateGameOnclick = (isDelete: boolean = false) => {
         message.success(t('panel.updating.game'))
         setUpdateStatus(true)
         updateGameApi(cluster, isDelete)
-            .then((response: any) => {
+            .then((response: ApiResponse<void>) => {
                 if (response.code === 200) {
                     message.success(t('panel.update.success'))
                 } else {
@@ -46,7 +49,7 @@ export default () => {
 
                 setUpdateStatus(false)
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.log(error)
                 setUpdateStatus(false)
             })
@@ -54,7 +57,7 @@ export default () => {
 
     function _deleteStepupWorkshop() {
         deleteStepupWorkshopApi(undefined)
-            .then((data: any) => {
+            .then((data: ApiResponse<void>) => {
                 if (data.code === 200) {
                     message.success(t('panel.updateWorkshopMod.success'))
                 } else {

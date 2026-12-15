@@ -3,9 +3,15 @@ import { useState } from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {createBackupApi} from "../../../api/backupApi.tsx";
+import type {CSSProperties} from "react";
+import type {ApiResponse} from "../../../type";
 
+interface CreateBackUpBtnProps {
+    block?: boolean;
+    style?: CSSProperties;
+}
 
-export default ({block, style}: any)=>{
+export default ({block, style}: CreateBackUpBtnProps)=>{
 
     const {t} = useTranslation()
     const [createBackupStatus, setCreateBackupStatus] = useState(false)
@@ -13,7 +19,7 @@ export default ({block, style}: any)=>{
     const createBackupOnClick = () => {
         setCreateBackupStatus(true)
         createBackupApi(cluster)
-            .then((response: any) => {
+            .then((response: ApiResponse<void>) => {
                 if (response.code === 200) {
                     message.success(t('panel.backup.success'))
                 } else {
@@ -21,7 +27,7 @@ export default ({block, style}: any)=>{
                 }
                 setCreateBackupStatus(false)
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.log(error)
                 setCreateBackupStatus(false)
             })

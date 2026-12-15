@@ -1,18 +1,28 @@
 import { getKv, saveKv } from "../api/clusterApi";
 
+export type ModPreferenceValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | ModPreferenceValue[]
+  | { [key: string]: ModPreferenceValue };
+
+// 单个模组的配置项值来自 Lua 配置
+export type ModPreferenceConfig = Record<string, ModPreferenceValue>;
+
 // 模组偏好配置类型
 export interface ModPreferences {
-  [modid: string]: {
-    [optionName: string]: any;
-  };
+  [modid: string]: ModPreferenceConfig;
 }
 
 // Hook 返回类型
 export interface UseModPreferencesReturn {
   getAllPreferences: () => Promise<ModPreferences>;
-  getModPreference: (modid: string) => Promise<{ [optionName: string]: any } | null>;
-  saveModPreference: (modid: string, config: { [optionName: string]: any }) => Promise<boolean>;
-  applyPreference: (modid: string, preferences: ModPreferences) => { [optionName: string]: any } | null;
+  getModPreference: (modid: string) => Promise<ModPreferenceConfig | null>;
+  saveModPreference: (modid: string, config: ModPreferenceConfig) => Promise<boolean>;
+  applyPreference: (modid: string, preferences: ModPreferences) => ModPreferenceConfig | null;
   deleteModPreference: (modid: string) => Promise<boolean>;
 }
 
@@ -26,7 +36,7 @@ export const useModPreferences = (): UseModPreferencesReturn => {
     try {
       const resp = await getKv(KV_KEY);
       if (resp.code === 200 && resp.data) {
-        return JSON.parse(resp.data as string);
+        return JSON.parse(resp.data as string) as ModPreferences;
       }
       return getDefaultPreferences();
     } catch (error) {
@@ -36,7 +46,7 @@ export const useModPreferences = (): UseModPreferencesReturn => {
   };
 
   // 获取单个模组的偏好配置
-  const getModPreference = async (modid: string): Promise<{ [optionName: string]: any } | null> => {
+  const getModPreference = async (modid: string): Promise<ModPreferenceConfig | null> => {
     try {
       const preferences = await getAllPreferences();
       return preferences[modid] || null;
@@ -47,7 +57,7 @@ export const useModPreferences = (): UseModPreferencesReturn => {
   };
 
   // 保存单个模组的偏好配置
-  const saveModPreference = async (modid: string, config: { [optionName: string]: any }): Promise<boolean> => {
+  const saveModPreference = async (modid: string, config: ModPreferenceConfig): Promise<boolean> => {
     try {
       const preferences = await getAllPreferences();
       preferences[modid] = config;
@@ -63,7 +73,7 @@ export const useModPreferences = (): UseModPreferencesReturn => {
   };
 
   // 应用偏好配置到模组
-  const applyPreference = (modid: string, preferences: ModPreferences): { [optionName: string]: any } | null => {
+  const applyPreference = (modid: string, preferences: ModPreferences): ModPreferenceConfig | null => {
     try {
       if (preferences && preferences[modid]) {
         return preferences[modid];

@@ -1,16 +1,16 @@
 // 定义返回数据的类型
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
     code: number;
     msg: string;
     data: T;
 }
 
 export interface Player {
-    key: "",
-    name: string,
-    kuId: string,
-    role: string,
-    day: string
+    key: string;
+    name: string;
+    kuId: string;
+    role: string;
+    day: string;
 }
 
 export type Level = {

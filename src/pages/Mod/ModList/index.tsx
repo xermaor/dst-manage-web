@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import _ from "lodash";
 import {Row, Col, Button, Space, Tooltip, message, Alert, Popconfirm, Spin, Select} from 'antd';
 import {useNavigate, useParams} from "react-router-dom";
@@ -12,12 +12,22 @@ import {useLevelsStore} from "../../../store/useLevelsStore";
 import {updateLevelsApi} from "../../../api/clusterLevelApi.tsx";
 import i18n from "i18next";
 import {useUserPreferences} from "../../../hooks/useUserPreferences.ts";
+import type {ApiResult, ModConfigValues, ModInfo, ModLevel} from "../types";
+
+interface ModListProps {
+    modList: ModInfo[];
+    setModList: Dispatch<SetStateAction<ModInfo[]>>;
+    defaultConfigOptionsRef: RefObject<Map<string, ModConfigValues>>;
+    modConfigOptionsRef: RefObject<Record<string, ModConfigValues>>;
+    changeLevel: (newLevel: string) => Promise<void>;
+    selectedLevelUuid: string;
+}
 
 // eslint-disable-next-line react/prop-types
-export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRef, changeLevel, selectedLevelUuid}: any) => {
+export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRef, changeLevel, selectedLevelUuid}: ModListProps) => {
 
-    const levels = useLevelsStore((state: any) => state.levels)
-    const reFlushLevels = useLevelsStore((state: any) => state.reFlushLevels)
+    const levels = useLevelsStore((state) => state.levels) as ModLevel[]
+    const reFlushLevels = useLevelsStore((state) => state.reFlushLevels)
     const { t } = useTranslation()
     const navigate = useNavigate();
     const {cluster} = useParams()
@@ -25,46 +35,45 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
     const {isDismissed, dismissAlert} = useUserPreferences()
 
     const [confirmLoading, setConfirmLoading] = useState(false);
-    const [mod, setMod] = useState<any>({})
+    const [mod, setMod] = useState<ModInfo>({} as ModInfo)
     const modListRef = useRef(modList)
-    const levelsRef = useRef(levels)
+    const levelsRef = useRef<ModLevel[]>(levels)
     const [showModTips1Alert, setShowModTips1Alert] = useState(true)
 
-    const changeMod = (mod: any) => {
+    const changeMod = (mod: ModInfo) => {
         const _mod = _.cloneDeep(mod);
         setMod(_mod)
     }
 
-    const changeEnable = (modId: any) => {
-        const newModList = modList.map((mod: any) =>
+    const changeEnable = (modId: string) => {
+        const newModList = modList.map((mod) =>
             mod.modid === modId ? { ...mod, enable: !mod.enable } : mod
         );
         setModList(newModList);
     };
 
-    function isWorkshopId(str: any) {
+    function isWorkshopId(str: string) {
         return /^[0-9]+$/.test(str);
     }
 
-    function formatModOverride(targetModList: any = modList) {
+    function formatModOverride(targetModList: ModInfo[] = modList) {
         try {
-            const chooses = targetModList.filter((mod: any) => mod.enable)
-            const modids = chooses.map((mod: any) => mod.modid)
+            const chooses = targetModList.filter((mod) => mod.enable)
+            const modids = chooses.map((mod) => mod.modid)
             const object = _.pick(modConfigOptionsRef.current, modids)
-            const object1: Record<string, unknown> = {}
+            const object1: Record<string, ModConfigValues | undefined> = {}
             // eslint-disable-next-line no-restricted-syntax
             for (const id of modids) {
-                defaultConfigOptionsRef.current.get(id)
                 object1[id] = defaultConfigOptionsRef.current.get(id)
             }
-            const workshopObject = _.merge({}, object, object1)
+            const workshopObject: Record<string, ModConfigValues> = _.merge({}, object, object1)
             const workshopIdKeys = Object.keys(workshopObject)
             const workShops: Record<string, unknown> = {}
-            workshopIdKeys.forEach((workshopId: any) => {
+            workshopIdKeys.forEach((workshopId: string) => {
                 if (workshopObject[workshopId] === undefined) {
                     workshopObject[workshopId] = {}
                 }
-                let workshop
+                let workshop: string
                 if (isWorkshopId(workshopId)) {
                     workshop = `workshop-${workshopId}`
                 } else {
@@ -73,7 +82,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                 const options = workshopObject[workshopId]
                 delete options.null
                 if (options !== undefined || options !== null) {
-                    Object.keys(options).map((k: any)=>{
+                    Object.keys(options).map((k: string)=>{
                         if (options[k] === null || options[k] === undefined) {
                             delete options[k]
                         }
@@ -88,9 +97,9 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             return format(workShops, {
                 singleQuote: false
             })
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.log(error)
-            message.warning(t('mod.parse.error'), error.message)
+            message.warning(t('mod.parse.error'), (error instanceof Error ? error.message : String(error)) as unknown as number | undefined)
             return "return { error }"
         }
     }
@@ -101,16 +110,16 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             message.warning(t('mod.parse.error'))
             return Promise.resolve(false)
         }
-        const newLevels = levelsRef.current.map((item: any) => ({
+        const newLevels = levelsRef.current.map((item) => ({
             ...item,
             modoverrides,
         }))
         console.log("save all levels modoverrides", newLevels)
         return updateLevelsApi({levels: newLevels})
-            .then((resp: any) => {
+            .then((resp: ApiResult<unknown>) => {
                 if (resp.code === 200) {
                     message.info(t('mod.save.ok'))
-                    reFlushLevels(cluster)
+                    reFlushLevels(cluster || '')
                     return true
                 } else {
                     message.warning(t('level.save.error'))
@@ -118,7 +127,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                     return false
                 }
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.log(error);
                 message.error(t('mod.save.error'))
                 return false
@@ -131,18 +140,18 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             return
         }
         const modoverrides = formatModOverride()
-        const newLevels = levels.map((item: any)=>{
+        const newLevels = levels.map((item)=>{
             if (item.uuid === selectedLevelUuid) {
                 return {...item, modoverrides}
             }
             return item
         })
         updateLevelsApi({levels: newLevels})
-            .then((resp: any) => {
+            .then((resp: ApiResult<unknown>) => {
                 if (resp.code === 200) {
                     message.success(t('level.save.success'))
-                    reFlushLevels(cluster)
-                        .then((_resp: any)=>{
+                    reFlushLevels(cluster || '')
+                        .then((_resp)=>{
 
                         })
                 } else {
@@ -150,7 +159,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                     message.warning(resp.msg)
                 }
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.log(error)
                 message.error(t('level.save.error'))
             })
@@ -160,7 +169,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
     function updateModConfigOptions() {
         setConfirmLoading(true)
         updateModinfosApi(lang)
-            .then((data: any) => {
+            .then((data: ApiResult<unknown>) => {
                 if (data.code === 200) {
                     message.success(t('mod.update.ok'))
                 } else {
@@ -170,29 +179,29 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
             })
     }
 
-    const removeMod = (modId: any) => {
-        const newModList = modList.filter((mod: any) => mod.modid !== modId)
+    const removeMod = (modId: string) => {
+        const newModList = modList.filter((mod) => mod.modid !== modId)
         const modoverrides = formatModOverride(newModList)
         if (modoverrides === "return { error }") {
             message.warning(t('mod.parse.error'))
             return Promise.resolve(false)
         }
-        const newLevels = levelsRef.current.map((item: any) => {
+        const newLevels = levelsRef.current.map((item) => {
             if (item.uuid === selectedLevelUuid) {
                 return {...item, modoverrides}
             }
             return item
         })
         return updateLevelsApi({levels: newLevels})
-            .then((resp: any) => {
+            .then((resp: ApiResult<unknown>) => {
                 if (resp.code === 200) {
                     defaultConfigOptionsRef.current.delete(modId)
                     delete modConfigOptionsRef.current[modId]
                     modListRef.current = newModList
                     setModList([...newModList])
-                    setMod((current: any) => current?.modid === modId ? (newModList[0] || {}) : current)
+                    setMod((current) => current?.modid === modId ? (newModList[0] || ({} as ModInfo)) : current)
                     message.success(t('mod.delete.ok'))
-                    reFlushLevels(cluster)
+                    reFlushLevels(cluster || '')
                     return true
                 } else {
                     message.warning(t('level.save.error'))
@@ -200,7 +209,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                     return false
                 }
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.log(error)
                 message.error(t('mod.delete.error'))
                 return false
@@ -209,8 +218,8 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
 
     useEffect(() => {
         // 去重：根据 modid 去重，保留第一个
-        const uniqueModList = modList.reduce((acc: any, current: any) => {
-            const existingMod = acc.find((item: any) => item.modid === current.modid);
+        const uniqueModList = modList.reduce<ModInfo[]>((acc, current) => {
+            const existingMod = acc.find((item) => item.modid === current.modid);
             if (!existingMod) {
                 acc.push(current);
             }
@@ -225,7 +234,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
         }
 
         modListRef.current = uniqueModList
-        setMod((current: any) => uniqueModList.find((item: any) => item.modid === current?.modid) || uniqueModList[0] || {})
+        setMod((current) => uniqueModList.find((item) => item.modid === current?.modid) || uniqueModList[0] || ({} as ModInfo))
     }, [modList, setModList])
 
     useEffect(() => {
@@ -234,7 +243,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
 
     useEffect(() => {
         // 检查用户是否已关闭提示
-        isDismissed('mod-tips1').then((dismissed: any) => {
+        isDismissed('mod-tips1').then((dismissed: boolean) => {
             setShowModTips1Alert(!dismissed)
         })
     }, [isDismissed])
@@ -247,10 +256,10 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
         }
     }
 
-    const updateModSize = modList.filter((mod: any)=>mod.update)
-    const selectedLevel = levels.find((item: any) => item.uuid === selectedLevelUuid) || levels[0] || {}
+    const updateModSize = modList.filter((mod)=>mod.update)
+    const selectedLevel: Partial<ModLevel> | undefined = levels.find((item) => item.uuid === selectedLevelUuid) || levels[0]
 
-    const handleChange = (value: any) => {
+    const handleChange = (value: string) => {
         changeLevel(value)
     }
 
@@ -304,7 +313,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                             }}
                             onChange={handleChange}
                             value={selectedLevelUuid || undefined}
-                            options={levels.map((level: any)=>{
+                            options={levels.map((level)=>{
                                 return {
                                     value: level.uuid,
                                     label: level.levelName || level.uuid,
@@ -329,7 +338,7 @@ export default ({modList, setModList,defaultConfigOptionsRef, modConfigOptionsRe
                                 overflowX: 'auto'
                             }}>
                                 {modList.length > 0 && <div>
-                                    {modList.map((item: any, _index: any) =>
+                                    {modList.map((item) =>
                                         <ModItem
                                             key={item.modid}
                                             mod={item}

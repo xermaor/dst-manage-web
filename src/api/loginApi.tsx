@@ -1,6 +1,12 @@
 import { http } from "../utils/http";
 
-async function loginApi(user: any) {
+export interface LoginRequest {
+    username: string;
+    password: string;
+    [key: string]: unknown;
+}
+
+async function loginApi(user: LoginRequest) {
     const url = "/api/login"
     const response = await http.post(url, user)
     return response.data

@@ -1,10 +1,14 @@
-import luaparse from "luaparse";
+import luaparse, { type LuaNode } from "luaparse";
 import {Beautify} from "lua-format";
 
-function workShopConfigMap(modConfig: any) {
+interface LuaTableNode {
+    fields: LuaNode[];
+}
+
+function workShopConfigMap(modConfig: string | undefined | null) {
 
     if (modConfig === undefined || modConfig === null) {
-        return new Map()
+        return new Map<string, Record<string, unknown>>()
     }
     try {
         const ast = luaparse.parse(modConfig)
@@ -30,17 +34,17 @@ function workShopConfigMap(modConfig: any) {
             }
         }
         return workshopMap
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.log('workshopMap error', error);
-        return new Map()
+        return new Map<string, Record<string, unknown>>()
     }
 }
 
 
-function toLeveldataoverride(worldPreset: any, object: any) {
+function toLeveldataoverride(worldPreset: string, object: Record<string, string | number | boolean>) {
     const keys = Object.keys(object)
     let overrides = ""
-    keys.forEach((key: any) => {
+    keys.forEach((key: string) => {
         overrides += `${key}="${object[key]}",\n\t\t\t\t`
     })
 
@@ -115,19 +119,20 @@ function toLeveldataoverride(worldPreset: any, object: any) {
     \n}`
 }
 
-function unstring(str: any) {
+function unstring(str: string): string {
     if (typeof str === 'string') {
         return str.replace(/^"(.*)"$/, '$1')
     }
     return str
 }
 
-function luaTableToJsObject2(lua: any) {
+function luaTableToJsObject2(lua: string): Record<string, unknown> | unknown[] {
     try {
         const ast = luaparse.parse(lua)
         if (ast.body[0].expression !== undefined) {
             console.log("ast.body[0].expression: ", ast.body[0].expression)
-            const jsObject = luaTableToJsObject(ast.body[0].expression.arguments)
+            // luaparse stores the call arguments array on CallExpression nodes.
+            const jsObject = luaTableToJsObject(ast.body[0].expression.arguments as unknown as LuaTableNode)
             console.log("lua expression: ", jsObject)
             return jsObject
         }
@@ -135,7 +140,7 @@ function luaTableToJsObject2(lua: any) {
         const jsObject = luaTableToJsObject(ast.body[0].arguments[0])
         console.log("lua: ", jsObject)
         return jsObject
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.log(error)
         return {}
     }
@@ -143,14 +148,14 @@ function luaTableToJsObject2(lua: any) {
 }
 
 
-function luaTableToJsObject(luaTable: any) {
+function luaTableToJsObject(luaTable: LuaTableNode): Record<string, unknown> | unknown[] {
     const jsObject: Record<string, unknown> = {};
     const list: unknown[] = []
     // eslint-disable-next-line consistent-return
-    luaTable.fields.forEach((field: any) => {
+    luaTable.fields.forEach((field: LuaNode) => {
 
         if (field.key !== undefined && field.key.name !== undefined) {
-            const key = field.key.name || field.key.value;
+            const key = field.key.name || String(field.key.value);
             const {value} = field;
 
             switch (value.type) {
@@ -172,10 +177,13 @@ function luaTableToJsObject(luaTable: any) {
         } else if (field.value.type === "NumericLiteral") {
             list.push(field.value.value)
         } else if (field.value.type === "StringLiteral") {
-            if (field.value.value === undefined || field.value.value === null) {
+            const stringValue: unknown = field.value.value;
+            if (stringValue === undefined || stringValue === null) {
                 list.push(unstring(field.value.raw))
+            } else if (typeof stringValue === 'string') {
+                list.push(unstring(stringValue))
             } else {
-                list.push(unstring(field.value.value))
+                list.push(stringValue)
             }
         }
 
@@ -211,7 +219,7 @@ function luaTableToJsObject(luaTable: any) {
 }
 
 
-function jsObjectToLuaTable(obj: any, indent: any = '') {
+function jsObjectToLuaTable(obj: unknown, indent: string = ''): string {
     if (typeof obj !== 'object' || obj === null) {
         // 基本类型，直接返回字符串表示
         if (typeof obj === 'string') {
@@ -234,9 +242,10 @@ function jsObjectToLuaTable(obj: any, indent: any = '') {
     // 对象
     let result = '{\n';
     const childIndent = `${indent}    `;
+    const record = obj as Record<string, unknown>;
     // eslint-disable-next-line guard-for-in,no-restricted-syntax
-    for (const key in obj) {
-        const value = jsObjectToLuaTable(obj[key], childIndent);
+    for (const key in record) {
+        const value = jsObjectToLuaTable(record[key], childIndent);
         result += `${childIndent}${key} = ${value},\n`;
     }
     result += `${indent}}`;
@@ -244,13 +253,13 @@ function jsObjectToLuaTable(obj: any, indent: any = '') {
 }
 
 
-const translateLuaObject = (lua: any) => {
+const translateLuaObject = (lua: string): Record<string, string> => {
     try {
         const ast = luaparse.parse(lua);
-        const overrides = ast.body[0].arguments[0].fields.filter((item: any) => item.key.name === 'overrides')
+        const overrides = ast.body[0].arguments[0].fields.filter((item: LuaNode) => item.key.name === 'overrides')
 
         if (overrides.length === 0 ) {
-            const o = ast.body[0].arguments[0].fields.filter((item: any)=>{
+            const o = ast.body[0].arguments[0].fields.filter((item: LuaNode)=>{
                 if (item.key.name !== undefined) {
                     return item.key.name === 'overrides'
                 }
@@ -260,7 +269,7 @@ const translateLuaObject = (lua: any) => {
                 return false
             })
             console.log("========", o)
-            const aa = o[0].value.fields.reduce((acc: any, field: any) => {
+            const aa = o[0].value.fields.reduce((acc: Record<string, string>, field: LuaNode) => {
                 if (field.value === undefined) {
                     console.log("00000000", field)
                 }
@@ -273,36 +282,41 @@ const translateLuaObject = (lua: any) => {
             return aa
         }
 
-        const overridesObject = overrides[0].value.fields.reduce((acc: any, field: any) => {
-            acc[field.key.name] = field.value.name === 'StringLiteral' ? field.value.value : field.value.raw.replace(/"/g, "");
+        const overridesObject = overrides[0].value.fields.reduce((acc: Record<string, string>, field: LuaNode) => {
+            acc[field.key.name] = field.value.name === 'StringLiteral' ? String(field.value.value) : field.value.raw.replace(/"/g, "");
             return acc;
         }, {});
 
         console.log('overridesObject', overridesObject);
         return overridesObject
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.log(error)
         return {}
     }
 
 }
 
-function translateJsonObject(data: any) {
+interface TranslateJsonItem {
+    order: number;
+    items: Record<string, { value: unknown }>;
+}
+
+function translateJsonObject(data: Record<string, TranslateJsonItem>) {
     try {
-        const sortedKeys = Object.keys(data).sort((a: any, b: any) => data[a].order - data[b].order);
+        const sortedKeys = Object.keys(data).sort((a: string, b: string) => data[a].order - data[b].order);
         const m: Record<string, unknown> = {}
-        sortedKeys.forEach((key: any) => {
-            Object.entries(data[key].items).forEach(([key2, value]: any) => {
+        sortedKeys.forEach((key: string) => {
+            Object.entries(data[key].items).forEach(([key2, value]) => {
                 m[key2] = value.value
             })
         })
         return m
-    } catch (error: any) {
+    } catch (error: unknown) {
         return {}
     }
 }
 
-function beautifyLua(luaCode: any) {
+function beautifyLua(luaCode: string): string {
     const code = Beautify(luaCode, {
         RenameVariables: true,
         RenameGlobals: false,

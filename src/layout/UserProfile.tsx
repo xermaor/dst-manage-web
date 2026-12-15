@@ -1,18 +1,30 @@
 import {Card, Button, Form, Input, message, Skeleton, Typography} from 'antd';
 import {useEffect, useState} from "react";
 import {getUserInfoApi, updateUserApi} from "../api/userApi.tsx";
+import type {ApiResponse} from "../types";
 import {useTranslation} from "react-i18next";
+
+interface UserInfo {
+    username?: string;
+    displayName?: string;
+    password?: string;
+    photoURL?: string;
+}
+
+interface FormValidationError {
+    errorFields: { errors: string[] }[];
+}
 
 export default () => {
     const {t} = useTranslation();
 
     const [loading, setLoading] = useState(false)
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<UserInfo>();
 
     useEffect(() => {
         setLoading(true)
         getUserInfoApi(undefined)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<UserInfo>) => {
                 if (resp.code === 200) {
                     form.setFieldsValue(resp.data)
                 }
@@ -24,14 +36,14 @@ export default () => {
         form.validateFields().then(() => {
             const data = form.getFieldsValue()
             updateUserApi("", data)
-                .then((resp: any) => {
+                .then((resp: ApiResponse<unknown>) => {
                     if (resp.code === 200) {
                         message.success(t('userProfile.save.ok'))
                     } else {
-                        message.error(t('userProfile.save.error'), resp.msg)
+                        message.error(t('userProfile.save.error'))
                     }
                 })
-        }).catch((err: any) => {
+        }).catch((err: FormValidationError) => {
             // 验证不通过时进入
             message.error(err.errorFields[0].errors[0])
         });

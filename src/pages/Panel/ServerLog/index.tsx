@@ -11,8 +11,43 @@ import style from "../../DstServerList/index.module.css";
 import {useLevelsStore} from "../../../store/useLevelsStore.tsx";
 import {Card} from "antd";
 import {useLogStream} from "../../../hooks/useLogStream";
+import type {ButtonProps} from "antd";
+import type {ReactNode, ChangeEvent} from "react";
+import type {TFunction} from "i18next";
+import type * as monaco from "monaco-editor";
+import type {ApiResponse} from "../../../type";
 
-const ConfirmButton = ({title, description, onConfirm, children, ...buttonProps}: any) => {
+interface ConfirmButtonProps extends Omit<ButtonProps, 'title'> {
+    title?: ReactNode;
+    description?: ReactNode;
+    onConfirm?: () => void;
+    children?: ReactNode;
+}
+
+interface RollbackButtonsProps {
+    onRollback: (day: number) => void;
+    t: TFunction;
+}
+
+interface ProcessStat {
+    elapsed?: number;
+    [key: string]: unknown;
+}
+
+interface LevelInfo {
+    key: string;
+    levelName: string;
+    status?: boolean;
+    Ps?: ProcessStat;
+    ps?: ProcessStat;
+    [key: string]: unknown;
+}
+
+interface MonacoRefHandle {
+    current: monaco.editor.IStandaloneCodeEditor | null;
+}
+
+const ConfirmButton = ({title, description, onConfirm, children, ...buttonProps}: ConfirmButtonProps) => {
     const {t} = useTranslation()
     return (
         <Popconfirm
@@ -27,12 +62,12 @@ const ConfirmButton = ({title, description, onConfirm, children, ...buttonProps}
     );
 };
 
-const RollbackButtons = ({onRollback, t}: any) => {
+const RollbackButtons = ({onRollback, t}: RollbackButtonsProps) => {
     const rollbackDays = [1, 2, 3, 4, 5, 6];
 
     return (
         <Space size={8} wrap>
-            {rollbackDays.map((day: any) => (
+            {rollbackDays.map((day) => (
                 <ConfirmButton
                     key={day}
                     title={t('panel.rollback')}
@@ -53,16 +88,16 @@ export default () => {
     const {cluster} = useParams()
     const [spinLoading, setSpinLoading] = useState(false)
 
-    const levels = useLevelsStore((state: any) => state.levels)
+    const levels = useLevelsStore((state) => state.levels) as unknown as LevelInfo[]
 
     const notHasLevels = levels === undefined || levels === null || levels.length === 0
     const defaultLevelName = useMemo(() => {
         if (notHasLevels) return ""
-        return (levels.find((level: any) => level.status)?.key) || levels[0].key
+        return (levels.find((level) => level.status)?.key) || levels[0].key
     }, [levels, notHasLevels])
     const [currentLevelName, setCurrentLevelName] = useState(defaultLevelName)
-    const editorRef = useRef<any>(null)
-    const currentLevel = useMemo(() => levels.find((level: any) => level.key === currentLevelName), [levels, currentLevelName])
+    const editorRef = useRef<MonacoRefHandle | null>(null)
+    const currentLevel = useMemo(() => levels.find((level) => level.key === currentLevelName), [levels, currentLevelName])
     const processElapsed = currentLevel?.Ps?.elapsed || currentLevel?.ps?.elapsed
 
     // 当 levels 加载完成后，默认选择正在运行的世界，否则选择第一个世界
@@ -74,18 +109,18 @@ export default () => {
 
     const [command, setCommand] = useState('');
 
-    const onchange = (e: any) => {
+    const onchange = (e: ChangeEvent<HTMLInputElement>) => {
         setCommand(e.target.value);
     };
 
-    function sendInstruct(command: any) {
+    function sendInstruct(command: string) {
         if (command === "") {
             message.warning(t('panel.command.required'))
             return
         }
         setSpinLoading(true)
         sendCommandApi(cluster, currentLevelName, command)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<void>) => {
                 if (resp.code === 200) {
                     message.success(t('panel.command.send.success'))
                 } else {
@@ -99,12 +134,12 @@ export default () => {
     useLogStream({
         clusterName: cluster || 'Cluster_1',
         levelName: currentLevelName,
-        onLog: (line: any) => {
+        onLog: (line: string) => {
             const currentLogs = editorRef?.current?.current?.getValue() || ""
             editorRef?.current?.current?.setValue(currentLogs + `${line}\n`)
-            editorRef?.current?.current?.revealLine(editorRef?.current?.current?.getModel()?.getLineCount())
+            editorRef?.current?.current?.revealLine(editorRef?.current?.current?.getModel()?.getLineCount() ?? 0)
         },
-        onError: (err: any) => {
+        onError: (err: Event) => {
             console.error('Log stream error:', err)
         },
         onOpen: () => {
@@ -112,7 +147,7 @@ export default () => {
         }
     })
 
-    const handleChange = (value: any) => {
+    const handleChange = (value: string) => {
         setCurrentLevelName(value)
         editorRef?.current?.current?.setValue("")
     }
@@ -128,7 +163,7 @@ export default () => {
                         }}
                         onChange={handleChange}
                         defaultValue={notHasLevels ? "" : levels[0].levelName}
-                        options={levels.map((level: any) => {
+                        options={levels.map((level: LevelInfo) => {
                             return {
                                 value: level.key,
                                 label: level.levelName,
@@ -197,7 +232,7 @@ export default () => {
                         {t('panel.regenerate')}
                     </ConfirmButton>
                     <RollbackButtons
-                        onRollback={(day: any) => sendInstruct(`c_rollback(${day})`)}
+                        onRollback={(day: number) => sendInstruct(`c_rollback(${day})`)}
                         t={t}
                     />
                 </Space>

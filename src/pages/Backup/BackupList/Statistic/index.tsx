@@ -4,8 +4,13 @@ import {useTranslation} from "react-i18next";
 
 
 
+interface BackupStatisticProps {
+    size: number;
+    data: number | string;
+}
+
 // eslint-disable-next-line react/prop-types
-const BackupStatistic = ({size, data}: any) => {
+const BackupStatistic = ({size, data}: BackupStatisticProps) => {
     const {t} = useTranslation()
     return (
         <>
@@ -19,7 +24,7 @@ const BackupStatistic = ({size, data}: any) => {
                     <Card>
                         <Statistic
                             title={t('backup.backup.size')}
-                            value={data > 1 ? `${data} GB` : `${data * 1024} MB`}
+                            value={Number(data) > 1 ? `${data} GB` : `${Number(data) * 1024} MB`}
                         />
                     </Card>
                 </Col>

@@ -2,6 +2,7 @@
 import {
     Typography, theme as antTheme, Collapse
 } from "antd";
+import type {CSSProperties} from "react";
 import {useTranslation} from "react-i18next";
 import {CaretRightOutlined} from "@ant-design/icons";
 import {useTheme} from "../../../hooks/useTheme";
@@ -20,7 +21,7 @@ export default ()=>{
         marginRight: '8px'
     };
 
-    const getTips = (panelStyle: any) => [
+    const getTips = (panelStyle: CSSProperties) => [
         {
             key: '3',
             label: t('levelTips.visualFailure.title'),
@@ -44,7 +45,7 @@ export default ()=>{
             <Collapse
                 bordered={false}
                 // defaultActiveKey={['1']}
-                expandIcon={({ isActive }: any) => <CaretRightOutlined rotate={isActive ? 90 : 0} />}
+                expandIcon={({ isActive }: { isActive?: boolean }) => <CaretRightOutlined rotate={isActive ? 90 : 0} />}
                 style={{
                     background: theme === 'dark'?'#1E1E1E':'#FFFFFF',
                 }}

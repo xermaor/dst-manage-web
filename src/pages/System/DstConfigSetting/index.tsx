@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, message, Skeleton, Radio, Segmented, Drawer, Space, Typography, Tooltip, Alert } from 'antd';
+import { Button, Form, Input, message, Skeleton, Radio, Segmented, Drawer, Space, Typography, Tooltip, Alert, type FormProps } from 'antd';
 import {useTranslation} from "react-i18next";
 import i18next from "../../../locales/i18n.tsx";
 
 import {readDstConfigSync, writeDstConfigSync} from "../../../api/dstConfigApi.tsx";
+import type {ApiResponse} from "../../../types";
 import MarkdownRender from "../../Help/MarkdownRender.tsx";
 
-const onFinishFailed = (errorInfo: any) => {
+interface DstConfig {
+    steamcmd?: string;
+    force_install_dir?: string;
+    backup?: string;
+    mod_download_path?: string;
+    cluster?: string;
+    persistent_storage_root?: string;
+    conf_dir?: string;
+    ugc_directory?: string;
+    beta?: number;
+    bin?: number;
+    container_mode?: boolean;
+    fl_patch_supported?: boolean;
+    [key: string]: unknown;
+}
+
+const onFinishFailed: NonNullable<FormProps<DstConfig>['onFinishFailed']> = (errorInfo) => {
     message.error(i18next.t('setting.dstConfig.save.error'))
     console.log('Failed:', errorInfo);
 };
@@ -20,7 +37,7 @@ export default () => {
     const [lang, setLang] = useState('zh')
 
     useEffect(() => {
-        const handleLanguageChange = (lng: any) => {
+        const handleLanguageChange = (lng: string) => {
             setLang(lng)
             setActiveTab(lng === "en" ? "all" : "default");
         };
@@ -33,18 +50,18 @@ export default () => {
         };
     }, [i18n]);
 
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<DstConfig>();
     const [loading, setLoading] = useState(true)
 
     const [activeTab, setActiveTab] = useState(lang === 'en' ? 'custom' : 'default');
-    const handleTabChange = (value: any) => {
-        setActiveTab(value);
+    const handleTabChange = (value: string | number) => {
+        setActiveTab(String(value));
     };
-    const [data, setData] = useState<any>({})
+    const [data, setData] = useState<DstConfig>({})
     useEffect(() => {
         // 获取配置文件
         readDstConfigSync()
-            .then((data: any) => {
+            .then((data: ApiResponse<DstConfig>) => {
                 console.log('dst_config', data);
                 form.setFieldsValue(data.data)
                 setData(data.data)
@@ -53,7 +70,7 @@ export default () => {
     }, [form])
 
 
-    const onFinish = (values: any) => {
+    const onFinish = (values: DstConfig) => {
         if (values.persistent_storage_root === undefined  && data.persistent_storage_root !== "") {
             values.persistent_storage_root = data.persistent_storage_root
         }
@@ -63,9 +80,9 @@ export default () => {
         if (values.ugc_directory === undefined  && data.ugc_directory !== "") {
             values.ugc_directory = data.ugc_directory
         }
-        setData((current: any) => ({...current, ...values}))
+        setData((current) => ({...current, ...values}))
         writeDstConfigSync(values)
-            .then((resp: any) => {
+            .then((resp: ApiResponse<unknown>) => {
                 if (resp.code === 200) {
                     message.success(t('setting.dstConfig.save.ok'))
                 } else {

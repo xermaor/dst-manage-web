@@ -1,9 +1,13 @@
-import { Form, Input, Tooltip, Button } from 'antd';
+import { Form, Input, Tooltip, Button, type FormInstance } from 'antd';
 import InstallSteamcmd from './installSteamcmd';
 import InstallDst from './installDst';
 import { useTranslation } from "react-i18next";
 
-const Setting = (props: any) => {
+interface SettingProps {
+    form: FormInstance;
+}
+
+const Setting = (props: SettingProps) => {
     const { t } = useTranslation();
 
     function importConfig() {

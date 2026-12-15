@@ -1,5 +1,8 @@
 /* eslint-disable */
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import type * as monaco from 'monaco-editor';
+import type { TabsProps } from 'antd';
 import { Button, Form, Input, InputNumber, message, Modal, Space, Switch, Tabs, Alert, Divider, Skeleton, Empty, Radio, Spin } from 'antd';
 import {format, parse} from "lua-json";
 import {useTranslation} from "react-i18next";
@@ -8,11 +11,13 @@ import {MonacoEditor} from "../NewEditor/index.tsx";
 import {createLevelApi, deleteLevelApi, getLevelListApi, updateLevelsApi} from "../../api/clusterLevelApi.tsx";
 import {useTheme} from "../../hooks/useTheme";
 import ConfigViewEditor from "./ConfigViewEditor/index.tsx";
+import type {PorklandSetting, WorldSetting} from "./ConfigViewEditor/index.tsx";
 import {cave, forest, porkland} from "../../utils/dst";
 import axios from "axios";
+import type {ApiResponse, LevelData, LevelServerIni} from "../../type";
 
-function base64ToUtf8(base64: any) {
-    return new TextDecoder().decode(Uint8Array.from(atob(base64), (c: any) => c.charCodeAt(0)));
+function base64ToUtf8(base64: string) {
+    return new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
 }
 
 type LevelObject = {
@@ -20,7 +25,34 @@ type LevelObject = {
     overrides?: Record<string, unknown>;
 };
 
-const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, changeValue}: any) => {
+interface MonacoRefHandle {
+    current: monaco.editor.IStandaloneCodeEditor | null;
+}
+
+type MonacoEditorHandle = RefObject<MonacoRefHandle | null>;
+
+interface LevelConfig {
+    leveldataoverride: string;
+    modoverrides: string;
+    server_ini: Partial<LevelServerIni>;
+}
+
+type LevelUpdate = Partial<LevelConfig>;
+
+interface EditableLevel extends LevelConfig {
+    levelName: string;
+    uuid: string;
+}
+
+interface LeveldataoverrideProps {
+    editorRef: MonacoEditorHandle;
+    dstWorldSetting: WorldSetting;
+    levelName: string;
+    level: LevelConfig;
+    changeValue: (levelName: string, newValue: LevelUpdate) => void;
+}
+
+const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, changeValue}: LeveldataoverrideProps) => {
 
     const {t} = useTranslation()
     const {theme} = useTheme();
@@ -32,17 +64,17 @@ const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, change
         // console.log("leveldataoverride update")
     }, [level])
 
-    function updateValue(newValue: any) {
+    function updateValue(newValue: string) {
         changeValue(levelName, {leveldataoverride: newValue})
         ref.current = newValue
 
-        editorRef.current.current.setValue(newValue)
+        editorRef.current?.current?.setValue(newValue)
     }
 
     useEffect(() => {
-        editorRef.current.current.setValue(level.leveldataoverride)
-        editorRef.current.current.onDidChangeModelContent((_e: any) => {
-            const newValue = editorRef.current.current.getValue();
+        editorRef.current?.current?.setValue(level.leveldataoverride)
+        editorRef.current?.current?.onDidChangeModelContent((_e) => {
+            const newValue = editorRef.current?.current?.getValue() ?? '';
             changeValue(levelName, {leveldataoverride: newValue});
 
             ref.current = newValue
@@ -79,19 +111,19 @@ const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, change
         }
 
         const [loading, setLoading] = useState(true)
-        const [porklandSetting, setPorklandSetting] = useState<any>()
+        const [porklandSetting, setPorklandSetting] = useState<PorklandSetting>()
         useEffect(() => {
             if (getLevelObject(ref.current).location === 'porkland') {
                 setLoading(true)
                 // 获取 哈姆雷特的配置项
-                axios.get('/api/dst-static/porkland_setting.json')
-                    .then((response: any) => {
-                        return JSON.parse(base64ToUtf8(response.data))
+                axios.get<string>('/api/dst-static/porkland_setting.json')
+                    .then((response) => {
+                        return JSON.parse(base64ToUtf8(response.data)) as PorklandSetting
                     })
-                    .then((data: any) => {
+                    .then((data) => {
                         setPorklandSetting(data)
                     })
-                    .catch((error: any) => {
+                    .catch((error: unknown) => {
                         console.error('无法加载配置文件', error);
                     }).finally(() => {
                     setLoading(false)
@@ -131,14 +163,22 @@ const Leveldataoverride = ({editorRef, dstWorldSetting, levelName, level, change
 }
 
 
-const Modoverrides = ({editorRef, modoverridesRef, levelName, level: _level, changeValue}: any) => {
+interface ModoverridesProps {
+    editorRef: MonacoEditorHandle;
+    modoverridesRef: RefObject<string>;
+    levelName: string;
+    level: LevelConfig;
+    changeValue: (levelName: string, newValue: LevelUpdate) => void;
+}
+
+const Modoverrides = ({editorRef, modoverridesRef, levelName, level: _level, changeValue}: ModoverridesProps) => {
 
     const {theme} = useTheme();
 
     useEffect(() => {
-        editorRef.current.current.setValue(modoverridesRef.current)
-        editorRef.current.current.onDidChangeModelContent((_e: any) => {
-            const newValue = editorRef.current.current.getValue();
+        editorRef.current?.current?.setValue(modoverridesRef.current)
+        editorRef.current?.current?.onDidChangeModelContent((_e) => {
+            const newValue = editorRef.current?.current?.getValue() ?? '';
             //console.log(newValue)
             changeValue(levelName, {modoverrides: newValue});
         });
@@ -162,10 +202,16 @@ const Modoverrides = ({editorRef, modoverridesRef, levelName, level: _level, cha
     )
 }
 
-const ServerIni = ({levelName, level, changeValue}: any) => {
+interface ServerIniProps {
+    levelName: string;
+    level: LevelConfig;
+    changeValue: (levelName: string, newValue: LevelUpdate) => void;
+}
+
+const ServerIni = ({levelName, level, changeValue}: ServerIniProps) => {
     const {t} = useTranslation()
 
-    function onValuesChange(_changedValues: any, allValues: any) {
+    function onValuesChange(_changedValues: Record<string, unknown>, allValues: LevelServerIni) {
         changeValue(levelName, {server_ini: allValues})
     }
 
@@ -269,7 +315,11 @@ type WorldConfigItem = {
     desc?: string;
 };
 
-function parseWorldConfig(modoverrides: unknown) {
+interface ParsedWorldConfigItem extends WorldConfigItem {
+    id: string;
+}
+
+function parseWorldConfig(modoverrides: unknown): ParsedWorldConfigItem[] {
     try {
         const object = parse(modoverrides as string) as Record<string, {
             configuration_options?: { world_config?: Record<string, WorldConfigItem> };
@@ -286,7 +336,7 @@ function parseWorldConfig(modoverrides: unknown) {
         const world_config = mod.configuration_options.world_config
         console.log("lua to js", world_config)
         const keys = Object.keys(world_config)
-        const items = []
+        const items: ParsedWorldConfigItem[] = []
         for (const key of keys) {
             const entry = world_config[key]
             items.push({
@@ -302,18 +352,25 @@ function parseWorldConfig(modoverrides: unknown) {
             })
         }
         return items
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.log(error)
         return []
     }
 }
 
-const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
+interface LevelItemProps {
+    dstWorldSetting: WorldSetting;
+    levelName: string;
+    level: LevelConfig;
+    changeValue: (levelName: string, newValue: LevelUpdate) => void;
+}
+
+const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: LevelItemProps) => {
     const {t} = useTranslation()
 
     const modoverridesRef = useRef(level.modoverrides)
-    const editorRef = useRef<any>(null)
-    const editorRef2 = useRef<any>(null)
+    const editorRef = useRef<MonacoRefHandle | null>(null)
+    const editorRef2 = useRef<MonacoRefHandle | null>(null)
 
     useEffect(() => {
         editorRef?.current?.current?.setValue(level.modoverrides)
@@ -326,15 +383,17 @@ const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
     })
 
 
-    const _formValueChange = (_changedValues: any, allValues: any) => {
+    type WorldConfigFormItem = Record<string, unknown> & { id?: string };
+
+    const _formValueChange = (_changedValues: unknown, allValues: { world_config?: WorldConfigFormItem[] }) => {
 
         const world_config = allValues.world_config
         if (world_config === null || world_config === undefined) {
             return
         }
-        world_config.forEach((item: any) => {
+        world_config.forEach((item) => {
             if (item !== null || item !== undefined) {
-                Object.keys(item).forEach((key: any) => {
+                Object.keys(item).forEach((key) => {
                     if (item[key] === undefined) {
                         delete item[key];
                     }
@@ -347,13 +406,15 @@ const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
         if (world_config === null || world_config === undefined) {
             return
         }
-        world_config.forEach((item: any) => {
+        world_config.forEach((item) => {
             const temp = {...item}
             delete temp['id']
-            object[item.id] = temp
+            if (item.id !== undefined) {
+                object[item.id] = temp
+            }
         })
 
-        let oldValue = editorRef.current.current.getValue()
+        let oldValue = editorRef.current?.current?.getValue() ?? ''
         const mobject = parse(oldValue) as Record<string, {
             configuration_options?: { world_config?: Record<string, unknown> } & Record<string, unknown>;
             enabled?: boolean;
@@ -385,15 +446,15 @@ const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
         workshop.configuration_options!.world_config = object
 
         const newValue = format(mobject, {singleQuote: false})
-        editorRef.current.current.setValue(newValue)
+        editorRef.current?.current?.setValue(newValue)
 
     }; void _formValueChange;
 
-    const onTabItemChange = (activeKey: any) => {
+    const onTabItemChange = (activeKey: string) => {
 
         if (activeKey === '4') {
             // 更新form 的数据
-            const world_config = parseWorldConfig(editorRef.current.current.getValue())
+            const world_config = parseWorldConfig(editorRef.current?.current?.getValue() ?? '')
             form.setFieldsValue({
                 world_config
             })
@@ -404,7 +465,7 @@ const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
         }
     }
 
-    const items = [
+    const items: TabsProps['items'] = [
         {
             label: t('level.leveldataoverride'),
             children: <div className={'scrollbar'} style={{
@@ -458,7 +519,7 @@ const LevelItem = ({dstWorldSetting, levelName, level, changeValue}: any) => {
     )
 }
 
-const defaultDstWorldSetting = {
+const defaultDstWorldSetting: WorldSetting = {
     zh: {
         forest: {
             WORLDGEN_GROUP: {},
@@ -487,33 +548,33 @@ const App = () => {
     const { i18n } = useTranslation();
     const lang = i18n.language;
 
-    const levelListRef = useRef<any[]>([]);
+    const levelListRef = useRef<EditableLevel[]>([]);
     const [openAdd, setOpenAdd] = useState(false)
     const [openDelete, setOpenDelete] = useState(false)
     const _levelNameRef = useRef("");; void _levelNameRef;
     const [activeKey, setActiveKey] = useState('');
-    const [items, setItems] = useState<any[]>([]);
+    const [items, setItems] = useState<TabsProps['items']>([]);
     const newTabIndex = useRef(0);
 
-    const [dstWorldSetting, setDstWorldSetting] = useState(defaultDstWorldSetting)
+    const [dstWorldSetting, setDstWorldSetting] = useState<WorldSetting>(defaultDstWorldSetting)
 
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
         setLoading(true)
-        axios.get('/api/dst-static/dst_world_setting.json')
-            .then((response: any) => {
-                return JSON.parse(base64ToUtf8(response.data))
+        axios.get<string>('/api/dst-static/dst_world_setting.json')
+            .then((response) => {
+                return JSON.parse(base64ToUtf8(response.data)) as WorldSetting
             })
-            .then((data: any) => {
+            .then((data) => {
                 setDstWorldSetting(data)
                 getLevelListApi()
-                    .then((resp: any) => {
+                    .then((resp: ApiResponse<LevelData[]>) => {
                         // console.log(resp)
                         if (resp.code === 200) {
-                            const levels = resp.data
+                            const levels = resp.data ?? []
                             levelListRef.current = levels
-                            const items2 = levels.map((level: any) => {
+                            const items2 = levels.map((level: LevelData) => {
                                 const closable = level.uuid !== "Master"
                                 if (lang === "en") {
                                     if (level.uuid === "Master") {
@@ -556,19 +617,19 @@ const App = () => {
                         setLoading(false)
                     })
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.error('无法加载配置文件', error);
             })
 
     }, [])
 
-    const onChange = (newActiveKey: any) => {
+    const onChange = (newActiveKey: string) => {
         setActiveKey(newActiveKey);
     };
 
-    function changeValue(levelName: any, newValue: any) {
+    function changeValue(levelName: string, newValue: LevelUpdate) {
         const oldLevels = levelListRef.current
-        levelListRef.current = oldLevels.map((level: any) => {
+        levelListRef.current = oldLevels.map((level: EditableLevel) => {
             if (level.levelName === levelName) {
                 return {...level, ...newValue}
             }
@@ -576,11 +637,11 @@ const App = () => {
         })
     }
 
-    const add = (levelName: string = '', uuid: string = '', leveldataoverride: string = '', modoverrides: string = '', server_ini: Record<string, unknown> = {}) => {
+    const add = (levelName: string = '', uuid: string = '', leveldataoverride: string = '', modoverrides: string = '', server_ini: Partial<LevelServerIni> = {}) => {
         const _newActiveKey = `newTab${newTabIndex.current++}`;; void _newActiveKey;
-        const newPanes = [...items];
+        const newPanes = [...(items ?? [])];
 
-        const newLevel = {
+        const newLevel: EditableLevel = {
             levelName,
             uuid,
             leveldataoverride: leveldataoverride,
@@ -605,7 +666,7 @@ const App = () => {
         setActiveKey(uuid);
 
     }
-    const remove = (targetKey: any) => {
+    const remove = (targetKey: string) => {
 
         setDeleteLevelName(targetKey)
         setOpenDelete(true)
@@ -631,40 +692,49 @@ const App = () => {
         // // TODO 删除对应的level
         // levelListRef.current = levelListRef.current.filter((item) => item.levelName !== targetKey)
     };
-    const removeLevel = (targetKey: any) => {
+    const removeLevel = (targetKey: string) => {
         let newActiveKey = activeKey;
         let lastIndex = -1;
-        items.forEach((item: any, i: any) => {
-            if (item.key === targetKey) {
+        (items ?? []).forEach((item, i) => {
+            if (item?.key === targetKey) {
                 lastIndex = i - 1;
             }
         });
-        const newPanes = items.filter((item: any) => item.key !== targetKey);
+        const newPanes = (items ?? []).filter((item) => item?.key !== targetKey);
         if (newPanes.length && newActiveKey === targetKey) {
             if (lastIndex >= 0) {
-                newActiveKey = newPanes[lastIndex].key;
+                newActiveKey = newPanes[lastIndex].key as string;
             } else {
-                newActiveKey = newPanes[0].key;
+                newActiveKey = newPanes[0].key as string;
             }
         }
         setItems(newPanes);
         setActiveKey(newActiveKey);
 
         // TODO 删除对应的level
-        levelListRef.current = levelListRef.current.filter((item: any) => item.uuid !== targetKey)
+        levelListRef.current = levelListRef.current.filter((item) => item.uuid !== targetKey)
     }
-    const onEdit = (targetKey: any, action: any) => {
+    const onEdit: TabsProps['onEdit'] = (targetKey, action) => {
         if (action === 'add') {
             add();
         } else {
-            remove(targetKey);
+            remove(targetKey as string);
         }
     };
 
     const [confirmLoading, setConfirmLoading] = useState(false)
     const [deleteLevelName, setDeleteLevelName] = useState("")
 
-    const [levelForm] = Form.useForm()
+    interface CreateLevelForm {
+        levelName?: string;
+        uuid?: string;
+        type?: 'forest' | 'cave' | 'porkland';
+        leveldataoverride?: string;
+        modoverrides?: string;
+        server_ini?: Partial<LevelServerIni>;
+    }
+
+    const [levelForm] = Form.useForm<CreateLevelForm>()
 
     function onCreateLevel() {
 
@@ -689,27 +759,27 @@ const App = () => {
             body.server_ini = getNextServerIni(body.levelName)
 
             setConfirmLoading(true)
-            createLevelApi(body).then((resp: any) => {
-                if (resp.code === 200) {
+            createLevelApi(body).then((resp: ApiResponse<LevelData>) => {
+                if (resp.code === 200 && resp.data) {
                     message.success(`${body.levelName} ${t('level.create.success')}`)
                     const data = resp.data
                     console.log("data", data)
-                    add(body.levelName, data.uuid, data.leveldataoverride, data.modoverrides, data.server_ini)
+                    add(body.levelName ?? '', data.uuid, data.leveldataoverride, data.modoverrides, data.server_ini)
                     setConfirmLoading(false)
                     setOpenAdd(false)
                 } else {
                     message.error(`${body.levelName} ${t('level.create.error')}`)
                 }
             })
-        }).catch((err: any) => {
+        }).catch((err: { errorFields?: Array<{ errors: string[] }> }) => {
             // 验证不通过时进入
-            message.error(err.errorFields[0].errors[0])
+            message.error(err.errorFields?.[0]?.errors[0] ?? '')
         });
 
     }
 
-    const validateName1 = (_: any, value: any) => {
-        const stringList = levelListRef.current.map((level: any) => level.levelName)
+    const validateName1 = (_: unknown, value?: string) => {
+        const stringList = levelListRef.current.map((level) => level.levelName)
         // 判断是否重复字符串
         if (value && stringList.includes(value)) {
             return Promise.reject(new Error(t('level.name.duplication')));
@@ -717,9 +787,9 @@ const App = () => {
         return Promise.resolve();
     };
 
-    const validateName2 = (_: any, value: any) => {
+    const validateName2 = (_: unknown, value?: string) => {
 
-        const stringList = levelListRef.current.map((level: any) => level.uuid)
+        const stringList = levelListRef.current.map((level) => level.uuid)
         // 判断是否重复字符串
         if (value && stringList.includes(value)) {
             return Promise.reject(new Error(t('level.filename.duplication')));
@@ -740,9 +810,9 @@ const App = () => {
         return Promise.resolve();
     };
 
-    const validateName3 = (_: any, value: any) => {
+    const validateName3 = (_: unknown, value?: string) => {
         console.log("value3", value)
-        if (value === undefined || value === null || value === "") {
+        if (!value) {
             return Promise.reject(new Error(t('level.required.type')));
         }
         return Promise.resolve();
@@ -752,7 +822,7 @@ const App = () => {
     function getMasterModoverrides() {
         const levels = levelListRef.current
         let modoverrides = "return {}"
-        levels.forEach((level: any) => {
+        levels.forEach((level) => {
             if (level.uuid === "Master") {
                 modoverrides = level.modoverrides
             }
@@ -760,7 +830,7 @@ const App = () => {
         return modoverrides
     }
 
-    function getNextServerIni(levelName: any) {
+    function getNextServerIni(levelName: string): LevelServerIni {
         const levels = levelListRef.current
         let _nextId = 11001; void _nextId;
         let _nextPort = 11001; void _nextPort;
@@ -772,18 +842,22 @@ const App = () => {
         let maxMaster_server_port = 0
         let maxAuthentication_port = 0
 
-        levels.forEach((level: any) => {
-            if (level?.server_ini?.id > maxId) {
-                maxId = level?.server_ini?.id
+        levels.forEach((level) => {
+            const id = level.server_ini?.id ?? 0
+            const serverPort = level.server_ini?.server_port ?? 0
+            const authenticationPort = level.server_ini?.authentication_port ?? 0
+            const masterServerPort = level.server_ini?.master_server_port ?? 0
+            if (id > maxId) {
+                maxId = id
             }
-            if (level?.server_ini?.server_port > maxPort) {
-                maxPort = level?.server_ini?.server_port
+            if (serverPort > maxPort) {
+                maxPort = serverPort
             }
-            if (level?.server_ini?.authentication_port > maxAuthentication_port) {
-                maxAuthentication_port = level?.server_ini?.authentication_port
+            if (authenticationPort > maxAuthentication_port) {
+                maxAuthentication_port = authenticationPort
             }
-            if (level?.server_ini?.master_server_port > maxMaster_server_port) {
-                maxMaster_server_port = level?.server_ini?.master_server_port
+            if (masterServerPort > maxMaster_server_port) {
+                maxMaster_server_port = masterServerPort
             }
         })
 
@@ -802,11 +876,11 @@ const App = () => {
     const _handleRefresh = () => {
         setSpinLoading(true)
         getLevelListApi()
-            .then((resp: any) => {
+            .then((resp: ApiResponse<LevelData[]>) => {
                 if (resp.code === 200) {
-                    const levels = resp.data
+                    const levels = resp.data ?? []
                     levelListRef.current = levels
-                    const items2 = levels.map((level: any) => {
+                    const items2 = levels.map((level: LevelData) => {
                         const closable = level.uuid !== "Master"
                         if (level.uuid !== "Master") {
                             if (level.leveldataoverride === "return {}" || level.leveldataoverride === "") {
@@ -869,12 +943,12 @@ const App = () => {
                         <Space size={12} wrap>
                             <Button type={"primary"} onClick={() => {
                                 updateLevelsApi({levels: levelListRef.current})
-                                    .then((resp: any) => {
+                                    .then((resp: ApiResponse<void>) => {
                                         if (resp.code === 200) {
                                             message.success(t('level.save.success'))
                                         } else {
                                             message.warning(t('level.save.error'))
-                                            message.warning(resp.msg)
+                                            message.warning(resp.msg || '')
                                         }
                                     })
                             }}>{t('level.save')}</Button>
@@ -953,7 +1027,7 @@ const App = () => {
                 onOk={() => {
                     setConfirmLoading(true)
                     deleteLevelApi(deleteLevelName)
-                        .then((resp: any) => {
+                        .then((resp: ApiResponse<void>) => {
                             if (resp.code === 200) {
                                 message.success(t('level.delete.success'))
                                 removeLevel(deleteLevelName)

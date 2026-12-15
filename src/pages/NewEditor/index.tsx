@@ -1,10 +1,19 @@
-import react, {useEffect, useImperativeHandle} from 'react'
+import react, {useEffect, useImperativeHandle, type CSSProperties} from 'react'
 import * as monaco from 'monaco-editor'
 
+export interface MonacoEditorProps {
+    style?: CSSProperties;
+    options?: monaco.editor.IStandaloneEditorConstructionOptions;
+    className?: string;
+}
 
-export const MonacoEditor = react.forwardRef((props: any, ref: any) => {
-    const editorRef = react.useRef<any>(null)
-    const monacoRef = react.useRef<any>(null)
+export interface MonacoEditorHandle {
+    current: monaco.editor.IStandaloneCodeEditor | null;
+}
+
+export const MonacoEditor = react.forwardRef<MonacoEditorHandle, MonacoEditorProps>((props, ref) => {
+    const editorRef = react.useRef<HTMLDivElement | null>(null)
+    const monacoRef = react.useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
 
     useImperativeHandle(ref, () => (
         monacoRef
@@ -13,7 +22,6 @@ export const MonacoEditor = react.forwardRef((props: any, ref: any) => {
     useEffect(() => {
         if (editorRef.current) {
             // 向window环境注入monaco编辑器需要的work方法
-            // @ts-ignore
             // window.MonacoEnvironment = {
             //     getWorkerUrl: function () {
             //         return "data:text/javascript;charset=utf-8,".concat(encodeURIComponent("\n                      self.MonacoEnvironment = {\n                        baseUrl: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.33.0/min//'\n                      };\n                      importScripts('https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.33.0/min/vs/base/worker/workerMain.ts');"));

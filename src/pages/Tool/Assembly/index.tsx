@@ -9,7 +9,7 @@ import {
     Tabs,
     Alert,
     Divider,
-    Skeleton, message, Select, type InputRef,
+    Skeleton, message, Select, type FormInstance, type InputRef,
 } from 'antd';
 import { useEffect, useRef, useState } from "react";
 import {useTranslation} from "react-i18next";
@@ -17,6 +17,8 @@ import {format, parse} from "lua-json";
 import {MinusCircleOutlined, PlusOutlined} from "@ant-design/icons";
 
 import {getLevelListApi, updateLevelsApi} from "../../../api/clusterLevelApi.tsx";
+import type {LevelData} from "../../../type";
+import type {ApiResponse} from "../../../types";
 
 
 type WorldConfigItem = {
@@ -35,7 +37,20 @@ type WorkshopOverride = {
     enabled?: boolean;
 };
 
-function parseWorldConfig(modoverrides: unknown, workshopId: string) {
+interface WorldConfigFormEntry extends WorldConfigItem {
+    id?: string;
+    [key: string]: unknown;
+}
+
+interface AssemblyFormValues {
+    world_config?: WorldConfigFormEntry[];
+}
+
+interface AssemblyProps {
+    reload?: () => void;
+}
+
+function parseWorldConfig(modoverrides: unknown, workshopId: string): WorldConfigFormEntry[] {
     try {
         const object = parse(modoverrides as string) as Record<string, {
             configuration_options?: { world_config?: Record<string, WorldConfigItem> };
@@ -52,7 +67,7 @@ function parseWorldConfig(modoverrides: unknown, workshopId: string) {
         const world_config = mod.configuration_options.world_config
         console.log("lua to js", world_config)
         const keys = Object.keys(world_config)
-        const items = []
+        const items: WorldConfigFormEntry[] = []
         for (const key of keys) {
             const entry = world_config[key]
             items.push({
@@ -68,23 +83,23 @@ function parseWorldConfig(modoverrides: unknown, workshopId: string) {
             })
         }
         return items
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.log(error)
         return []
     }
 }
 
 
-export default ({reload}: any) => {
+export default ({reload}: AssemblyProps) => {
     const {t} = useTranslation()
 
-    const [levels, setLevels] = useState<any[]>([])
+    const [levels, setLevels] = useState<LevelData[]>([])
     const [loading, setLoading] = useState(false)
 
-    const [form] = Form.useForm()
+    const [form] = Form.useForm<AssemblyFormValues>()
     const [workshopId, setWorkshopId] = useState("workshop-1754389029")
 
-    const updateWorkshopId = (workshopId: any) => {
+    const updateWorkshopId = (workshopId: string) => {
         setWorkshopId(workshopId)
         // 重新读取配置
         form.setFieldsValue({
@@ -99,9 +114,9 @@ export default ({reload}: any) => {
             message.warning(t('tool.assembly.cannotBeEmpty'))
             return
         }
-        world_config.forEach((item: any) => {
+        world_config.forEach((item) => {
             if (item !== null || item !== undefined) {
-                Object.keys(item).forEach((key: any) => {
+                Object.keys(item).forEach((key) => {
                     if (item[key] === undefined) {
                         delete item[key];
                     }
@@ -115,10 +130,10 @@ export default ({reload}: any) => {
             message.warning(t('tool.assembly.cannotBeEmpty'))
             return
         }
-        world_config.forEach((item: any) => {
+        world_config.forEach((item) => {
             const temp = {...item}
             delete temp['id']
-            object[item.id] = temp
+            object[item.id ?? ''] = temp
         })
 
         const levels2 = [...levels]
@@ -158,12 +173,12 @@ export default ({reload}: any) => {
         console.log(levels2)
 
         updateLevelsApi({levels: levels2})
-            .then((resp: any) => {
+            .then((resp: ApiResponse<unknown>) => {
                 if (resp.code === 200) {
                     message.success(t('tool.assembly.saveSuccess'))
-                    reload()
+                    reload?.()
                 } else {
-                    message.error(t('tool.assembly.saveError'), resp.msg)
+                    message.error(t('tool.assembly.saveError'))
                 }
             })
 
@@ -172,7 +187,7 @@ export default ({reload}: any) => {
     useEffect(() => {
         setLoading(true)
         getLevelListApi()
-            .then((resp: any) => {
+            .then((resp: ApiResponse<LevelData[]>) => {
                 console.log(resp)
                 if (resp.code === 200) {
                     const levels = resp.data
@@ -219,7 +234,15 @@ export default ({reload}: any) => {
     )
 }
 
-const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveWorkshop}: any) => {
+interface SelectorModProps {
+    form: FormInstance<AssemblyFormValues>;
+    formValueChange?: (changedValues: Partial<AssemblyFormValues>, allValues: AssemblyFormValues) => void;
+    updateWorkshopId: (workshopId: string) => void;
+    workshopId: string;
+    saveWorkshop: () => void;
+}
+
+const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveWorkshop}: SelectorModProps) => {
     const {t} = useTranslation()
 
     const inputRef = useRef<InputRef>(null);
@@ -231,9 +254,9 @@ const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveW
                 onValuesChange={formValueChange}
             >
                 <Form.List name="world_config">
-                    {(fields: any, {add, remove}: any) => (
+                    {(fields, {add, remove}) => (
                         <>
-                            {fields.map(({key, name, ...restField}: any) => (
+                            {fields.map(({key, name, ...restField}) => (
                                 <div key={key}>
                                     <Space
                                         key={key}
@@ -377,7 +400,12 @@ const SelectorMod = ({form, formValueChange, updateWorkshopId, workshopId, saveW
 }
 
 
-const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: any)=>{
+interface SyncConfigProps {
+    levels: LevelData[];
+    saveSyncConfig?: () => void;
+}
+
+const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: SyncConfigProps)=>{
     const {t} = useTranslation()
 
     return(
@@ -389,7 +417,7 @@ const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: any)=>{
                         width: 120,
                     }}
                     // onChange={handleChange}
-                    options={levels.map((level: any, _index: any)=>{
+                    options={levels.map((level)=>{
                         return{
                             value: level.uuid,
                             label: level.levelName,
@@ -404,7 +432,7 @@ const SyncConfig = ({levels, saveSyncConfig: _saveSyncConfig}: any)=>{
                         width: 120,
                     }}
                     // onChange={handleChange}
-                    options={levels.map((level: any, _index: any)=>{
+                    options={levels.map((level)=>{
                         return{
                             value: level.uuid,
                             label: level.levelName,

@@ -1,17 +1,23 @@
 import {Form, Space, Typography} from 'antd';
 import {useTranslation} from "react-i18next";
+import type {DstHome2Info} from "../home/index.tsx";
 
 import style from "../index.module.css"
 
 const {Paragraph} = Typography;
 
+interface HomeOverViewProps {
+    home: DstHome2Info;
+}
+
 // eslint-disable-next-line react/prop-types
-const HomeOverView = ({home}: any) => {
+const HomeOverView = ({home}: HomeOverViewProps) => {
     const {t} = useTranslation()
     console.log("==========",home.home)
     if (home.DaysInfo === undefined || home.DaysInfo === null) {
         home.DaysInfo = {}
     }
+    const daysInfo = home.DaysInfo;
     return (
         <>
             <div style={{
@@ -36,11 +42,11 @@ const HomeOverView = ({home}: any) => {
                             </Form.Item>
 
                             <Form.Item label={t('dstServerList.overview.days')}>
-                                <span>{home.DaysInfo.Day}</span>
+                                <span>{daysInfo.Day}</span>
                             </Form.Item>
 
                             <Form.Item label={t('dstServerList.overview.season')}>
-                                <span>{home.Season}{`(${home.DaysInfo.DaysElapsedInSeason + 1}/${home.DaysInfo.DaysElapsedInSeason + home.DaysInfo.DaysLeftInSeason})`}</span>
+                                <span>{home.Season}{`(${Number(daysInfo.DaysElapsedInSeason) + 1}/${Number(daysInfo.DaysElapsedInSeason) + Number(daysInfo.DaysLeftInSeason)})`}</span>
                             </Form.Item>
                         </div>
                         <div>

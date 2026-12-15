@@ -1,13 +1,13 @@
 import { http } from "../utils/http";
 
-async function repairModDownloadApi(cluster: any) {
+async function repairModDownloadApi(cluster: string | undefined) {
     const response = await http.post('/api/game/mod-download/repair', null, {
         headers: {'Cluster': cluster},
     })
     return response.data
 }
 
-async function updateGameApi(cluster: any, isDelete: any) {
+async function updateGameApi(cluster: string | undefined, isDelete: boolean) {
     const url = '/api/game/update?isDelete=' + isDelete
     const response = await http.get(url, {
         timeout: 1000*60*10,
@@ -18,7 +18,7 @@ async function updateGameApi(cluster: any, isDelete: any) {
     return response.data
 }
 
-async function startHomeApi(cluster: any,checked: any, type: any) {
+async function startHomeApi(cluster: string | undefined,checked: boolean, type: string) {
 
     console.log('checked:', checked, "type:", type);
     let url = ""
@@ -39,7 +39,7 @@ async function startHomeApi(cluster: any,checked: any, type: any) {
 }
 
 
-async function getHomeConfigApi(cluster: any) {
+async function getHomeConfigApi(cluster: string | undefined) {
     const url = '/api/game/config'
     const response = await http.get(url,{
         headers: {
@@ -49,7 +49,7 @@ async function getHomeConfigApi(cluster: any) {
     return response.data
 }
 
-async function saveHomeConfigApi(cluster: any, data: any) {
+async function saveHomeConfigApi(cluster: string | undefined, data: unknown) {
     const url = "/api/game/config"
     const response = await http.post(url, data,{
         headers: {
@@ -59,7 +59,7 @@ async function saveHomeConfigApi(cluster: any, data: any) {
     return response.data
 }
 
-async function getGameConfigApi(cluster: any) {
+async function getGameConfigApi(cluster: string | undefined) {
     const url = '/api/cluster/game/config'
     const response = await http.get(url, {
         headers: {
@@ -69,7 +69,7 @@ async function getGameConfigApi(cluster: any) {
     return response.data
 }
 
-async function saveGameConfigApi(cluster: any,data: any) {
+async function saveGameConfigApi(cluster: string | undefined,data: unknown) {
     const url = "/api/cluster/game/config"
     const response = await http.post(url, data,{
         headers: {
@@ -79,7 +79,7 @@ async function saveGameConfigApi(cluster: any,data: any) {
     return response.data
 }
 
-async function regenerateworldApi(cluster: any) {
+async function regenerateworldApi(cluster: string | undefined) {
     const url = "/api/game/regenerateworld"
     const response = await http.get(url,{
         headers: {
@@ -89,7 +89,7 @@ async function regenerateworldApi(cluster: any) {
     return response.data
 }
 
-async function cleanWorldApi(cluster: any) {
+async function cleanWorldApi(cluster: string | undefined) {
     const url = "/api/game/clean"
     const response = await http.get(url,{
         headers: {
@@ -99,7 +99,7 @@ async function cleanWorldApi(cluster: any) {
     return response.data
 }
 
-async function archiveApi(cluster: any) {
+async function archiveApi(cluster: string | undefined) {
     const url = "/api/game/archive"
     const response = await http.get(url,{
         headers: {
@@ -109,7 +109,7 @@ async function archiveApi(cluster: any) {
     return response.data
 }
 
-async function rollbackApi(cluster: any,day: any) {
+async function rollbackApi(cluster: string | undefined,day: number) {
     const url = `/api/game/rollback?dayNums=${day}`
     const response = await http.get(url,{
         headers: {
@@ -119,7 +119,7 @@ async function rollbackApi(cluster: any,day: any) {
     return response.data
 }
 
-async function masterConsoleApi(cluster: any,instruct: any) {
+async function masterConsoleApi(cluster: string | undefined,instruct: string) {
     const url = "/api/game/master/console"
     const response = await http.post(url,{
         command: instruct
@@ -131,7 +131,7 @@ async function masterConsoleApi(cluster: any,instruct: any) {
     return response.data
 }
 
-async function cavesConsoleApi(cluster: any,instruct: any) {
+async function cavesConsoleApi(cluster: string | undefined,instruct: string) {
     const url = "/api/game/caves/console"
     const response = await http.post(url,{
         command: instruct
@@ -143,7 +143,7 @@ async function cavesConsoleApi(cluster: any,instruct: any) {
     return response.data
 }
 
-async function sentBroadcastApi(cluster: any,message: any) {
+async function sentBroadcastApi(cluster: string | undefined,message: string) {
     const url = `/api/game/sent/broadcast?message=${message}`
     const response = await http.get(url,{
         headers: {

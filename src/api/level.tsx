@@ -1,6 +1,6 @@
 import {http} from "../utils/http";
 
-async function getLevelConfigApi(cluster: any) {
+async function getLevelConfigApi(cluster: string | undefined) {
     const url = '/api/game/8level/config'
     const response = await http.get(url, {
         headers: {
@@ -10,7 +10,7 @@ async function getLevelConfigApi(cluster: any) {
     return response.data
 }
 
-async function saveLevelConfigApi(cluster: any, data: any) {
+async function saveLevelConfigApi(cluster: string | undefined, data: unknown) {
     const url = '/api/game/8level/config'
     const response = await http.post(url, data, {
         headers: {
@@ -20,7 +20,7 @@ async function saveLevelConfigApi(cluster: any, data: any) {
     return response.data
 }
 
-async function getWhitelistApi(cluster: any) {
+async function getWhitelistApi(cluster: string | undefined) {
     const url = '/api/game/8level/whitelist'
     const response = await http.get(url, {
         headers: {
@@ -30,7 +30,7 @@ async function getWhitelistApi(cluster: any) {
     return response.data
 }
 
-async function saveWhitelistApi(cluster: any, list: any) {
+async function saveWhitelistApi(cluster: string | undefined, list: string[]) {
     const url = '/api/game/8level/whitelist'
     const response = await http.post(url, {
         whitelist: list
@@ -42,7 +42,7 @@ async function saveWhitelistApi(cluster: any, list: any) {
     return response.data
 }
 
-async function getAdminlistApi(cluster: any) {
+async function getAdminlistApi(cluster: string | undefined) {
     const url = '/api/game/8level/adminilist'
     const response = await http.get(url, {
         headers: {
@@ -52,7 +52,7 @@ async function getAdminlistApi(cluster: any) {
     return response.data
 }
 
-async function saveAdminlistApi(cluster: any, list: any) {
+async function saveAdminlistApi(cluster: string | undefined, list: string[]) {
     const url = '/api/game/8level/adminilist'
     const response = await http.post(url, {
         adminlist: list
@@ -64,7 +64,7 @@ async function saveAdminlistApi(cluster: any, list: any) {
     return response.data
 }
 
-async function getBlacklistApi(cluster: any) {
+async function getBlacklistApi(cluster: string | undefined) {
     const url = '/api/game/8level/blacklist'
     const response = await http.get(url, {
         headers: {
@@ -74,7 +74,7 @@ async function getBlacklistApi(cluster: any) {
     return response.data
 }
 
-async function saveBlacklistApi(cluster: any, list: any) {
+async function saveBlacklistApi(cluster: string | undefined, list: string[]) {
     const url = '/api/game/8level/blacklist'
     const response = await http.post(url, {
         blacklist: list
@@ -86,7 +86,7 @@ async function saveBlacklistApi(cluster: any, list: any) {
     return response.data
 }
 
-async function getClusterIniApi(cluster: any) {
+async function getClusterIniApi(cluster: string | undefined) {
     const url = '/api/game/8level/clusterIni'
     const response = await http.get(url, {
         headers: {
@@ -96,7 +96,7 @@ async function getClusterIniApi(cluster: any) {
     return response.data
 }
 
-async function saveClusterIniApi(cluster: any, data: any) {
+async function saveClusterIniApi(cluster: string | undefined, data: unknown) {
     const url = '/api/game/8level/clusterIni'
     const response = await http.post(url, data, {
         headers: {
@@ -106,7 +106,7 @@ async function saveClusterIniApi(cluster: any, data: any) {
     return response.data
 }
 
-async function getLevelStatusApi(cluster: any) {
+async function getLevelStatusApi(cluster: string | undefined) {
     const url = '/api/game/8level/status'
     const response = await http.get(url, {
         params: {_t: Date.now()},
@@ -117,7 +117,7 @@ async function getLevelStatusApi(cluster: any) {
     return response.data
 }
 
-async function startLevelApi(cluster: any,levelName: any,checked: any) {
+async function startLevelApi(cluster: string | undefined,levelName: string,checked: boolean) {
 
     let url = ""
     // 启动
@@ -136,7 +136,7 @@ async function startLevelApi(cluster: any,levelName: any,checked: any) {
     return response.data
 }
 
-async function sendCommandApi(cluster: any, levelName: any, command: any) {
+async function sendCommandApi(cluster: string | undefined, levelName: string, command: string) {
 
     const url = `/api/game/8level/command`
     const response = await http.post(url, {
@@ -150,9 +150,9 @@ async function sendCommandApi(cluster: any, levelName: any, command: any) {
     return response.data
 }
 
-async function cleanLevelApi(cluster: any,levels: any) {
+async function cleanLevelApi(cluster: string | undefined,levels: string[]) {
 
-    const queryString = levels.map((item: any) => `level=${encodeURIComponent(item)}`).join('&');
+    const queryString = levels.map((item: string) => `level=${encodeURIComponent(item)}`).join('&');
     const url = `/api/game/clean/level?${queryString}`
     console.log(levels)
     const response = await http.get(url,{
@@ -163,7 +163,7 @@ async function cleanLevelApi(cluster: any,levels: any) {
     return response.data
 }
 
-async function cleanAllLevelApi(cluster: any,levels: any) {
+async function cleanAllLevelApi(cluster: string | undefined,levels: string[]) {
 
     const url = `/api/game/clean/level/all`
     console.log(levels)
@@ -175,7 +175,7 @@ async function cleanAllLevelApi(cluster: any,levels: any) {
     return response.data
 }
 
-async function startAllLevelApi(cluster: any,checked: any) {
+async function startAllLevelApi(cluster: string | undefined,checked: boolean) {
 
     let url = ""
     // 启动
@@ -194,7 +194,7 @@ async function startAllLevelApi(cluster: any,checked: any) {
     return response.data
 }
 
-async function getFreeUDPPortApi(cluster: any) {
+async function getFreeUDPPortApi(cluster: string | undefined) {
     const url = '/api/game/8level/udp/port'
     const response = await http.get(url, {
         headers: {
@@ -204,7 +204,7 @@ async function getFreeUDPPortApi(cluster: any) {
     return response.data
 }
 
-async function readLevelServerLogApi(cluster: any, levelName: any, lines: any) {
+async function readLevelServerLogApi(cluster: string | undefined, levelName: string, lines: number) {
 
     const url = `/api/game/level/server/log?levelName=${levelName}&lines=${lines}`
     const response = await http.get(url, {
@@ -215,7 +215,7 @@ async function readLevelServerLogApi(cluster: any, levelName: any, lines: any) {
     return response.data
 }
 
-async function readPanelLogApi(lines: any) {
+async function readPanelLogApi(lines: number | string) {
 
     const url = `/api/game/dst-admin-go/log?lines=${lines}`
     const response = await http.get(url, {

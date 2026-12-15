@@ -1,8 +1,8 @@
 /* eslint-disable no-unused-vars */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Key, type ReactNode } from 'react';
 
-import {Table} from 'antd';
+import {Table, type TableColumnsType} from 'antd';
 import {Button, Modal, Image, Skeleton, message, ConfigProvider} from 'antd';
 
 import i18n from "i18next";
@@ -11,7 +11,7 @@ import {useTranslation} from "react-i18next";
 
 import {dstHomeListApi, dstHomeDetailApi} from '../../api/dstApi.tsx';
 
-import HomeDetail from './home/index.tsx';
+import HomeDetail, {type DstHomeInfo} from './home/index.tsx';
 
 import style from "./index.module.css"
 import {getAntdLocale} from "../../locales/antdLocale";
@@ -20,6 +20,44 @@ import {getAntdLocale} from "../../locales/antdLocale";
 const PlayerPercentEnum = {
     ">0": ">0",
     "<1": "<1",
+}
+
+interface ServerRow {
+    __rowId: string;
+    name: string;
+    connected: number;
+    maxconnections: number;
+    mode: string;
+    season: string;
+    password: number;
+    mods: number;
+    region: string;
+    [key: string]: unknown;
+}
+
+interface ServerListResult {
+    data: ServerRow[];
+    total: number;
+}
+
+type EnumEntry = string | { key?: string; text: string; status?: number | boolean };
+
+interface ColumnConfig {
+    title: string;
+    dataIndex?: string;
+    key: string;
+    valueEnum?: Record<string, EnumEntry>;
+    hideInTable?: boolean;
+    disable?: boolean;
+    filters?: boolean;
+    onFilter?: boolean;
+    valueType?: string;
+    copyable?: boolean;
+    ellipsis?: boolean;
+    width?: number;
+    align?: string;
+    sorter?: (a: ServerRow, b: ServerRow) => number;
+    render?: ((text: unknown, record: ServerRow, index: number) => ReactNode) | null;
 }
 
 const DstServerList = () => {
@@ -64,8 +102,8 @@ const DstServerList = () => {
         starvingfloor: t('dstServerList.mode.starvingFloor')
     }
 
-    const [selectedRowKeys, setSelectedRowKeys] = useState<any[]>([]);
-    const onSelectChange = (newSelectedRowKeys: any) => {
+    const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
+    const onSelectChange = (newSelectedRowKeys: Key[]) => {
         console.log('selectedRowKeys changed: ', newSelectedRowKeys);
         setSelectedRowKeys(newSelectedRowKeys);
     };
@@ -75,13 +113,13 @@ const DstServerList = () => {
     };
     const _hasSelected = selectedRowKeys.length > 0;; void _hasSelected;
 
-    const [rows, setRows] = useState<any[]>([]);
+    const [rows, setRows] = useState<ServerRow[]>([]);
     const [tableLoading, setTableLoading] = useState(false);
     const [pagination, setPagination] = useState({current: 1, pageSize: 10, total: 0});
-    const loadRows = async (current: any = 1, pageSize: any = 10) => {
+    const loadRows = async (current: number = 1, pageSize: number = 10) => {
         setTableLoading(true);
         try {
-            const result = await dstHomeListApi({current, pageSize});
+            const result = await dstHomeListApi({current, pageSize}) as ServerListResult;
             setRows(result.data);
             setPagination({current, pageSize, total: result.total});
         } finally {
@@ -98,7 +136,7 @@ const DstServerList = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     // 房间信息
-    const [homeInfo, setHomeInfo] = useState<any>({});
+    const [homeInfo, setHomeInfo] = useState<DstHomeInfo>({});
 
     const handleOk = () => {
         setIsModalOpen(false);
@@ -108,7 +146,7 @@ const DstServerList = () => {
         setLoading(true)
     };
 
-    const viewHomeDetail = (record: any) => {
+    const viewHomeDetail = (record: ServerRow) => {
         console.log(record.__rowId)
         console.log(record.region)
 
@@ -117,9 +155,9 @@ const DstServerList = () => {
         dstHomeDetailApi({
             rowId: record.__rowId,
             region: record.region
-        }).then((response: any) => {
+        }).then((response: string) => {
             setLoading(false)
-            const responseData = JSON.parse(response)
+            const responseData = JSON.parse(response) as DstHomeInfo
             const {success} = responseData
             if (success) {
                 setHomeInfo(responseData)
@@ -131,7 +169,7 @@ const DstServerList = () => {
         })
     }
 
-    const columns = [
+    const columns: ColumnConfig[] = [
         {
             title: t('dstServerList.column.name'),
             dataIndex: 'name',
@@ -139,7 +177,7 @@ const DstServerList = () => {
             copyable: true,
             // ellipsis: true,
             width: 300,
-            render: (_text: any, record: any) => {
+            render: (_text, record) => {
                 return (<div className={style.icon}>{record.name}</div>)
             }
         },
@@ -148,7 +186,7 @@ const DstServerList = () => {
             key: 'maxconnections',
             valueEnum: PlayerPercentEnum,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (
+            render: (_text, record) => (
                 <div>{record.connected}/{record.maxconnections}
                     <Image
                         preview={false}
@@ -158,7 +196,7 @@ const DstServerList = () => {
 
                 </div>
             ),
-            sorter: (a: any, b: any) => b.connected - a.connected,
+            sorter: (a, b) => b.connected - a.connected,
             align: 'right '
         },
         {
@@ -182,7 +220,7 @@ const DstServerList = () => {
             key: 'mode',
             valueEnum: GameModEnum,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>{record.mode}</div>),
+            render: (_text, record) => (<div>{record.mode}</div>),
         },
         {
             title: t('dstServerList.column.season'),
@@ -190,7 +228,7 @@ const DstServerList = () => {
             dataIndex: 'season',
             valueEnum: SeasonsEnum,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.season === 'spring' && (
                     // <div>春季</div>
                     <Image
@@ -236,7 +274,7 @@ const DstServerList = () => {
             ellipsis: true,
             valueEnum: PasswordEnum,
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.password === 1 && (
                     <Image
                         preview={false}
@@ -276,7 +314,7 @@ const DstServerList = () => {
 
             },
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.mods === 1 && (
                     <Image
                         preview={false}
@@ -292,7 +330,7 @@ const DstServerList = () => {
             title: t('dstServerList.column.action'),
             valueType: 'option',
             key: 'option',
-            render: (_: any, record: any) => [
+            render: (_, record) => [
                 // eslint-disable-next-line react/jsx-key
                 (<div>
                     <Button type="link" onClick={() => {
@@ -303,21 +341,23 @@ const DstServerList = () => {
             ],
         },
     ];
-    const tableColumns = columns
-        .filter((column: any) => !column.hideInTable)
-        .map((column: any) => {
-            const {valueEnum, valueType, hideInTable, disable, filters, onFilter, ...tableColumn} = column;
+    const tableColumns: TableColumnsType<ServerRow> = columns
+        .filter((column) => !column.hideInTable)
+        .map((column) => {
+            const {valueEnum, valueType, hideInTable, disable, filters, onFilter, align, render, ...tableColumn} = column;
             const filterOptions = filters
-                ? Object.entries(valueEnum || {}).map(([value, entry]: any) => ({
+                ? Object.entries(valueEnum || {}).map(([value, entry]) => ({
                     value,
                     text: typeof entry === 'string' ? entry : entry.text || value,
                 }))
                 : undefined;
             return {
                 ...tableColumn,
+                ...(align ? {align: align as 'left' | 'center' | 'right'} : {}),
+                render: render ?? undefined,
                 filters: filterOptions,
                 onFilter: filterOptions
-                    ? (value: any, record: any) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
+                    ? (value: Key | boolean, record: ServerRow) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
                     : undefined,
             };
         });
@@ -352,7 +392,7 @@ const DstServerList = () => {
                     pagination={{
                         ...pagination,
                         showSizeChanger: true,
-                        onChange: (current: any, pageSize: any) => loadRows(current, pageSize),
+                        onChange: (current: number, pageSize: number) => loadRows(current, pageSize),
                     }}
                     rowSelection={{type: 'radio', ...rowSelection}}
                 />

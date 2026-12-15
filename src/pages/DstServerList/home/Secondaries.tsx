@@ -2,8 +2,13 @@ import {Card} from "antd";
 import { useEffect } from "react";
 import {useTranslation} from "react-i18next";
 import {useTheme} from "../../../hooks/useTheme";
+import type {DstSecondary} from "./index.tsx";
 
-export default ({secondaries}: any) => {
+interface SecondariesProps {
+    secondaries: Record<string, DstSecondary>;
+}
+
+export default ({secondaries}: SecondariesProps) => {
     const {t} = useTranslation()
 
     useEffect(()=>{
@@ -17,7 +22,7 @@ export default ({secondaries}: any) => {
                 height: '50vh',
                 overflowY: 'auto',
             }}>
-                {Object.keys(secondaries).map((key: any) => (
+                {Object.keys(secondaries).map((key) => (
                     <div key={key}>
                         <Card bordered={false} style={
                             theme !== 'dark'? {

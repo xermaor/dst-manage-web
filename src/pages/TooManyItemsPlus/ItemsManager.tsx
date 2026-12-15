@@ -95,7 +95,7 @@ export default function ItemsManager({
         return Object.keys(filteredData).map(key => ({
             key,
             label: getCategoryLabel(key),
-            children: <ItemsList levelName={levelName} items={filteredData[key]} kuId={kuId} amount={amount} />
+            children: <ItemsList levelName={levelName ?? ""} items={filteredData[key]} kuId={kuId} amount={amount} />
         }));
     }, [filteredData, levelName, kuId, amount]);
 

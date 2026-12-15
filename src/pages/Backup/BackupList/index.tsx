@@ -1,10 +1,11 @@
 /* eslint-disable no-unused-vars */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
-import {Alert, Button, Input, message, Modal, Space, Table, Upload, type InputRef, type TableColumnsType} from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import {Alert, Button, Input, message, Modal, Space, Table, Upload, type InputRef, type TableColumnsType, type TableRef, type UploadFile, type UploadProps} from 'antd';
+import type { RcFile } from 'antd/es/upload/interface';
+import { useEffect, useRef, useState, type Key } from 'react';
 import {useParams} from "react-router-dom";
 import {UploadOutlined} from '@ant-design/icons';
-import axios from 'axios';
+import axios, {type AxiosError} from 'axios';
 import {useTranslation} from "react-i18next";
 
 import {
@@ -18,15 +19,44 @@ import CreateBackUpBtn from "../../Panel/OpBtnGroup/CreateBackUpBtn.tsx";
 
 import style from "../../DstServerList/index.module.css";
 
-const MyUploadFile = ({reload}: any) => {
+interface UploadResponse {
+    data?: {
+        code?: number;
+        msg?: string;
+    };
+}
+
+interface BackupItem {
+    key: number;
+    fileName: string;
+    fileSize: number;
+    createTime: number;
+}
+
+interface BackupListResponse {
+    code?: number;
+    data?: BackupItem[];
+}
+
+interface BackupMutationResponse {
+    code: number;
+    msg?: string;
+    data?: unknown;
+}
+
+interface MyUploadFileProps {
+    reload: () => void;
+}
+
+const MyUploadFile = ({reload}: MyUploadFileProps) => {
     const {t} = useTranslation()
 
-    const [fileList, setFileList] = useState<any[]>([]);
+    const [fileList, setFileList] = useState<RcFile[]>([]);
     const [uploading, setUploading] = useState(false);
 
     const handleUpload = () => {
         const formData = new FormData();
-        fileList.forEach((file: any) => {
+        fileList.forEach((file) => {
             formData.append('file', file);
         });
 
@@ -34,7 +64,7 @@ const MyUploadFile = ({reload}: any) => {
         // 发送上传请求
         // 这里使用了axios库，你可以使用你喜欢的库
         axios.post('/api/game/backup/upload', formData)
-            .then((response: any) => {
+            .then((response: { data?: UploadResponse['data'] }) => {
                 console.log(response.data);
                 if (response?.data?.code === 200) {
                     message.success(t('backup.upload.ok'))
@@ -43,21 +73,21 @@ const MyUploadFile = ({reload}: any) => {
                 setUploading(false);
                 reload()
             })
-            .catch((error: any) => {
+            .catch((error: AxiosError<{ msg?: string }>) => {
                 message.error(error.response?.data?.msg || error.message);
                 if (error.response?.status === 409) reload();
                 setUploading(false);
             });
     };
 
-    const handleRemove = (file: any) => {
-        const index = fileList.indexOf(file);
+    const handleRemove = (file: UploadFile) => {
+        const index = fileList.indexOf(file as RcFile);
         const newFileList = fileList.slice();
         newFileList.splice(index, 1);
         setFileList(newFileList);
     };
 
-    const handleBeforeUpload = (file: any) => {
+    const handleBeforeUpload: UploadProps['beforeUpload'] = (file) => {
         setFileList([...fileList, file]);
         return false;
     };
@@ -87,23 +117,28 @@ const MyUploadFile = ({reload}: any) => {
 };
 
 
-const Backup = ({showStatistic, active = true}: any) => {
+interface BackupProps {
+    showStatistic?: boolean;
+    active?: boolean;
+}
+
+const Backup = ({showStatistic, active = true}: BackupProps) => {
 
     const {t} = useTranslation()
     const {cluster} = useParams()
-    const actionRef = useRef<any>(null);
+    const actionRef = useRef<TableRef>(null);
 
     const [, setLoading] = useState(true)
 
     // 选中的备份文件
-    const [selectBackup, setSelectBackup] = useState<any>({})
-    const [selectedRowKeys, setSelectedRowKeys] = useState<any[]>([]);
+    const [selectBackup, setSelectBackup] = useState<BackupItem[]>([])
+    const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
 
-    const [backupData, setBackupData] = useState<any[]>([])
+    const [backupData, setBackupData] = useState<BackupItem[]>([])
 
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [deleteBackup, setDeleteBackup] = useState<any>({});
+    const [deleteBackup, setDeleteBackup] = useState<BackupItem>({key: -1, fileName: '', fileSize: 0, createTime: 0});
 
     const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -111,13 +146,13 @@ const Backup = ({showStatistic, active = true}: any) => {
 
     const updateBackupData = () => {
         getBackupApi(cluster)
-            .then((data: any) => {
-                const backupList = data.data || []
+            .then((data: BackupListResponse) => {
+                const backupList: BackupItem[] = data.data || []
                 // eslint-disable-next-line no-plusplus
                 for (let i = 0; i < backupList.length; i++) {
                     backupList[i].key = i
                 }
-                backupList.sort((a: any, b: any) => {
+                backupList.sort((a: BackupItem, b: BackupItem) => {
                     return b.createTime < a.createTime ? -1 : 1
                 })
                 setBackupData(backupList)
@@ -132,7 +167,7 @@ const Backup = ({showStatistic, active = true}: any) => {
 
     const rowSelection = {
         selectedRowKeys,
-        onChange: (selectedRowKeys: any, selectedRows: any) => {
+        onChange: (selectedRowKeys: Key[], selectedRows: BackupItem[]) => {
             console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows)
             setSelectedRowKeys(selectedRowKeys)
             setSelectBackup(selectedRows)
@@ -145,9 +180,9 @@ const Backup = ({showStatistic, active = true}: any) => {
             message.warning(t('backup.select.empty'))
             return
         }
-        const fileNames = selectBackup.map((item: any) => item.fileName)
+        const fileNames = selectBackup.map((item) => item.fileName)
         deleteBackupApi(cluster, fileNames)
-            .then((data: any) => {
+            .then((data: BackupMutationResponse) => {
                 console.log(data);
                 message.success(t("backup.delete.ok"))
 
@@ -157,15 +192,15 @@ const Backup = ({showStatistic, active = true}: any) => {
             })
     }
 
-    const deletBackupItem = (value: any) => {
+    const deletBackupItem = (value: BackupItem) => {
         setConfirmLoading(true);
         const oldBackupData = backupData
-        const newBackupData = oldBackupData.filter((item: any) => value.key !== item.key)
+        const newBackupData = oldBackupData.filter((item) => value.key !== item.key)
 
-        const newData = data.filter((item: any) => value.key !== item.key)
+        const newData = data.filter((item) => value.key !== item.key)
 
         deleteBackupApi(cluster, [value.fileName])
-            .then((data: any) => {
+            .then((data: BackupMutationResponse) => {
                 if (data.code === 200) {
                     setTimeout(() => {
                         message.success(t("backup.delete.ok"))
@@ -180,21 +215,21 @@ const Backup = ({showStatistic, active = true}: any) => {
             })
     }
 
-    const renameBackupItem = (value: any) => {
+    const renameBackupItem = (value: BackupItem) => {
         setConfirmLoading(true);
         const data = {
             fileName: value.fileName,
             newName: `${inputRef.current?.input?.value || ''}.zip`
         }
         renameBackupApi(cluster, data)
-            .then((data: any) => {
+            .then((data: BackupMutationResponse) => {
                 if (data.code === 200) {
                     setTimeout(() => {
                         message.success(t("backup.rename.ok"))
                         updateBackupData()
                     }, 1000);
                 }
-            }).catch((_error: any) => {
+            }).catch((_error: unknown) => {
             message.error(t("backup.rename.error"))
         }).finally(() => {
             setConfirmLoading(false);
@@ -202,45 +237,44 @@ const Backup = ({showStatistic, active = true}: any) => {
         });
     }
 
-    const restoreArchive = (fileName: any) => {
+    const restoreArchive = (fileName: string) => {
         restoreBackupApi(cluster, fileName)
-            .then((data: any) => {
+            .then((data: BackupMutationResponse) => {
                 if (data.code === 200) {
                     message.success(t("backup.restore.ok"))
                 }
-            }).catch((error: any) => {
+            }).catch((error: unknown) => {
             console.log(error)
             message.error(t("backup.restore.error"))
         })
     }
 
-    const columns = [
+    const columns: TableColumnsType<BackupItem> = [
         {
             title: t('backup.fileName'),
             dataIndex: 'fileName',
             key: 'fileName',
-            render: (text: any) => <Button type="link" className={style.icon}>{text}</Button>,
-            editable: true,
+            render: (text: string) => <Button type="link" className={style.icon}>{text}</Button>,
         },
         {
             title: t('backup.fileSize'),
             dataIndex: 'fileSize',
             key: 'fileSize',
-            render: (fileSize: any) => <span>{`${(fileSize / 1024 / 1024).toFixed(2)} MB`}</span>,
-            sorter: (a: any, b: any) => b.fileSize - a.fileSize,
+            render: (fileSize: number) => <span>{`${(fileSize / 1024 / 1024).toFixed(2)} MB`}</span>,
+            sorter: (a: BackupItem, b: BackupItem) => b.fileSize - a.fileSize,
         },
         {
             title: t('backup.createTime'),
             dataIndex: 'createTime',
             key: 'createTime',
-            render: (createTime: any) => <span>{new Date(createTime).toLocaleString()}</span>,
-            sorter: (a: any, b: any) => b.createTime - a.createTime,
+            render: (createTime: number) => <span>{new Date(createTime).toLocaleString()}</span>,
+            sorter: (a: BackupItem, b: BackupItem) => b.createTime - a.createTime,
         },
         {
             title: t('backup.action'),
             key: 'action',
             align: 'right',
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: BackupItem) => (
                 <Space size="middle" style={{ justifyContent: 'flex-end', display: 'flex', width: '100%' }}>
                     <Button type="link" onClick={() => {
                         Modal.confirm({
@@ -276,7 +310,7 @@ const Backup = ({showStatistic, active = true}: any) => {
                 </Space>
             ),
         },
-    ] as TableColumnsType
+    ]
 
     const HeaderTitle = () => (
         <Space wrap style={{
@@ -332,13 +366,13 @@ const Backup = ({showStatistic, active = true}: any) => {
     )
 
     const backupDataSize = (backupData
-        .map((backup: any) => backup.fileSize)
+        .map((backup) => backup.fileSize)
         // eslint-disable-next-line no-restricted-globals
-        .reduce((prev: any, curr: any) => !isNaN(Number(curr)) ? prev + curr : prev, 0) / 1024 / 1024 / 1024).toFixed(4)
+        .reduce((prev: number, curr: number) => !isNaN(Number(curr)) ? prev + curr : prev, 0) / 1024 / 1024 / 1024).toFixed(4)
 
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<BackupItem[]>([]);
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
 
@@ -369,7 +403,7 @@ const Backup = ({showStatistic, active = true}: any) => {
                     total: data.length,
                     onChange: setCurrentPage,
                     showSizeChanger: true,
-                    onShowSizeChange: (_current: any, size: any) => setPageSize(size),
+                    onShowSizeChange: (_current: number, size: number) => setPageSize(size),
                 }}
             />
 

@@ -6,20 +6,20 @@ import i18next from '../locales/i18n.tsx';
 // active when this module first loaded.
 const dstCharacterKeys = ['wendy', 'wilson', 'willow', 'wolfgang', 'wx78', 'wickerbottom', 'woodie', 'wes', 'waxwell', 'wathgrithr', 'webber', 'winona', 'warly', 'walter', 'wortox', 'wormwood', 'wurt', 'wanda', 'wonkey', 'mod', ''];
 
-function makeI18nLookupProxy(keys: any, i18nPrefix: any, unknownKey: any) {
-    const resolveI18nKey = (key: any) => `${i18nPrefix}.${key === '' ? unknownKey : key}`;
-    return new Proxy({}, {
-        get(_target: any, prop: any) {
+function makeI18nLookupProxy(keys: string[], i18nPrefix: string, unknownKey: string): Record<string, string> {
+    const resolveI18nKey = (key: string) => `${i18nPrefix}.${key === '' ? unknownKey : key}`;
+    return new Proxy({} as Record<string, string>, {
+        get(_target: Record<string, string>, prop: string | symbol) {
             if (typeof prop !== 'string' || !keys.includes(prop)) return undefined;
             return i18next.t(resolveI18nKey(prop));
         },
-        has(_target: any, prop: any) {
+        has(_target: Record<string, string>, prop: string | symbol) {
             return typeof prop === 'string' && keys.includes(prop);
         },
         ownKeys() {
             return keys;
         },
-        getOwnPropertyDescriptor(_target: any, prop: any) {
+        getOwnPropertyDescriptor(_target: Record<string, string>, prop: string | symbol) {
             if (typeof prop !== 'string' || !keys.includes(prop)) return undefined;
             return {enumerable: true, configurable: true, value: i18next.t(resolveI18nKey(prop))};
         },
@@ -142,9 +142,9 @@ const dstGameMod = [
 
 ]
 
-export function getDstMod(name: any) {
+export function getDstMod(name: string) {
     let result = name
-    dstGameMod.forEach((item: any)=>{
+    dstGameMod.forEach((item)=>{
         if (item.name === name) {
             result = item.cn
         }

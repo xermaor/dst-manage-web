@@ -6,6 +6,7 @@ import {useTranslation} from "react-i18next";
 import dayjs from 'dayjs';
 
 import EChartComponent from "./EChartComponent";
+import type {EChartsOption} from "echarts";
 import {countRoleRate} from "../../api/statisticsApi";
 import {getBeginWeek, getEndWeek} from "../../utils/dateUitls";
 import {dstRolesMap} from "../../utils/dst";
@@ -13,38 +14,50 @@ import {getAntdLocale} from "../../locales/antdLocale";
 
 const {RangePicker} = DatePicker;
 
+interface RoleRateItem {
+    role: string;
+    count: number;
+}
+
+interface RoleRateResponse {
+    code?: number;
+    data?: RoleRateItem[];
+}
+
 export default () => {
     const {t, i18n} = useTranslation()
     const locale = getAntdLocale(i18n.resolvedLanguage || 'en')
     const {cluster} = useParams()
     const [loading, setLoading] = useState(true)
-    const [chartOptions, setChartOptions] = useState<any>()
+    const [chartOptions, setChartOptions] = useState<EChartsOption>()
 
     const today = dayjs();
     const startOfWeek = today.startOf('week');
     const endOfWeek = today.endOf('week');
     const defaultRange: [dayjs.Dayjs, dayjs.Dayjs] = [startOfWeek, endOfWeek];
 
-    const [_selectedRange, setSelectedRange] = useState<any[]>([]);
+    const [_selectedRange, setSelectedRange] = useState<dayjs.Dayjs[]>([]);
 
     // 处理日期范围选择变化
-    const handleRangeChange = (dates: any) => {
+    const handleRangeChange = (dates: (dayjs.Dayjs | null)[] | null) => {
         if (dates && dates.length === 2) {
             const [start, end] = dates;
-            setSelectedRange([start, end]);
-            countActivePlayersApi(start.valueOf(), end.valueOf(), false)
+            if (start && end) {
+                setSelectedRange([start, end]);
+                countActivePlayersApi(start.valueOf(), end.valueOf(), false)
+            }
         } else {
             // 处理用户清空选择的情况
             setSelectedRange([]);
         }
     };
 
-    function countActivePlayersApi(start: any, end: any, isLoading: any) {
+    function countActivePlayersApi(start: number, end: number, isLoading: boolean) {
         if (isLoading) {
             setLoading(true)
         }
         countRoleRate(cluster, start, end)
-            .then((response: any) => {
+            .then((response: RoleRateResponse) => {
                 const {data} = response
                 setChartOptions({
                     title: {
@@ -68,7 +81,7 @@ export default () => {
                             name: t('dashboard.roleRatio'),
                             type: 'pie',
                             radius: '50%',
-                            data: data?.map((item: any) => {
+                            data: data?.map((item) => {
                                 if (item.role === '') {
                                     return ({name: "other", value: item.count})
                                 }
@@ -89,7 +102,7 @@ export default () => {
                     // color: ['#ff9a9e', '#fad0c4', '#a18cd1', '#a1c4fd'] // 设置饼图的颜色
                 })
             })
-            .catch((error: any) => {
+            .catch((error: unknown) => {
                 console.error(error);
             }).finally(() => {
             if (isLoading) {

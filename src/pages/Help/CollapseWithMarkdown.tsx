@@ -1,14 +1,24 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Collapse } from 'antd';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
+interface MarkdownCodeProps extends ComponentPropsWithoutRef<'code'> {
+    node?: unknown;
+    inline?: boolean;
+}
+
+interface CollapseWithMarkdownProps {
+    markdownContent: string;
+}
+
 const { Panel } = Collapse;
-const CollapseWithMarkdown = ({ markdownContent }: any) => {
+const CollapseWithMarkdown = ({ markdownContent }: CollapseWithMarkdownProps) => {
     const questionsAndAnswers = markdownContent
         .split('### ')
-        .filter((item: any) => item !== '')
-        .map((item: any) => {
-            const [question, ...answerLines] = item.split('\n').filter((line: any) => line !== '');
+        .filter((item: string) => item !== '')
+        .map((item: string) => {
+            const [question, ...answerLines] = item.split('\n').filter((line: string) => line !== '');
             const answer = answerLines.join('\n');
             return { question, answer };
         });
@@ -16,11 +26,12 @@ const CollapseWithMarkdown = ({ markdownContent }: any) => {
     return (
         <>
             <Collapse accordion>
-                {questionsAndAnswers.map(({ question, answer }: any, index: any) => (
+                {questionsAndAnswers.map(({ question, answer }, index: number) => (
                     <Panel header={<div>{question}</div>} key={index}>
                         <ReactMarkdown
                             components={{
-                                code({ node, inline, className, children, ...props }: any) {
+                                code({ node, inline, className, children, ...props }: MarkdownCodeProps) {
+                                    const {style, ...rest} = props;
                                     const match = /language-(\w+)/.exec(className || '');
                                     return !inline && match ? (
                                         <SyntaxHighlighter
@@ -28,10 +39,10 @@ const CollapseWithMarkdown = ({ markdownContent }: any) => {
                                             language={match[1]}
                                             PreTag="div"
                                             children={String(children).replace(/\n$/, '')}
-                                            {...props}
+                                            {...rest}
                                         />
                                     ) : (
-                                        <code className={className} {...props}>
+                                        <code className={className} style={style} {...rest}>
                                             {children}
                                         </code>
                                     );

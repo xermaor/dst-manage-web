@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import {useState} from 'react';
+import {useState, type Dispatch, type SetStateAction} from 'react';
 import {Card, Switch, Popconfirm, Row, Col, Button, message, Spin, Badge} from 'antd';
 
 import './mod.css';
@@ -7,16 +7,22 @@ import {useNavigate, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import i18n from "i18next";
 import {deleteModInfo, getModInfo} from '../../../api/modApi';
+import type {ApiResult, ModInfo} from '../types';
 
-function subscribeMod(modid: any, _modList: any, setModList: any, setStartLoading: any) {
+function subscribeMod(
+    modid: string,
+    _modList: ModInfo[],
+    setModList: Dispatch<SetStateAction<ModInfo[]>>,
+    setStartLoading: Dispatch<SetStateAction<boolean>>
+) {
     setStartLoading(true)
-    getModInfo("", "", modid).then((data: any) => {
+    getModInfo("", "", modid).then((data: ApiResult<ModInfo>) => {
         console.log(data.data);
         if (data.code !== 200) {
-            message.error(i18n.t('mod.subscribe.error.detail'), data.msg)
+            message.error(i18n.t('mod.subscribe.error.detail'), data.msg as unknown as number | undefined)
         } else {
             setStartLoading(false)
-            setModList((current: any) => {
+            setModList((current) => {
                 // return [...current, data.data]
                 const newModList = []
                 // eslint-disable-next-line no-restricted-syntax
@@ -34,19 +40,28 @@ function subscribeMod(modid: any, _modList: any, setModList: any, setStartLoadin
             message.success(`${i18n.t('mod.subscribe.ok')} ${modid}`)
         }
 
-    }).catch((_error: any) => {
+    }).catch((_error: unknown) => {
         message.success(`${i18n.t('mod.fetch.error')} ${modid}`)
     })
 
 }
 
-const ModItem = (props: any) => {
+interface ModItemProps {
+    mod: ModInfo;
+    changeMod: (mod: ModInfo) => void;
+    changeEnable: (modId: string) => void;
+    removeMod: (modId: string) => void | Promise<unknown>;
+    modList: ModInfo[];
+    setModList: Dispatch<SetStateAction<ModInfo[]>>;
+}
+
+const ModItem = (props: ModItemProps) => {
 
     const navigate = useNavigate();; void navigate;
     const { t } = useTranslation()
 
     const {removeMod, modList, setModList} = props
-    const [mod, setMod] = useState<any>({})
+    const [mod, setMod] = useState<ModInfo>({} as ModInfo)
     const {cluster} = useParams()
     const [startLoading, setStartLoading] = useState(false)
 
@@ -102,7 +117,7 @@ const ModItem = (props: any) => {
                                         cancelText={t('panel.n')}
                                         onConfirm={() => {
                                             deleteModInfo(cluster, mod.modid)
-                                                .then((resp: any) => {
+                                                .then((resp: ApiResult<unknown>) => {
                                                     if (resp.code === 200) {
                                                         message.success(t('mod.delete.ok'))
                                                         removeMod(mod.modid)

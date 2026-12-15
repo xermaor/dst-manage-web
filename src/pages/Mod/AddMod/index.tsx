@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ChangeEvent } from "react";
 
 import { Button, Spin, Space, Input, message, Typography } from "antd";
 
@@ -9,7 +9,8 @@ import {useTranslation} from "react-i18next";
 import {useTheme} from "../../../hooks/useTheme";
 
 import {addModInfoFileApi} from "../../../api/modApi.tsx";
-import {MonacoEditor} from "../../NewEditor/index.tsx";
+import {MonacoEditor, type MonacoEditorHandle} from "../../NewEditor/index.tsx";
+import type {ApiResult} from "../types";
 
 const {Title} = Typography;
 
@@ -21,20 +22,20 @@ export default () => {
 
     const [workshopId, setWorkshopId] = useState("")
 
-    const editorRef = useRef<any>(null)
+    const editorRef = useRef<MonacoEditorHandle | null>(null)
 
-    function wrokShopOnChange(e: any) {
+    function wrokShopOnChange(e: ChangeEvent<HTMLInputElement>) {
         setWorkshopId(e.target.value)
     }
 
     function saveModinfo() {
         const data = {
             workshopId,
-            modinfo: editorRef.current.current.getValue()
+            modinfo: editorRef.current?.current?.getValue()
         }
         setSpinLoading(true)
         addModInfoFileApi("", data)
-            .then((resp: any) => {
+            .then((resp: ApiResult<unknown>) => {
                 if (resp.code === 200) {
                     message.success(t('mod.add.success'))
                 } else {

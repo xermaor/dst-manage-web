@@ -1,16 +1,58 @@
 /* eslint-disable no-unused-vars */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Key, type ReactNode } from 'react';
 import {useTranslation} from "react-i18next";
 
-import {Table} from 'antd';
+import {Table, type TableColumnsType} from 'antd';
 import {Button, Modal, Image, Skeleton} from 'antd';
 import {dstHomeListApi2, dstHomeDetailApi2} from '../../api/dstApi.tsx';
 
-import HomeDetail from './home/index.tsx';
+import HomeDetail, {type DstHome2Info} from './home/index.tsx';
 
 import style from "./index.module.css"
 
+
+interface DstHome2Row {
+    RowId: string | number;
+    Name: string;
+    Connected: number;
+    MaxConnections: number;
+    Mode: string;
+    Season: string;
+    Password: boolean;
+    Mods: boolean;
+    Region: string;
+    connected?: number;
+    [key: string]: unknown;
+}
+
+interface DstHome2ListResult {
+    List: DstHome2Row[];
+    AllCount: number;
+}
+
+interface EnumEntry {
+    key: string;
+    text: string;
+    status: boolean;
+}
+
+interface ColumnConfig {
+    title: string;
+    dataIndex?: string;
+    key: string;
+    valueEnum?: Record<string, EnumEntry>;
+    disable?: boolean;
+    filters?: boolean;
+    onFilter?: boolean;
+    valueType?: string;
+    copyable?: boolean;
+    ellipsis?: boolean;
+    width?: number;
+    align?: string;
+    sorter?: (a: DstHome2Row, b: DstHome2Row) => number;
+    render?: (text: unknown, record: DstHome2Row, index: number) => ReactNode;
+}
 
 const DstServerList = () => {
     const {t} = useTranslation()
@@ -22,14 +64,14 @@ const DstServerList = () => {
     const [loading, setLoading] = useState(true);
 
     // 房间信息
-    const [homeInfo, setHomeInfo] = useState<any>({});
-    const [rows, setRows] = useState<any[]>([]);
+    const [homeInfo, setHomeInfo] = useState<DstHome2Info>({});
+    const [rows, setRows] = useState<DstHome2Row[]>([]);
     const [tableLoading, setTableLoading] = useState(false);
     const [pagination, setPagination] = useState({current: 1, pageSize: 10, total: 0});
-    const loadRows = async (current: any = 1, pageSize: any = 10) => {
+    const loadRows = async (current: number = 1, pageSize: number = 10) => {
         setTableLoading(true);
         try {
-            const result = await dstHomeListApi2({current, pageSize});
+            const result = await dstHomeListApi2({current, pageSize}) as DstHome2ListResult;
             setRows(result.List);
             setPagination({current, pageSize, total: result.AllCount});
         } finally {
@@ -49,13 +91,13 @@ const DstServerList = () => {
         setLoading(true)
     };
 
-    const viewHomeDetail = (record: any) => {
+    const viewHomeDetail = (record: DstHome2Row) => {
         console.log(record.RowId)
         console.log(record.Region)
 
         setIsModalOpen(true);
 
-        dstHomeDetailApi2(record.RowId).then((response: any) => {
+        dstHomeDetailApi2(record.RowId).then((response: DstHome2Info) => {
             setLoading(false)
             console.log("response", response)
             setHomeInfo(response)
@@ -63,21 +105,21 @@ const DstServerList = () => {
         })
     }
 
-    const columns = [
+    const columns: ColumnConfig[] = [
         {
             title: t('dstServerList.column.name'),
             dataIndex: 'Name',
             key: 'Name',
             copyable: true,
             width: 300,
-            render: (_text: any, record: any) => {
+            render: (_text, record) => {
                 return (<div className={style.icon}>{record.Name}</div>)
             }
         },
         {
             title: t('dstServerList.column.players'),
             key: 'Maxconnections',
-            render: (_text: any, record: any, _: any, _action: any) => (
+            render: (_text, record) => (
                 <div>{record.Connected}/{record.MaxConnections}
                     <Image
                         preview={false}
@@ -87,21 +129,21 @@ const DstServerList = () => {
 
                 </div>
             ),
-            sorter: (a: any, b: any) => b.connected - a.connected,
+            sorter: (a, b) => Number(b.connected) - Number(a.connected),
             align: 'right '
         },
         {
             title: t('dstServerList.column.mode'),
             key: 'Mode',
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>{record.Mode}</div>),
+            render: (_text, record) => (<div>{record.Mode}</div>),
         },
         {
             title: t('dstServerList.column.season'),
             key: 'Season',
             dataIndex: 'Season',
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.Season === '春' && (
                     // <div>春季</div>
                     <Image
@@ -159,7 +201,7 @@ const DstServerList = () => {
                 },
             },
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.Password === true && (
                     <Image
                         preview={false}
@@ -194,7 +236,7 @@ const DstServerList = () => {
 
             },
             // eslint-disable-next-line no-unused-vars
-            render: (_text: any, record: any, _: any, _action: any) => (<div>
+            render: (_text, record) => (<div>
                 {record.Mods === true && (
                     <Image
                         preview={false}
@@ -210,7 +252,7 @@ const DstServerList = () => {
             title: t('dstServerList.column.action'),
             valueType: 'option',
             key: 'option',
-            render: (_: any, record: any) => [
+            render: (_, record) => [
                 // eslint-disable-next-line react/jsx-key
                 (<div>
                     <Button type="link" onClick={() => {
@@ -221,19 +263,21 @@ const DstServerList = () => {
             ],
         },
     ];
-    const tableColumns = columns.map((column: any) => {
-        const {valueEnum, valueType, disable, filters, onFilter, ...tableColumn} = column;
+    const tableColumns: TableColumnsType<DstHome2Row> = columns.map((column) => {
+        const {valueEnum, valueType, disable, filters, onFilter, align, render, ...tableColumn} = column;
         const filterOptions = filters
-            ? Object.entries(valueEnum || {}).map(([value, entry]: any) => ({
+            ? Object.entries(valueEnum || {}).map(([value, entry]) => ({
                 value: entry.status ?? value,
                 text: entry.text || value,
             }))
             : undefined;
         return {
             ...tableColumn,
+            ...(align ? {align: align as 'left' | 'center' | 'right'} : {}),
+            render: render ?? undefined,
             filters: filterOptions,
             onFilter: filterOptions
-                ? (value: any, record: any) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
+                ? (value: Key | boolean, record: DstHome2Row) => String(record[tableColumn.dataIndex || tableColumn.key]) === String(value)
                 : undefined,
         };
     });
@@ -268,7 +312,7 @@ const DstServerList = () => {
                 pagination={{
                     ...pagination,
                     showSizeChanger: true,
-                    onChange: (current: any, pageSize: any) => loadRows(current, pageSize),
+                    onChange: (current: number, pageSize: number) => loadRows(current, pageSize),
                 }}
             />
         </>

@@ -1,23 +1,33 @@
 import {useTheme} from "../../hooks/useTheme";
 import {Card} from "antd";
 import EChartComponent from "./EChartComponent.tsx";
+import type {EChartsOption} from "echarts";
 
-export default ({chartData, title}: any) => {
+export interface RoleVisitItem {
+    label: string;
+    value: number;
+}
+
+interface RoleVisitsProps {
+    chartData: RoleVisitItem[];
+    title: string;
+}
+
+export default ({chartData, title}: RoleVisitsProps) => {
 
     const t = useTheme()
 
-    const data = chartData.map((item: any) => ({
+    const data = chartData.map((item) => ({
         name: item.label,
         value: item.value
     }))
-    const option = {
+    const option: EChartsOption = {
         tooltip: {
             trigger: 'item'
         },
         legend: {
             top: '2%',
-            left: 'left',
-            color: t.theme === 'dark' ? '#141414' : '#fff'
+            left: 'left'
         },
         series: [
             {

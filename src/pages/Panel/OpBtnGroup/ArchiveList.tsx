@@ -1,11 +1,9 @@
 import {Button, Drawer} from "antd";
-import {useState} from "react";
+import {useState, type CSSProperties} from "react";
 import {useTranslation} from "react-i18next";
-// @ts-ignore
 import BackupList from "../../Backup/BackupList/index.tsx";
 
-// @ts-ignore
-export default ({block, style}) => {
+export default ({block, style}: {block?: boolean; style?: CSSProperties}) => {
 
     const [open, setOpen] = useState(false);
     const showDrawer = () => {

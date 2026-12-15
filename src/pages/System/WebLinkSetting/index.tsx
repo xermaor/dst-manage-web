@@ -1,14 +1,39 @@
-import {Button, Form, Input, message, Modal, Popconfirm, Space, Table} from "antd";
+import {Button, Form, Input, message, Modal, Popconfirm, Space, Table, type TableColumnsType} from "antd";
 import { useEffect, useState } from "react";
 import {useTranslation} from "react-i18next";
 import {addWebLinkApi, deleteWebLinkApi, getWebLinkListApi} from "../../../api/WebLinkApi.tsx";
+import type {ApiResponse} from "../../../types";
+
+interface WebLinkItem {
+    ID: number | string;
+    title: string;
+    url: string;
+    width: string | number;
+    height: string | number;
+}
+
+interface WebLinkFormValues {
+    title: string;
+    url: string;
+    width: string;
+    height: string;
+}
+
+interface ModalProps {
+    isModalOpen: boolean;
+    setIsModalOpen: (open: boolean) => void;
+}
+
+interface FormValidationError {
+    errorFields: { errors: string[] }[];
+}
 
 
 export default () => {
     const {t} = useTranslation()
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<WebLinkItem[]>([]);
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const dataSource = data.slice(startIndex, endIndex);
@@ -17,7 +42,7 @@ export default () => {
 
     function getJobTaskList() {
         getWebLinkListApi("")
-            .then((resp: any) => {
+            .then((resp: ApiResponse<WebLinkItem[]>) => {
                 setData(resp.data || [])
             })
     }
@@ -26,7 +51,7 @@ export default () => {
         getJobTaskList()
     }, [])
 
-    const columns = [
+    const columns: TableColumnsType<WebLinkItem> = [
         {
             title: t('setting.webLinkSetting.field.title'),
             dataIndex: 'title',
@@ -50,7 +75,7 @@ export default () => {
         {
             title: t('panel.action'),
             key: 'action',
-            render: (_: any, record: any) => (
+            render: (_text, record) => (
                 <Space size="middle">
 
                     <Popconfirm
@@ -58,7 +83,7 @@ export default () => {
                         description={t('setting.webLinkSetting.delete.desc')}
                         onConfirm={() => {
                             deleteWebLinkApi("", record.ID)
-                                .then((resp: any) => {
+                                .then((resp: ApiResponse<unknown>) => {
                                     if (resp.code !== 200) {
                                         message.error(t('setting.webLinkSetting.delete.error'))
                                     } else {
@@ -80,24 +105,24 @@ export default () => {
         },
     ]
 
-    const AddWebLinkModal = ({isModalOpen, setIsModalOpen}: any) => {
+    const AddWebLinkModal = ({isModalOpen, setIsModalOpen}: ModalProps) => {
 
-        const [form] = Form.useForm()
+        const [form] = Form.useForm<WebLinkFormValues>()
         const handleOk = () => {
             form.validateFields().then(() => {
                 setIsModalOpen(false);
-            }).catch((err: any) => {
+            }).catch((err: FormValidationError) => {
                 // 验证不通过时进入
                 message.error(err.errorFields[0].errors[0])
             });
             const data = form.getFieldsValue()
-            addWebLinkApi("", data).then(((response: any) => {
+            addWebLinkApi("", data).then(((response: ApiResponse<unknown>) => {
                 if (response.code !== 200) {
                     message.error(t('setting.webLinkSetting.create.error'))
                 }
                 getJobTaskList()
                 message.success(t('setting.webLinkSetting.create.ok'))
-            })).catch((err: any) => console.log(err))
+            })).catch((err: unknown) => console.log(err))
         };
 
         return (
@@ -171,7 +196,7 @@ export default () => {
                         total: data.length,
                         onChange: setCurrentPage,
                         showSizeChanger: true,
-                        onShowSizeChange: (_current: any, size: any) => setPageSize(size),
+                        onShowSizeChange: (_current, size) => setPageSize(size),
                     }}
                 />
             <AddWebLinkModal isModalOpen={isOpenAddJobTask} setIsModalOpen={setIsOpenAddJobTask}/>

@@ -1,4 +1,11 @@
-function EmbeddedPage(props: any) {
+interface EmbeddedPageProps {
+    url: string;
+    width: string | number;
+    height: string | number;
+    title: string;
+}
+
+function EmbeddedPage(props: EmbeddedPageProps) {
     return (
         <iframe
             style={{

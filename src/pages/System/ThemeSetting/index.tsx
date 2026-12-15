@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemeConfigStore, type ThemeData } from '../../../store/useThemeConfigStore';
 
 
-type Color = Extract<GetProp<ColorPickerProps, 'value'>, { cleared: any }>;
+type Color = Extract<GetProp<ColorPickerProps, 'value'>, { cleared: boolean }>;
 
 const defaultData: ThemeData = {
     borderRadius: 6,

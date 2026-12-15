@@ -8,7 +8,7 @@ export async function getKeyCerApi() {
     return response.data
 }
 
-export async function enableKeyCerApi(enable: any) {
+export async function enableKeyCerApi(enable: boolean) {
     let e = "0"
     if (enable === true) {
         e = "1"
@@ -28,7 +28,7 @@ export async function reflushKeyCerApi() {
     return response.data
 }
 
-export async function importClusterApi(data: any) {
+export async function importClusterApi(data: string) {
     const url = `/api/share/cluster/import`
     const response = await http.post(url,{
         url: data

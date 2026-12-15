@@ -3,26 +3,34 @@ import {useState} from 'react';
 import {Card, Col, Progress, Row, Statistic, Tooltip} from 'antd';
 import {useTranslation} from "react-i18next";
 import {useSystemInfoStream} from "../../../hooks/useSystemInfoStream";
+import type {SystemInfo} from "../../../hooks/useSystemInfoStream";
 
-function toNumber(value: any, fallback: any = 0) {
+interface DiskDevice {
+    device?: string;
+    mountpoint?: string;
+    total?: number;
+    usage?: number;
+}
+
+function toNumber(value: unknown, fallback: number = 0) {
     const num = Number(value);
     return Number.isFinite(num) ? num : fallback;
 }
 
-function formatData(data: any, num: any) {
+function formatData(data: unknown, num: number) {
     return toNumber(data).toFixed(num)
 }
 
-function roundTo(value: any, digits: any = 1) {
+function roundTo(value: unknown, digits: number = 1) {
     const factor = 10 ** digits;
     return Math.round(toNumber(value) * factor) / factor;
 }
 
-function bytesToGB(bytes: any) {
+function bytesToGB(bytes: unknown) {
     return toNumber(bytes) / 1024 / 1024 / 1024;
 }
 
-function clampPercent(value: any) {
+function clampPercent(value: unknown) {
     const num = toNumber(value);
     return Math.max(0, Math.min(100, num));
 }
@@ -32,21 +40,23 @@ const StatisticValue = Statistic;
 export default () => {
 
     const {t} = useTranslation()
-    const [systeminfo, setSysteminfo] = useState<any>(null)
+    const [systeminfo, setSysteminfo] = useState<SystemInfo | null>(null)
     const [loadError, setLoadError] = useState('')
 
     const hasSystemInfo = Boolean(systeminfo)
     const cpuUsedPercent = roundTo(clampPercent(systeminfo?.cpu?.cpuUsedPercent), 1);
-    const cpuPercent = Array.isArray(systeminfo?.cpu?.cpuPercent) ? systeminfo.cpu.cpuPercent : []
+    const cpuPercentRaw = systeminfo?.cpu?.cpuPercent;
+    const cpuPercent = Array.isArray(cpuPercentRaw) ? cpuPercentRaw : []
     const cpuCores = systeminfo?.cpu?.cores ?? '--'
     const memTotalGB = bytesToGB(systeminfo?.mem?.total);
     const memUsedPercent = roundTo(clampPercent(systeminfo?.mem?.usedPercent), 1);
     const memUsedGB = bytesToGB(systeminfo?.mem?.used);
     const memAvailableGB = bytesToGB(systeminfo?.mem?.available);
 
-    const diskDevices = Array.isArray(systeminfo?.disk?.devices) ? systeminfo.disk.devices : []
-    const diskUniqueDevices = []
-    const diskSeen = new Set()
+    const rawDiskDevices = systeminfo?.disk?.devices;
+    const diskDevices: DiskDevice[] = Array.isArray(rawDiskDevices) ? rawDiskDevices : []
+    const diskUniqueDevices: DiskDevice[] = []
+    const diskSeen = new Set<string>()
     for (const item of diskDevices) {
         // gopsutil can report the same btrfs device through multiple bind/subvolume mountpoints.
         // Count the same device+total only once so the panel does not inflate disk capacity.
@@ -55,14 +65,14 @@ export default () => {
         diskSeen.add(key)
         diskUniqueDevices.push(item)
     }
-    const diskTotal = diskUniqueDevices.map((item: any) => toNumber(item.total))
-        .reduce((prev: any, curr: any) => prev + curr, 0) / 1024
+    const diskTotal = diskUniqueDevices.map((item) => toNumber(item.total))
+        .reduce((prev, curr) => prev + curr, 0) / 1024
 
-    const diskFree = diskUniqueDevices.map((item: any) => {
+    const diskFree = diskUniqueDevices.map((item) => {
         const total = toNumber(item.total)
         const usage = clampPercent(item.usage)
         return total - (total * usage * 0.01)
-    }).reduce((prev: any, curr: any) => prev + curr, 0) / 1024
+    }).reduce((prev, curr) => prev + curr, 0) / 1024
 
     const diskUsage = roundTo(diskTotal > 0 ? clampPercent((diskTotal - diskFree) / diskTotal * 100) : 0, 1);
     const panelMemUsageMB = toNumber(systeminfo?.panelMemUsage) / 1024;
@@ -72,13 +82,14 @@ export default () => {
 
     // 使用 SSE 替代轮询获取系统信息
     useSystemInfoStream({
-        onData: (data: any) => {
+        onData: (data: SystemInfo) => {
             setSysteminfo(data)
             setLoadError('')
         },
-        onError: (err: any) => {
+        onError: (err: Event) => {
             console.error('System info stream error:', err)
-            setLoadError(err?.message || t('panel.systemInfo.fetchError'))
+            const errorMessage = (err as Event & { message?: string })?.message
+            setLoadError(errorMessage || t('panel.systemInfo.fetchError'))
         },
         onOpen: () => {
             console.log('System info stream connected')
@@ -113,7 +124,7 @@ export default () => {
                                        value={hasSystemInfo ? `${formatData(cpuUsedPercent, 1)} %` : '--'}
                                        prefix={<Tooltip placement="rightTop" title={(
                                            <div>
-                                               {cpuPercent.map((value: any, index: any) => (
+                                               {cpuPercent.map((value: number, index: number) => (
                                                    <div key={index}>
                                                        {t('panel.core', {index})}: {formatData(value, 1)}%
                                                        <Progress percent={roundTo(clampPercent(value), 1)} size="small" strokeColor={'#5BD171'} status="active"/>

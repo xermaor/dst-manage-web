@@ -122,7 +122,7 @@ export interface CreateLevelData {
   server_ini?: LevelServerIni;
 }
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   code: number;
   msg?: string;
   data?: T;

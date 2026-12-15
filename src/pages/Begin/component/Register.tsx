@@ -1,11 +1,21 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { Button, Card, Form, Input, Tooltip } from 'antd';
+import { Button, Card, Form, Input, Tooltip, type FormInstance } from 'antd';
 import {useTranslation} from "react-i18next";
 
+interface RegisterProps {
+    form?: FormInstance;
+}
 
-const Register = (props: any) => {
+interface RegisterFormValues {
+    username: string;
+    password: string;
+    displayName: string;
+    photoURL?: string;
+}
+
+const Register = (props: RegisterProps) => {
     const { t } = useTranslation()
-    const onFinish = (values: any) => {
+    const onFinish = (values: RegisterFormValues) => {
         console.log('Received values of form: ', values);
     }
 
@@ -15,7 +25,7 @@ const Register = (props: any) => {
             <br />
             <Form
                 // eslint-disable-next-line react/prop-types
-                form={props.form || {}}
+                form={props.form || ({} as FormInstance)}
                 // name="normal_login"
                 // className="login-form"
                 onFinish={onFinish}
