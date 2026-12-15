@@ -1,4 +1,5 @@
 import react, {useEffect, useImperativeHandle, type CSSProperties} from 'react'
+import '../../utils/monacoEnvironment'
 import * as monaco from 'monaco-editor'
 
 export interface MonacoEditorProps {
