@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
-import {Row, Col, Card, Input, Pagination, Button, message, Empty, Spin} from 'antd';
+import {Row, Col, Card, Input, Pagination, Button, message, Empty, Spin, Select} from 'antd';
 import {StarFilled} from '@ant-design/icons';
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -150,13 +150,14 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
     const [page, setPage] = useState(1)
     const [total, setTotal] = useState(0)
     const [text, setText] = useState("")
+    const [sort, setSort] = useState('hot')
     const [searching, setSearching] = useState(false)
 
     const [messageApi, contextHolder] = message.useMessage();
     const {cluster} = useParams()
 
     useEffect(() => {
-        updateModList("", page, pageSize)
+        updateModList("", 1, pageSize, "hot")
     }, [])
 
     const subscribe = (
@@ -197,15 +198,16 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
         })
     }
 
-    const updateModList = (text: string, page: number, pageSize: number) => {
+    const updateModList = (text: string, page: number, pageSize: number, sortBy: string = sort) => {
         setSearching(true)
-        searchMod(lang, cluster, text, page, pageSize).then((data: ApiResult<WorkshopSearchPage>) => {
+        searchMod(lang, cluster, text, page, pageSize, sortBy).then((data: ApiResult<WorkshopSearchPage>) => {
             setModList(data.data.data)
             setPage(data.data.page)
             setPageSize(data.data.size)
             setTotal(data.data.total)
         }).catch((error: unknown) => {
             console.log(error)
+            message.error(`${t('mod.search.error')}: ${error instanceof Error ? error.message : String(error)}`)
         }).finally(() => {
             setSearching(false)
         })
@@ -218,29 +220,46 @@ export default ({addModList}: {addModList: Dispatch<SetStateAction<ModInfo[]>>})
 
     const onShowSizeChange = (current: number, pageSize: number) => {
         setPageSize(pageSize)
-        updateModList(text, current, pageSize)
+        setPage(current)
+        updateModList(text, current, pageSize, sort)
     }
 
     const onChange = (page: number) => {
-        updateModList(text, page, pageSize)
+        setPage(page)
+        updateModList(text, page, pageSize, sort)
+    }
+
+    const onSortChange = (value: string) => {
+        setSort(value)
+        setPage(1)
+        updateModList(text, 1, pageSize, value)
     }
 
     return (
         <>
             {contextHolder}
 
-            <Search
-                placeholder={t('mod.search.placeholder')}
-                allowClear
-                enterButton
-                // size="large"
-                loading={searching}
-                onSearch={onSearch}
-                style={{
-                    // width: '300px',
-                    marginBottom: '24px',
-                }}
-            />
+            <div style={{display: 'flex', gap: '12px', marginBottom: '24px'}}>
+                <Search
+                    placeholder={t('mod.search.placeholder')}
+                    allowClear
+                    enterButton
+                    loading={searching}
+                    onSearch={onSearch}
+                    style={{flex: 1}}
+                />
+                <Select
+                    value={sort}
+                    onChange={onSortChange}
+                    style={{width: 150}}
+                    options={[
+                        {value: 'hot', label: t('mod.sort.hot')},
+                        {value: 'subscribed', label: t('mod.sort.subscribed')},
+                        {value: 'updated', label: t('mod.sort.updated')},
+                        {value: 'newest', label: t('mod.sort.newest')},
+                    ]}
+                />
+            </div>
 
             <Spin spinning={searching}>
                 {modList.length === 0 && !searching ? (

@@ -1,12 +1,17 @@
 import { http } from "../utils/http";
 
-async function searchMod(lang: string, cluster: string | undefined,text: string, page: number | string, size: number | string) {
-
-    const url = `/api/mod/search?text=${text}&page=${page}&size=${size}&lang=${lang}`
-    const response = await http.get(url,{
+async function searchMod(lang: string, cluster: string | undefined, text: string, page: number | string, size: number | string, sort: string = 'hot') {
+    const response = await http.get('/api/mod/search', {
+        params: {
+            text,
+            page,
+            size,
+            sort,
+            lang: lang.includes('zh') ? 'zh' : lang,
+        },
         headers: {
             'Cluster': cluster,
-        }
+        },
     })
     return response.data
 }
