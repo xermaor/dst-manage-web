@@ -1,0 +1,66 @@
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex: none;
+}
+
+.dot[data-status='running'],
+.dot[data-status='success'] {
+    background: var(--success);
+}
+
+.dot[data-status='pending'],
+.dot[data-status='warning'] {
+    background: var(--warning);
+}
+
+.dot[data-status='error'] {
+    background: var(--danger);
+}
+
+.dot[data-status='cancelled'],
+.dot[data-status='stopped'] {
+    background: var(--text-muted);
+}
+
+.pulse {
+    animation: status-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes status-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.86);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pulse {
+        animation: none;
+    }
+}
+
+.label {
+    min-width: 0;
+}

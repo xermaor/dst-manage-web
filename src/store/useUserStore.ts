@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { message } from '../lib/feedback';
-import { getCurrentUser, type UserInfo } from '../api/validated/auth';
-import { getErrorText, toApiError } from '../lib/http';
+import { ApiError, api } from '../shared/api/http';
+import type { UserInfo } from '../entities/auth/schemas';
 import i18next from '../locales/i18n';
 
 export interface User {
@@ -18,14 +18,6 @@ interface UserState {
     clearUser: () => void;
 }
 
-function normalizeUser(user: UserInfo): User {
-    return {
-        username: user.username,
-        displayName: user.displayName ?? '',
-        photoURL: user.photoURL ?? '',
-    };
-}
-
 export const useUserStore = create<UserState>((set, get) => ({
     user: null,
     loading: false,
@@ -35,12 +27,22 @@ export const useUserStore = create<UserState>((set, get) => ({
         if (get().loading) return;
         set({ loading: true });
         try {
-            const user = await getCurrentUser();
-            set({ user: normalizeUser(user), loading: false, initialized: true });
+            const user = await api.get<UserInfo>('/api/v2/user');
+            set({
+                user: {
+                    username: user.username,
+                    displayName: user.displayName ?? '',
+                    photoURL: user.photoURL ?? '',
+                },
+                loading: false,
+                initialized: true,
+            });
         } catch (err: unknown) {
-            const apiError = toApiError(err);
-            if (apiError.status !== 401) {
-                console.error('fetch user failed:', getErrorText(err));
+            if (err instanceof ApiError && err.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            } else {
+                console.error('fetch user failed:', err instanceof Error ? err.message : String(err));
                 message.warning(i18next.t('error.fetchUserFailed'));
             }
             set({ user: null, loading: false, initialized: true });
@@ -48,6 +50,8 @@ export const useUserStore = create<UserState>((set, get) => ({
     },
 
     clearUser: () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
         set({ user: null, loading: false, initialized: false });
     },
 }));

@@ -1,0 +1,202 @@
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-4);
+}
+
+.thresholdNote {
+    font-size: 12px;
+}
+
+.playerGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: var(--space-4);
+}
+
+.playerCard {
+    min-width: 0;
+    cursor: pointer;
+    transition: border-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.playerCard:hover,
+.playerCard:focus-visible {
+    border-color: var(--accent);
+}
+
+.playerCard[data-alert='true'] {
+    border-color: var(--danger);
+}
+
+.cardHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.identity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.playerName {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.playerWorld {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.roleRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.vitals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.vitalRow {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 44px 68px;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.vitalLabel {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.vitalTrack {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+}
+
+.vitalFill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--success);
+    transition: width var(--motion-base) var(--ease-standard);
+}
+
+.vitalFill[data-tone='warning'] {
+    background: var(--warning);
+}
+
+.vitalFill[data-tone='danger'],
+.vitalFill[data-tone='critical'] {
+    background: var(--danger);
+}
+
+.vitalValue {
+    text-align: right;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.vitalValue[data-tone='warning'] {
+    color: var(--warning);
+}
+
+.vitalValue[data-tone='danger'],
+.vitalValue[data-tone='critical'] {
+    color: var(--danger);
+}
+
+.vitalValue[data-tone='critical'] {
+    font-weight: 700;
+}
+
+.vitalRaw {
+    text-align: right;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.metaGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.metaItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.metaLabel {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.metaValue {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.cardFooter {
+    margin-top: var(--space-3);
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 991px) {
+    .metaGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .playerGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vitalRow {
+        grid-template-columns: 32px minmax(0, 1fr) 40px 60px;
+    }
+
+    .toolbar {
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .playerCard,
+    .vitalFill {
+        transition: none;
+    }
+}

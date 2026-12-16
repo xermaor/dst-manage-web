@@ -17,13 +17,14 @@ export default function VersionNotice() {
             pending = controller;
             const timeout = window.setTimeout(() => controller.abort(), 5000);
             try {
-                const response = await fetch('/api/version', { cache: 'no-store', signal: controller.signal });
+                const response = await fetch('/api/v2/system/version', { cache: 'no-store', signal: controller.signal });
                 if (response.status === 404) {
                     if (active) setBackend('');
                     return;
                 }
                 if (!response.ok) return;
-                const { version } = await response.json();
+                const body = await response.json();
+                const version = body?.data?.version;
                 if (active && typeof version === 'string' && version.length > 0) setBackend(version);
             } catch {
                 // Keep the last confirmed version during temporary network failures.
@@ -34,7 +35,7 @@ export default function VersionNotice() {
         }
 
         void check();
-        const timer = window.setInterval(check, 1000);
+        const timer = window.setInterval(check, 60000);
         return () => {
             active = false;
             window.clearInterval(timer);

@@ -1,0 +1,29 @@
+.editor {
+    width: 100%;
+    min-height: 160px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--surface-1);
+}
+
+.fallback {
+    display: block;
+    width: 100%;
+    min-height: 160px;
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    resize: vertical;
+    tab-size: 2;
+}
+
+.fallback:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}

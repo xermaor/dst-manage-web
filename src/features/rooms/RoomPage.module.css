@@ -1,0 +1,361 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.tabsCard {
+    min-width: 0;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.cardGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.statCard {
+    min-width: 0;
+}
+
+.statLabel {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: var(--space-2);
+}
+
+.statValue {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: var(--space-2);
+    word-break: break-word;
+}
+
+.statHint {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.actionCard {
+    min-width: 0;
+}
+
+.actionMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    font-size: 12px;
+}
+
+.plainList {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.worldList {
+    display: flex;
+    flex-direction: column;
+}
+
+.worldRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.worldRow:last-child {
+    border-bottom: none;
+}
+
+.worldMain {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.worldTitle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.worldMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    color: var(--text-secondary);
+    font-size: 12px;
+    word-break: break-all;
+}
+
+.worldActions {
+    flex: none;
+}
+
+.formContainer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 960px;
+    min-width: 0;
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-4);
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+.formActions {
+    display: flex;
+    justify-content: flex-start;
+    padding-bottom: var(--space-4);
+}
+
+.tokenSection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: var(--space-3);
+}
+
+.revealBox {
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-2);
+    border-radius: 6px;
+    margin-bottom: var(--space-3);
+    word-break: break-all;
+}
+
+.tokenInput {
+    margin-top: var(--space-3);
+    margin-bottom: 0;
+}
+
+.monoText {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.monoInput {
+    font-family: var(--font-mono);
+}
+
+.healthHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.healthList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.healthRow {
+    min-width: 0;
+}
+
+.healthRowMain {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.healthRowTitle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.joinContainer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 800px;
+    min-width: 0;
+}
+
+.joinList {
+    display: flex;
+    flex-direction: column;
+}
+
+.joinRow {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.joinRow:last-child {
+    border-bottom: none;
+}
+
+.joinLabel {
+    flex: none;
+    width: 150px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.joinValue {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    word-break: break-all;
+}
+
+.joinHint {
+    flex-basis: 100%;
+    font-size: 12px;
+}
+
+.initGuide {
+    min-width: 0;
+}
+
+.checklist {
+    display: flex;
+    flex-direction: column;
+}
+
+.checklistItem {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.checklistItem:last-child {
+    border-bottom: none;
+}
+
+.checklistIndex {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.checklistIcon {
+    flex: none;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.checkDone {
+    color: #52c41a;
+}
+
+.checkPending {
+    color: var(--text-muted);
+}
+
+.checkOptional {
+    color: var(--text-muted);
+}
+
+.checklistBody {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.checklistTitle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.checklistDesc {
+    font-size: 12px;
+}
+
+.checklistActions {
+    flex: none;
+}
+
+@media (max-width: 1199px) {
+    .cardGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .cardGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .formGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .worldRow {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .joinRow {
+        flex-direction: column;
+        gap: var(--space-1);
+    }
+
+    .joinLabel {
+        width: auto;
+    }
+
+    .checklistItem {
+        flex-wrap: wrap;
+    }
+
+    .checklistActions {
+        flex-basis: 100%;
+        padding-left: 52px;
+    }
+}

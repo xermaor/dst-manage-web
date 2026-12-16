@@ -1,8 +1,0 @@
-.scrollArea {
-    height: 50vh;
-    overflow-y: auto;
-}
-
-.lightCard:global(.ant-card) {
-    background-color: #F0F2F5;
-}

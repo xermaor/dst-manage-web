@@ -9,8 +9,18 @@
     }
 }
 
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 @keyframes soft-pulse {
-    0%, 100% {
+    0%,
+    100% {
         opacity: 1;
         transform: scale(1);
     }
@@ -20,58 +30,142 @@
     }
 }
 
-.route-transition {
-    animation: route-enter var(--motion-base) var(--motion-ease) both;
+@keyframes drawer-slide-in {
+    from {
+        transform: translateX(24px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes modal-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: -200% 0;
+    }
+}
+
+/* Route and tab transitions */
+.route-transition,
+.motion-fade-in {
+    animation: route-enter var(--motion-base) var(--ease-standard) both;
     min-width: 0;
 }
 
-.motion-fade-in {
-    animation: route-enter var(--motion-base) var(--motion-ease) both;
+.motion-tab {
+    animation: fade-in var(--motion-fast) var(--ease-standard) both;
 }
 
+/* Staggered list/card entrance: 24ms per item, first 6 items only */
 .motion-stagger > * {
-    animation: route-enter var(--motion-base) var(--motion-ease) both;
+    animation: route-enter var(--motion-base) var(--ease-standard) both;
 }
 
 .motion-stagger > *:nth-child(2) {
-    animation-delay: 30ms;
+    animation-delay: 24ms;
 }
 
 .motion-stagger > *:nth-child(3) {
-    animation-delay: 60ms;
+    animation-delay: 48ms;
 }
 
+.motion-stagger > *:nth-child(4) {
+    animation-delay: 72ms;
+}
+
+.motion-stagger > *:nth-child(5) {
+    animation-delay: 96ms;
+}
+
+.motion-stagger > *:nth-child(6) {
+    animation-delay: 120ms;
+}
+
+/* Drawer and modal */
+.motion-drawer {
+    animation: drawer-slide-in 240ms var(--ease-standard) both;
+}
+
+.motion-modal {
+    animation: modal-scale-in var(--motion-base) var(--ease-standard) both;
+}
+
+/* Status dots: only running/pending pulse */
 .status-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--app-text-muted);
+    background: var(--text-muted);
     flex: none;
 }
 
 .status-dot[data-status='running'],
-.status-dot[data-status='online'] {
-    background: var(--app-success);
-}
-
+.status-dot[data-status='online'],
 .status-dot[data-status='pending'] {
-    background: var(--app-warning);
     animation: soft-pulse 1.2s ease-in-out infinite;
 }
 
+.status-dot[data-status='running'],
+.status-dot[data-status='online'] {
+    background: var(--success);
+}
+
+.status-dot[data-status='pending'] {
+    background: var(--warning);
+}
+
 .status-dot[data-status='error'],
+.status-dot[data-status='failed'],
 .status-dot[data-status='offline'] {
-    background: var(--app-danger);
+    background: var(--danger);
+}
+
+/* Skeleton shimmer */
+.motion-shimmer {
+    background: linear-gradient(
+        90deg,
+        var(--surface-2) 25%,
+        var(--surface-3) 50%,
+        var(--surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+}
+
+/* Task progress bar */
+.motion-progress,
+.ant-progress-bg {
+    transition: width 200ms linear;
+}
+
+/* Numeric metric value changes */
+.motion-number {
+    transition: transform 240ms var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        animation: none !important;
+        transition: none !important;
         scroll-behavior: auto !important;
     }
 }

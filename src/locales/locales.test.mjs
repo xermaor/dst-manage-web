@@ -48,8 +48,8 @@ test('all literal i18n keys used in source exist in zh and en locales', () => {
     }
 });
 
-test('source key scan covers known panel keys', () => {
+test('source key scan covers known shell keys', () => {
     const keys = collectTranslationKeys(collectSourceFiles(srcDir));
-    assert.ok(keys.has('panel.status'));
-    assert.ok(keys.has('panel.stopAll.confirm'));
+    assert.ok(keys.has('begin.welcome.title'));
+    assert.ok(keys.has('init.username'));
 });

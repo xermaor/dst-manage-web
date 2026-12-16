@@ -1,0 +1,29 @@
+.body {
+    padding-top: var(--space-2);
+}
+
+.riskLabel {
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.riskLabel[data-risk='medium'] {
+    color: var(--warning);
+}
+
+.riskLabel[data-risk='high'] {
+    color: var(--danger);
+}
+
+.description {
+    color: var(--text-secondary);
+}
+
+.typing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}

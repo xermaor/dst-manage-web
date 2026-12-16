@@ -1,0 +1,30 @@
+.loading,
+.empty,
+.error {
+    width: 100%;
+    min-width: 0;
+}
+
+.emptyText {
+    text-align: center;
+}
+
+.compact {
+    padding-block: var(--space-2);
+}
+
+.compact :global(.ant-empty) {
+    margin-block: var(--space-2);
+}
+
+.compact :global(.ant-empty-image) {
+    display: none;
+}
+
+.compact :global(.ant-empty-description) {
+    margin-bottom: 0;
+}
+
+.compact :global(.ant-skeleton) {
+    margin-block: var(--space-2);
+}

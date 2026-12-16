@@ -1,0 +1,121 @@
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    height: var(--app-header-height);
+    flex: none;
+    padding: 0 var(--space-4);
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.left,
+.right {
+    min-width: 0;
+}
+
+.right {
+    flex: none;
+}
+
+.mobileMenuBtn {
+    display: none;
+}
+
+.roomContext {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    cursor: pointer;
+    min-width: 0;
+}
+
+.roomContext:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+.roomContextText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 240px;
+}
+
+.commandBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.commandHint {
+    font-size: 11px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+}
+
+.profileButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 36px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.profileButton:hover {
+    background: var(--surface-2);
+}
+
+.profileButton:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.userName {
+    max-width: 120px;
+}
+
+@media (max-width: 1199px) {
+    .roomContextText {
+        max-width: 160px;
+    }
+}
+
+@media (max-width: 767px) {
+    .topbar {
+        padding: 0 var(--space-3);
+        gap: var(--space-2);
+    }
+
+    .mobileMenuBtn {
+        display: inline-flex;
+    }
+
+    .roomContext {
+        padding: 0 var(--space-2);
+    }
+
+    .roomContextText,
+    .commandHint,
+    .userName,
+    .connection {
+        display: none;
+    }
+}

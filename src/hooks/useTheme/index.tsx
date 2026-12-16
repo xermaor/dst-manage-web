@@ -22,22 +22,34 @@ interface ThemeProviderProps {
     children: ReactNode;
 }
 
+function applyTheme(theme: Theme) {
+    localStorage.setItem('theme', theme);
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+}
+
 export function ThemeProvider({ children }: ThemeProviderProps) {
     const [theme, setThemeState] = useState<Theme>(() => {
-        const storedTheme = localStorage.getItem('theme') as Theme | null;
-        return storedTheme ?? 'dark';
+        const storedTheme = (localStorage.getItem('theme') as Theme | null) ?? 'dark';
+        applyTheme(storedTheme);
+        return storedTheme;
     });
 
     useEffect(() => {
-        localStorage.setItem('theme', theme);
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
+        applyTheme(theme);
     }, [theme]);
 
     const value = useMemo<ThemeContextType>(() => ({
         theme,
-        setTheme: setThemeState,
-        toggleTheme: () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light')),
+        setTheme: (next: Theme) => {
+            applyTheme(next);
+            setThemeState(next);
+        },
+        toggleTheme: () => setThemeState((prev) => {
+            const next = prev === 'light' ? 'dark' : 'light';
+            applyTheme(next);
+            return next;
+        }),
     }), [theme]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

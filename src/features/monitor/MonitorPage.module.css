@@ -1,0 +1,347 @@
+.tabStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.historyToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.worldGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-4);
+}
+
+.worldCard {
+    min-width: 0;
+    cursor: pointer;
+    transition: border-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.worldCard:hover,
+.worldCard:focus-visible {
+    border-color: var(--accent);
+}
+
+.worldHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+}
+
+.worldTitle {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+}
+
+.worldName {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.worldUuid {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.metricsGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.metricItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.metricLabel {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.metricValue {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.worldError {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--danger);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sparklineBlock {
+    margin-top: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.sparkline {
+    display: block;
+    width: 100%;
+    height: 44px;
+    color: var(--accent);
+}
+
+.sparklineCaption {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.compareCard {
+    min-width: 0;
+}
+
+.compareList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.compareRow {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: center;
+}
+
+.compareName {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.compareBars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.compareLine {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 92px;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.compareLabel {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.compareTrack {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+}
+
+.compareFill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width var(--motion-base) var(--ease-standard);
+}
+
+.compareFill[data-metric='rss'] {
+    background: var(--c2);
+}
+
+.compareValue {
+    text-align: right;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.tabToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.eventList {
+    display: flex;
+    flex-direction: column;
+    max-height: min(640px, calc(100vh - 340px));
+    min-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+}
+
+.eventItem {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.eventItem:last-child {
+    border-bottom: none;
+}
+
+.eventMain {
+    min-width: 0;
+}
+
+.eventActor {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.eventRole {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.eventDetail {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.eventMeta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.alertList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.alertItem {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--info);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+}
+
+.alertItem[data-severity='warning'] {
+    border-left-color: var(--warning);
+}
+
+.alertItem[data-severity='error'] {
+    border-left-color: var(--danger);
+}
+
+.alertHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.alertTime {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+}
+
+.alertMessage {
+    margin-top: var(--space-2);
+    font-size: 14px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.alertTarget {
+    margin-top: var(--space-2);
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 991px) {
+    .metricsGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .worldGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .compareRow {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .eventItem {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .eventMeta {
+        align-items: flex-start;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .tabToolbar {
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .worldCard,
+    .compareFill {
+        transition: none;
+    }
+}
