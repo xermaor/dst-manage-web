@@ -8,6 +8,7 @@ import StatusPill from '../../shared/ui/StatusPill';
 import { formatBytes, worldStatusTone, worldTypeOf, type WorldType } from '../../entities/world/helpers';
 import type { Preflight, SaveSummary, World } from '../../entities/world/schemas';
 import { errorRequestId, errorText } from './errors';
+import { workspaceLinks } from '../../shared/workspace/links';
 import styles from './worlds.module.css';
 const TYPE_LABELS: Record<WorldType, string> = {
     master: 'Master',
@@ -107,6 +108,32 @@ export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoadin
                     <SummaryCard label={tr("\u8FD0\u884C\u6A21\u5F0F")} value={world.runtimeMode || '—'}/>
                     <SummaryCard label={tr("\u7C7B\u578B")} value={<WorldTypeTag world={world}/>}/>
                 </div>
+            </Card>
+
+            <Card className={styles.sectionCard} size="small" title={tr("\u4E16\u754C\u5DE5\u4F5C\u53F0")}>
+                <Space wrap size={8}>
+                    <Link to={workspaceLinks.players(world.uuid)}>
+                        <Button size="small">{tr("\u5728\u7EBF\u73A9\u5BB6")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.inventory(world.uuid)}>
+                        <Button size="small">{tr("\u80CC\u5305\u5FEB\u7167")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.mods(world.uuid)}>
+                        <Button size="small">{tr("\u6A21\u7EC4\u7BA1\u7406")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.modSelector(world.uuid)}>
+                        <Button size="small">{tr("\u6A21\u7EC4\u9009\u62E9\u5668")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.luajit(world.uuid)}>
+                        <Button size="small">{tr("LuaJIT \u542F\u52A8\u5668")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.monitor()}>
+                        <Button size="small">{tr("\u76D1\u63A7")}</Button>
+                    </Link>
+                    <Link to={workspaceLinks.backups()}>
+                        <Button size="small">{tr("\u5907\u4EFD\u7BA1\u7406")}</Button>
+                    </Link>
+                </Space>
             </Card>
 
             <PreflightNotices cleanPreflight={cleanPreflight} deletePreflight={deletePreflight}/>

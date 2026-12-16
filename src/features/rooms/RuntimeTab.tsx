@@ -11,6 +11,7 @@ import { ROOM_ACTION_LABELS, type RoomAction } from '../../entities/room/schemas
 import { actionRisk, formatBytes, healthStatusTone, worldStatusTone, } from '../../entities/room/helpers';
 import { useRoomActionMutation, useRoomOverviewQuery } from './hooks';
 import { describeRoomError } from './errorUtils';
+import { workspaceLinks } from '../../shared/workspace/links';
 import styles from './RoomPage.module.css';
 function formatTime(value: string | undefined): string {
     if (!value)
@@ -139,8 +140,10 @@ export default function RuntimeTab() {
             </Card>
 
             <Card size="small" title={tr("\u4E16\u754C\u5217\u8868")} extra={<Space wrap>
-                        <Button size="small" icon={<GlobalOutlined />} onClick={() => navigate('/worlds')}>{tr("\u4E16\u754C\u7BA1\u7406")}</Button>
-                        <Button size="small" icon={<TeamOutlined />} onClick={() => navigate('/players')}>{tr("\u5728\u7EBF\u73A9\u5BB6\uFF08Phase 4\uFF09")}</Button>
+                        <Button size="small" icon={<GlobalOutlined />} onClick={() => navigate(workspaceLinks.worlds())}>{tr("\u4E16\u754C\u7BA1\u7406")}</Button>
+                        <Button size="small" icon={<TeamOutlined />} onClick={() => navigate(workspaceLinks.players())}>{tr("\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
+                        <Button size="small" onClick={() => navigate(workspaceLinks.mods())}>{tr("\u6A21\u7EC4\u7BA1\u7406")}</Button>
+                        <Button size="small" onClick={() => navigate(workspaceLinks.backups())}>{tr("\u5907\u4EFD\u7BA1\u7406")}</Button>
                     </Space>}>
                 {overview.worlds.length === 0 ? (<StateView status="empty" compact title={tr("\u5C1A\u672A\u521B\u5EFA\u4E16\u754C")} description={tr("\u8BF7\u5148\u524D\u5F80\u4E16\u754C\u7BA1\u7406\u521B\u5EFA\u4E3B\u4E16\u754C\uFF08Master\uFF09\u540E\u518D\u542F\u52A8\u623F\u95F4\u3002")} action={<Button type="primary" onClick={() => navigate('/worlds')}>{tr("\u524D\u5F80\u4E16\u754C\u7BA1\u7406")}</Button>}/>) : (<div className={styles.worldList}>
                         {overview.worlds.map((world) => (<div key={world.uuid || world.name} className={styles.worldRow}>
@@ -161,7 +164,10 @@ export default function RuntimeTab() {
                                     </div>
                                 </div>
                                 <div className={styles.worldActions}>
-                                    <Button size="small" onClick={() => navigate(`/worlds/${encodeURIComponent(world.uuid)}`)}>{tr("\u67E5\u770B\u4E16\u754C")}</Button>
+                                    <Button size="small" onClick={() => navigate(workspaceLinks.world(world.uuid))}>{tr("\u67E5\u770B\u4E16\u754C")}</Button>
+                                    <Button size="small" onClick={() => navigate(workspaceLinks.players(world.uuid))}>{tr("\u5728\u7EBF\u73A9\u5BB6")}</Button>
+                                    <Button size="small" onClick={() => navigate(workspaceLinks.mods(world.uuid))}>{tr("\u6A21\u7EC4")}</Button>
+                                    <Button size="small" onClick={() => navigate(workspaceLinks.world(world.uuid, 'console'))}>{tr("\u63A7\u5236\u53F0")}</Button>
                                 </div>
                             </div>))}
                     </div>)}

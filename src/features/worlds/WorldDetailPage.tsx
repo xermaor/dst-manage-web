@@ -273,7 +273,7 @@ export default function WorldDetailPage() {
         {
             key: 'backups',
             label: TAB_LABELS.backups,
-            children: (<WorldBackupsTab uuid={uuid} saveSummary={saveSummaryQuery.data} loading={saveSummaryQuery.isFetching} error={saveSummaryQuery.error} onRetry={() => void saveSummaryQuery.refetch()}/>),
+            children: (<WorldBackupsTab uuid={uuid} active={activeTab === 'backups'} saveSummary={saveSummaryQuery.data} loading={saveSummaryQuery.isFetching} error={saveSummaryQuery.error} onRetry={() => void saveSummaryQuery.refetch()}/>),
         },
     ];
     return (<>
@@ -282,6 +282,7 @@ export default function WorldDetailPage() {
                         <StatusPill status={worldStatusTone(world)}>{statusLabel(world)}</StatusPill>
                         <WorldTypeTag world={world}/>
                     </Space>} description={trTpl("UUID\uFF1A{0} \u00B7 \u7AEF\u53E3\uFF1A{1} \u00B7 \u8FD0\u884C\u6A21\u5F0F\uFF1A{2}", world.uuid, world.port || '—', world.runtimeMode || '—')} breadcrumb={[
+            { title: <Link to="/room">{tr("\u623F\u95F4\u7BA1\u7406")}</Link> },
             { title: <Link to="/worlds">{tr("\u4E16\u754C\u7BA1\u7406")}</Link> },
             { title: world.name || world.uuid },
         ]} actions={headerActions}/>

@@ -9,6 +9,9 @@ import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import DataTable from '../../shared/ui/DataTable';
 import ConfirmAction from '../../shared/ui/ConfirmAction';
+import AreaTabs from '../../shared/ui/AreaTabs';
+import { useWorkspace } from '../../app/providers/WorkspaceProvider';
+import { workspaceLinks } from '../../shared/workspace/links';
 import { ApiError } from '../../shared/api/http';
 import { message } from '../../lib/feedback';
 import { EMPTY_LOG_FILTER, actionDisplayText, buildDeleteLogsPayload, clampPage, formatAxisBucket, formatLogTime, type PlayerLogFilter, type PlayerLogItem, type RegenerateItem, type RoleRateItem, type TopStatItem, } from '../../entities/playerlog/helpers';
@@ -57,6 +60,7 @@ const FILTER_FIELDS: {
 ];
 export default function PlayerLogsPage() {
     const queryClient = useQueryClient();
+    const { currentWorld } = useWorkspace();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = parseTab(searchParams.get('tab'));
     // Log list state
@@ -466,6 +470,12 @@ export default function PlayerLogsPage() {
     const deleteIsAll = deleteTarget?.kind === 'all';
     return (<div className={styles.page}>
             <PageHeader title={tr("\u73A9\u5BB6\u65E5\u5FD7\u4E0E\u7EDF\u8BA1")} description={tr("\u6309\u6761\u4EF6\u67E5\u8BE2\u73A9\u5BB6\u884C\u4E3A\u65E5\u5FD7\uFF0C\u6E05\u7406\u5386\u53F2\u65E5\u5FD7\u5E76\u67E5\u770B\u6D3B\u8DC3\u3001\u6B7B\u4EA1\u3001\u767B\u5F55\u4E0E\u89D2\u8272\u7EDF\u8BA1")}/>
+            <AreaTabs activeKey="logs" items={[
+                { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(currentWorld?.uuid) },
+                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+                { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
+                { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(currentWorld?.uuid) },
+            ]}/>
 
             <Tabs activeKey={activeTab} onChange={(key) => setTab(key as LogsTab)} items={tabItems}/>
 

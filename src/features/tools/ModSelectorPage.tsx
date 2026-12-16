@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { ReloadOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import StatusPill from '../../shared/ui/StatusPill';
@@ -76,7 +76,8 @@ function TabLabel({ filename, dirty, invalid, }: {
 }
 export default function ModSelectorPage() {
     const queryClient = useQueryClient();
-    const [selectedUuid, setSelectedUuid] = useState('');
+    const [searchParams] = useSearchParams();
+    const [selectedUuid, setSelectedUuid] = useState(() => searchParams.get('world')?.trim() || '');
     const [activeTab, setActiveTab] = useState<TabKey>('modOverrides');
     const [state, setState] = useState<EditorState>(EMPTY_STATE);
     const [saving, setSaving] = useState(false);

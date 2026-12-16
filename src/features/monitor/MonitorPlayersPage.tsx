@@ -9,6 +9,8 @@ import { ApiError, api } from '../../shared/api/http';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
+import AreaTabs from '../../shared/ui/AreaTabs';
+import { workspaceLinks } from '../../shared/workspace/links';
 import { filterMonitorPlayers, flattenSnapshotPlayers, formatDateTime, formatDuration, healthTone, hungerTone, isAlertingPlayer, normalizeOnlinePlayers, playerOnlineDurationSec, sanityTone, sortMonitorPlayers, vitalPercent, type MonitorPlayer, type MonitorPlayerSort, } from '../../entities/monitor/helpers';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot } from './hooks';
 import styles from './MonitorPlayersPage.module.css';
@@ -214,6 +216,10 @@ export default function MonitorPlayersPage() {
                         <ConnectionIndicator />
                         <Button icon={<ReloadOutlined />} loading={snapshotQuery.isFetching || fallbackQuery.isFetching} onClick={refresh}>{tr("\u5237\u65B0")}</Button>
                     </Space>}/>
+            <AreaTabs activeKey="live" items={[
+                { key: 'monitor', label: tr("\u4E16\u754C\u76D1\u63A7"), to: workspaceLinks.monitor() },
+                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+            ]}/>
             {body}
         </>);
 }

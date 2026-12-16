@@ -6,7 +6,10 @@ import { Alert, Button, Card, Collapse, Descriptions, Input, Select, Space, Tag,
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
+import AreaTabs from '../../shared/ui/AreaTabs';
 import StateView from '../../shared/ui/StateView';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { useWorkspace } from '../../app/providers/WorkspaceProvider';
 import { api } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
 import { formatDateTime, flattenOnlinePlayers, formatJson } from '../../entities/player/helpers';
@@ -171,7 +174,9 @@ interface SubmittedQuery {
 }
 export default function InventoryPage() {
     const [searchParams] = useSearchParams();
-    const initialWorld = searchParams.get('world')?.trim() || 'all';
+    const { currentWorld } = useWorkspace();
+    const requestedWorld = searchParams.get('world')?.trim();
+    const initialWorld = requestedWorld || currentWorld?.uuid || 'all';
     const initialPlayer = (searchParams.get('player') ?? searchParams.get('kuId') ?? '').trim();
     const [worldFilter, setWorldFilter] = useState(initialWorld);
     const [kuIdInput, setKuIdInput] = useState(initialPlayer);
@@ -261,6 +266,13 @@ export default function InventoryPage() {
                             <Button type="primary">{tr("\u524D\u5F80\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
                         </Link>
                     </Space>}/>
+
+            <AreaTabs activeKey="inventory" items={[
+                { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(initialWorld !== 'all' ? initialWorld : currentWorld?.uuid) },
+                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+                { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
+                { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(initialWorld !== 'all' ? initialWorld : undefined) },
+            ]}/>
 
             <Alert type="info" showIcon title={tr("\u5B58\u6863\u53EA\u8BFB\u5FEB\u7167")} description={tr("\u672C\u9875\u6570\u636E\u6765\u81EA\u73A9\u5BB6\u5B58\u6863\u6587\u4EF6\u5FEB\u7167\uFF0C\u5E76\u975E\u5B9E\u65F6\u5728\u7EBF\u72B6\u6001\uFF1B\u5982\u9700\u67E5\u770B\u5B9E\u65F6\u88C5\u5907/\u80CC\u5305\uFF0C\u8BF7\u5728\u73A9\u5BB6\u4E2D\u5FC3\u6253\u5F00\u5728\u7EBF\u73A9\u5BB6\u8BE6\u60C5\u3002")}/>
 

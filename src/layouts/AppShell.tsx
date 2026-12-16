@@ -3,6 +3,8 @@ import { Drawer, Skeleton } from 'antd';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import WorkspaceBar from './WorkspaceBar';
+import { WorkspaceProvider } from '../app/providers/WorkspaceProvider';
 const CommandPalette = lazy(() => import('./CommandPalette'));
 import { useUserStore } from '../store/useUserStore';
 import styles from './AppShell.module.css';
@@ -101,6 +103,7 @@ export default function AppShell() {
     const fluid = isFluidPath(location.pathname);
 
     return (
+        <WorkspaceProvider>
         <div className={styles.shell}>
             {!isMobile ? (
                 <Sidebar
@@ -113,6 +116,7 @@ export default function AppShell() {
                     onOpenMobileNav={() => setMobileOpen(true)}
                     onOpenCommandPalette={() => setPaletteOpen(true)}
                 />
+                <WorkspaceBar />
                 <main className={`${styles.content} ${fluid ? styles.contentFluid : ''}`}>
                     {showSkeleton ? (
                         <div className={styles.fallback}>
@@ -144,5 +148,6 @@ export default function AppShell() {
                 </Suspense>
             ) : null}
         </div>
+        </WorkspaceProvider>
     );
 }

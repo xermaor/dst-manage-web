@@ -18,38 +18,17 @@
     min-width: 0;
 }
 
+.left {
+    display: flex;
+    align-items: center;
+}
+
 .right {
     flex: none;
 }
 
 .mobileMenuBtn {
     display: none;
-}
-
-.roomContext {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: 32px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--text-secondary);
-    cursor: pointer;
-    min-width: 0;
-}
-
-.roomContext:hover {
-    color: var(--text-primary);
-    border-color: var(--border-strong);
-}
-
-.roomContextText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 240px;
 }
 
 .commandBtn {
@@ -92,11 +71,6 @@
     max-width: 120px;
 }
 
-@media (max-width: 1199px) {
-    .roomContextText {
-        max-width: 160px;
-    }
-}
 
 @media (max-width: 767px) {
     .topbar {
@@ -108,11 +82,6 @@
         display: inline-flex;
     }
 
-    .roomContext {
-        padding: 0 var(--space-2);
-    }
-
-    .roomContextText,
     .commandHint,
     .userName,
     .connection {

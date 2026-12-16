@@ -1,5 +1,6 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Collapse, Form, Input, Modal, Segmented, Select, Space, Tag, Tooltip, Typography, Upload, type TableColumnsType, type UploadFile, } from 'antd';
 import { CloudDownloadOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, PlayCircleOutlined, ReloadOutlined, RollbackOutlined, ToolOutlined, UploadOutlined, } from '@ant-design/icons';
@@ -51,6 +52,8 @@ const HTTPS_PATTERN = /^https:\/\/.+/i;
 export default function LuaJitPage() {
     const queryClient = useQueryClient();
     const { subscribe } = useRealtime();
+    const [searchParams] = useSearchParams();
+    const focusWorld = searchParams.get('world')?.trim() || '';
     const [installationId, setInstallationId] = useState('default');
     const [pending, setPending] = useState<string | null>(null);
     const [jobNotice, setJobNotice] = useState<JobNotice | null>(null);
@@ -543,13 +546,14 @@ export default function LuaJitPage() {
             || Boolean(result?.restartRequired)
             || (actualMode !== null && actualMode !== selectedMode));
         const savingMode = pending === `mode:${world.uuid}`;
-        return (<Card key={world.uuid} size="small" className={styles.worldCard}>
+        return (<Card key={world.uuid} size="small" className={`${styles.worldCard} ${world.uuid === focusWorld ? styles.worldCardFocused : ''}`}>
                 <div className={styles.worldHead}>
                     <div>
                         <div className={styles.worldName}>{world.name || world.uuid}</div>
                         <div className={styles.worldUuid}>{world.uuid}</div>
                     </div>
                     <Space size={6}>
+                        {world.uuid === focusWorld ? <Tag color="blue">{tr("\u5F53\u524D\u4E16\u754C")}</Tag> : null}
                         <StatusPill status={world.running ? 'running' : 'stopped'}>
                             {world.running ? tr("\u8FD0\u884C\u4E2D") : tr("\u5DF2\u505C\u6B62")}
                         </StatusPill>

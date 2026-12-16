@@ -8,6 +8,8 @@ import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import StatusPill, { type StatusPillTone } from '../../shared/ui/StatusPill';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
+import AreaTabs from '../../shared/ui/AreaTabs';
+import { workspaceLinks } from '../../shared/workspace/links';
 import { alertKey, emptyMonitorSnapshot, eventDedupeKey, extractSparklinePoints, filterSparklineWindow, formatBytes, formatDateTime, formatDuration, formatPercent, hasWorldHistory, sortAlertsNewestFirst, sortEventsNewestFirst, type SparklineMetric, } from '../../entities/monitor/helpers';
 import type { Alert, EventDTO, MonitorSnapshot, WorldState, } from '../../entities/monitor/schemas';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot } from './hooks';
@@ -412,6 +414,10 @@ export default function MonitorPage() {
                         <ConnectionIndicator />
                         <Button icon={<ReloadOutlined />} loading={snapshotQuery.isFetching} onClick={() => void snapshotQuery.refetch()}>{tr("\u5237\u65B0")}</Button>
                     </Space>}/>
+            <AreaTabs activeKey="monitor" items={[
+                { key: 'monitor', label: tr("\u4E16\u754C\u76D1\u63A7"), to: workspaceLinks.monitor() },
+                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+            ]}/>
             {body}
         </>);
 }

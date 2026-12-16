@@ -1,7 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Descriptions, Drawer, Input, Modal, Select, Space, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
 import { CloudDownloadOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, ToolOutlined, } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
@@ -36,6 +36,8 @@ function errorRequestId(error: unknown): string | undefined {
 }
 export default function ModsPage() {
     const queryClient = useQueryClient();
+    const [searchParams] = useSearchParams();
+    const levelContext = searchParams.get('level')?.trim() || '';
     const [activeTab, setActiveTab] = useState<ModsTab>('subscribed');
     // Subscribed mods state
     const [filter, setFilter] = useState('');
@@ -62,11 +64,11 @@ export default function ModsPage() {
     const [searchPage, setSearchPage] = useState(1);
     const [searchPageSize, setSearchPageSize] = useState(12);
     // Diagnostics state
-    const [levelDraft, setLevelDraft] = useState('Master');
-    const [levelName, setLevelName] = useState('Master');
+    const [levelDraft, setLevelDraft] = useState(levelContext || 'Master');
+    const [levelName, setLevelName] = useState(levelContext || 'Master');
     // UGC cache state
-    const [ugcLevelDraft, setUgcLevelDraft] = useState('Master');
-    const [ugcLevel, setUgcLevel] = useState('Master');
+    const [ugcLevelDraft, setUgcLevelDraft] = useState(levelContext || 'Master');
+    const [ugcLevel, setUgcLevel] = useState(levelContext || 'Master');
     const [ugcDeleteTarget, setUgcDeleteTarget] = useState<UgcModItem | null>(null);
     const [ugcDeleteAllOpen, setUgcDeleteAllOpen] = useState(false);
     const invalidateMods = () => {

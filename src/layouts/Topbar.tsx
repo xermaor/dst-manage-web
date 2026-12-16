@@ -2,7 +2,7 @@ import { tr } from "../shared/i18n/tr.ts";
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Badge, Button, Dropdown, Space, Tooltip, Typography } from 'antd';
-import { HomeOutlined, LogoutOutlined, MenuOutlined, ScheduleOutlined, SearchOutlined, UserOutlined, } from '@ant-design/icons';
+import { LogoutOutlined, MenuOutlined, ScheduleOutlined, SearchOutlined, UserOutlined, } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ToggleTheme from '../layout/ToggleTheme';
@@ -14,7 +14,6 @@ import { useRealtime } from '../app/providers/RealtimeProvider';
 import { countActiveJobs } from '../entities/jobs/helpers';
 import { jobsQueryKey, useJobsQuery } from '../entities/jobs/queries';
 import { useUserStore } from '../store/useUserStore';
-import { useLevelsStore } from '../store/useLevelsStore';
 import styles from './Topbar.module.css';
 export interface TopbarProps {
     onOpenMobileNav: () => void;
@@ -27,7 +26,6 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
     const { subscribe } = useRealtime();
     const user = useUserStore((state) => state.user);
     const clearUser = useUserStore((state) => state.clearUser);
-    const levels = useLevelsStore((state) => state.levels);
     const [loggingOut, setLoggingOut] = useState(false);
     const [jobsOpen, setJobsOpen] = useState(false);
     const jobsQuery = useJobsQuery({ enabled: Boolean(user) });
@@ -35,9 +33,6 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
     useEffect(() => subscribe('job', () => {
         void queryClient.invalidateQueries({ queryKey: jobsQueryKey });
     }), [queryClient, subscribe]);
-    const roomContext = levels.length > 0
-        ? `${t('nav.roomContext')} · ${levels.length}`
-        : t('nav.roomContext');
     const handleLogout = useCallback(async () => {
         if (loggingOut)
             return;
@@ -62,12 +57,6 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
             <header className={styles.topbar}>
                 <Space size={8} className={styles.left}>
                     <Button type="text" className={styles.mobileMenuBtn} aria-label={t('nav.openMenu')} icon={<MenuOutlined />} onClick={onOpenMobileNav}/>
-                    <Tooltip title={roomContext}>
-                        <button type="button" className={styles.roomContext} aria-label={roomContext} onClick={() => navigate('/home/clusterIni')}>
-                            <HomeOutlined />
-                            <span className={styles.roomContextText}>{roomContext}</span>
-                        </button>
-                    </Tooltip>
                 </Space>
 
                 <Space size={4} className={styles.right}>
@@ -92,7 +81,7 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
                     key: 'profile',
                     icon: <UserOutlined />,
                     label: t('header.userProfile'),
-                    onClick: () => navigate('/userProfile'),
+                    onClick: () => navigate('/system/profile'),
                 },
                 {
                     key: 'logout',

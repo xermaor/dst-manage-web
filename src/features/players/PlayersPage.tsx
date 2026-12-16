@@ -7,6 +7,8 @@ import { ReloadOutlined, ScheduleOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
 import JobProgressDrawer from '../../shared/ui/JobProgressDrawer';
+import AreaTabs from '../../shared/ui/AreaTabs';
+import { workspaceLinks } from '../../shared/workspace/links';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { message } from '../../lib/feedback';
 import { jobsQueryKey } from '../../entities/jobs/queries';
@@ -46,7 +48,15 @@ export default function PlayersPage() {
     const activeTab = parsePlayerTab(searchParams.get('tab'));
     const worldFilter = searchParams.get('world')?.trim() || 'all';
     const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
-    const [detailTarget, setDetailTarget] = useState<PlayerDetailTarget | null>(null);
+    const [detailTarget, setDetailTarget] = useState<PlayerDetailTarget | null>(() => {
+        const kuId = searchParams.get('kuId')?.trim() ?? '';
+        if (!isValidKuId(kuId))
+            return null;
+        return {
+            kuId,
+            world: searchParams.get('world')?.trim() || undefined,
+        };
+    });
     const [batchRequest, setBatchRequest] = useState<BatchRequest | null>(null);
     const [jobDrawerOpen, setJobDrawerOpen] = useState(false);
     const connected = connectionState === 'connected';
@@ -207,6 +217,12 @@ export default function PlayersPage() {
         void queryClient.invalidateQueries({ queryKey: jobsQueryKey });
         void queryClient.invalidateQueries({ queryKey: worldKeys.all });
     };
+    const areaItems = [
+        { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(worldFilter !== 'all' ? worldFilter : undefined) },
+        { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+        { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
+        { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(worldFilter !== 'all' ? worldFilter : undefined) },
+    ];
     const tabItems = [
         {
             key: 'online',
@@ -235,6 +251,8 @@ export default function PlayersPage() {
                         <Button icon={<ReloadOutlined />} onClick={refreshAll}>{tr("\u5237\u65B0")}</Button>
                         <Button icon={<ScheduleOutlined />} onClick={() => setJobDrawerOpen(true)}>{tr("\u4EFB\u52A1\u8FDB\u5EA6")}</Button>
                     </Space>)}/>
+
+            <AreaTabs activeKey="center" items={areaItems}/>
 
             <div className={styles.statsGrid}>
                 <div className={styles.statCard}>
@@ -296,7 +314,14 @@ export default function PlayersPage() {
                     </Space>
                 </div>) : null}
 
-            <PlayerDetailDrawer target={detailTarget} worldNames={worldNames} actions={actions} actionsLoading={actionsQuery.isLoading} actionsError={actionsError} onRetryActions={() => void actionsQuery.refetch()} onClose={() => setDetailTarget(null)} onOpenJobs={() => setJobDrawerOpen(true)}/>
+            <PlayerDetailDrawer target={detailTarget} worldNames={worldNames} actions={actions} actionsLoading={actionsQuery.isLoading} actionsError={actionsError} onRetryActions={() => void actionsQuery.refetch()} onClose={() => {
+                setDetailTarget(null);
+                if (searchParams.has('kuId')) {
+                    updateSearch((next) => {
+                        next.delete('kuId');
+                    });
+                }
+            }} onOpenJobs={() => setJobDrawerOpen(true)}/>
 
             <BatchActionModal open={Boolean(batchRequest)} action={batchRequest?.action ?? null} players={batchRequest?.players ?? []} worldNames={worldNames} onCancel={() => setBatchRequest(null)} onOpenJobs={handleOpenJobsFromBatch} onSuccess={handleBatchSuccess}/>
 

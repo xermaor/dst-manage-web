@@ -1,0 +1,120 @@
+.bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 6px var(--space-4);
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+    flex: none;
+}
+
+.context,
+.quick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.context {
+    flex: 1 1 auto;
+}
+
+.quick {
+    flex: 0 1 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.quick::-webkit-scrollbar {
+    display: none;
+}
+
+.roomButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-primary);
+    cursor: pointer;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.roomButton:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+}
+
+.roomName {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.separator {
+    color: var(--text-muted);
+    flex: none;
+}
+
+.worldSelect {
+    min-width: 160px;
+    max-width: 240px;
+}
+
+.summary {
+    font-size: 12px;
+    white-space: nowrap;
+    flex: none;
+}
+
+.quickActive {
+    color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+}
+
+.dropdownArrow {
+    font-size: 10px;
+    margin-left: 2px;
+}
+
+.selectFooter {
+    border-top: 1px solid var(--border-subtle);
+    padding: 4px;
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 1199px) {
+    .bar {
+        padding-inline: var(--space-3);
+    }
+
+    .summary {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .context {
+        flex-wrap: wrap;
+    }
+
+    .quick {
+        justify-content: flex-start;
+    }
+}

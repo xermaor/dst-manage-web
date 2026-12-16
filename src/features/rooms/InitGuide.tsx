@@ -33,7 +33,7 @@ export default function InitGuide({ overview, configReady, configLoading, onOpen
             done: true,
             optional: true,
             actionLabel: tr("\u7CFB\u7EDF\u8BBE\u7F6E"),
-            onAction: () => navigate('/system'),
+            onAction: () => navigate('/system/config'),
         },
         {
             key: 'config',
@@ -57,6 +57,8 @@ export default function InitGuide({ overview, configReady, configLoading, onOpen
             description: tr("\u5B89\u88C5 LuaJIT \u53EF\u964D\u4F4E\u670D\u52A1\u7AEF CPU \u5360\u7528\uFF0C\u4E0D\u5B89\u88C5\u4E5F\u53EF\u6B63\u5E38\u8FD0\u884C\u3002"),
             done: luaJitReady,
             optional: true,
+            actionLabel: tr("\u524D\u5F80 LuaJIT"),
+            onAction: () => navigate('/system/luajit'),
         },
         {
             key: 'start',
