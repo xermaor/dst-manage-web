@@ -111,6 +111,7 @@ export default function LuaJitPage() {
     const supportReason = status?.reason || installation?.reason || '';
     const busy = pending !== null;
     const recommendedRelease = useMemo(() => selectRecommendedRelease(releases, catalog?.recommendedId), [releases, catalog?.recommendedId]);
+    const latestRelease = useMemo(() => releases.find((release) => release.id === status?.latestReleaseId) ?? null, [releases, status?.latestReleaseId]);
     const installedReleaseId = status?.installedReleaseId ?? '';
     const rollbackCandidates = useMemo(() => releases.filter((release) => release.id !== installedReleaseId && releaseCacheState(release) !== 'download'), [releases, installedReleaseId]);
     const canRollback = Boolean((status?.installed || status?.needsRepair) && rollbackCandidates.length > 0);
@@ -535,7 +536,8 @@ export default function LuaJitPage() {
         const savedMode = normalizeRuntimeMode(world.runtimeMode);
         const selectedMode = modeDrafts[world.uuid] ?? savedMode;
         const result = modeResults[world.uuid];
-        const actualMode = result?.actualMode ?? null;
+        const actualMode = result?.actualMode ?? world.actualMode ?? null;
+        const lastRuntimeMode = result?.lastRuntimeMode || world.lastRuntimeMode;
         const dirty = selectedMode !== savedMode;
         const needsRestart = world.running && (dirty
             || Boolean(result?.restartRequired)
@@ -562,7 +564,7 @@ export default function LuaJitPage() {
                     </span>
                     <span>{tr("\u5B9E\u9645\u6A21\u5F0F\uFF1A")}{actualMode ? (<Tag color={runtimeModeColor(actualMode)}>{runtimeModeLabel(actualMode)}</Tag>) : (<Tag>{world.running ? tr("\u672A\u77E5") : tr("\u672A\u8FD0\u884C")}</Tag>)}
                     </span>
-                    {result?.lastRuntimeMode ? (<span>{tr("\u4E0A\u6B21\u6210\u529F\u6A21\u5F0F\uFF1A")}{runtimeModeLabel(result.lastRuntimeMode)}</span>) : null}
+                    {lastRuntimeMode ? (<span>{tr("\u4E0A\u6B21\u6210\u529F\u6A21\u5F0F\uFF1A")}{runtimeModeLabel(lastRuntimeMode)}</span>) : null}
                 </div>
                 {result?.restartRequired ? (<Alert type="warning" showIcon title={tr("\u9700\u8981\u91CD\u542F\u6B64\u4E16\u754C\u624D\u80FD\u5207\u6362\u5B9E\u9645\u8FD0\u884C\u6A21\u5F0F")}/>) : null}
                 {!world.running ? (<div className={styles.modeHint}>{tr("\u4FDD\u5B58\u540E\u5C06\u5728\u4E0B\u6B21\u542F\u52A8\u8BE5\u4E16\u754C\u65F6\u6309\u6240\u9009\u6A21\u5F0F\u751F\u6548\u3002")}</div>) : null}
@@ -665,7 +667,7 @@ export default function LuaJitPage() {
                                 {worlds.map((world) => {
                     const saved = normalizeRuntimeMode(world.runtimeMode);
                     const result = modeResults[world.uuid];
-                    const actual = result?.actualMode ?? null;
+                    const actual = result?.actualMode ?? world.actualMode ?? null;
                     return (<span key={world.uuid}>
                                             {world.name || world.uuid}{tr("\uFF1A\u5DF2\u4FDD\u5B58")}{runtimeModeLabel(saved)}
                                             {' / '}{tr("\u5B9E\u9645")}{actual ? runtimeModeLabel(actual) : (world.running ? tr("\u672A\u77E5") : tr("\u672A\u8FD0\u884C"))}
@@ -674,12 +676,12 @@ export default function LuaJitPage() {
                             </div>) : null}
 
                         <div className={styles.actionsRow}>
-                            <Button type="primary" icon={<DownloadOutlined />} disabled={!supported || !recommendedRelease || busy} loading={Boolean(recommendedRelease) && pending === `install:${recommendedRelease?.id}`} onClick={() => {
+                            <Button type="primary" icon={<DownloadOutlined />} disabled={!supported || !recommendedRelease || busy} loading={Boolean(recommendedRelease) && (pending === `install:${recommendedRelease?.id}` || pending === `download:${recommendedRelease?.id}`)} onClick={() => {
                 if (recommendedRelease)
-                    void submitInstall(recommendedRelease.id);
+                    handleInstallRow(recommendedRelease);
             }}>{tr("\u5B89\u88C5\u63A8\u8350\u7248\u672C")}{recommendedRelease?.version ? ` ${recommendedRelease.version}` : ''}
                             </Button>
-                            {status?.updateAvailable && status.latestReleaseId ? (<Button type="primary" ghost icon={<DownloadOutlined />} disabled={!supported || busy} loading={pending === `install:${status.latestReleaseId}`} onClick={() => void submitInstall(status.latestReleaseId)}>{tr("\u5B89\u88C5\u65B0\u7248\u672C")}{status.latestVersion}
+                            {status?.updateAvailable && latestRelease ? (<Button type="primary" ghost icon={<DownloadOutlined />} disabled={!supported || busy} loading={pending === `install:${latestRelease.id}` || pending === `download:${latestRelease.id}`} onClick={() => handleInstallRow(latestRelease)}>{tr("\u5B89\u88C5\u65B0\u7248\u672C")}{status.latestVersion}
                                 </Button>) : null}
                             <Button icon={<ToolOutlined />} disabled={!supported || !status?.installedReleaseId || busy} loading={Boolean(status?.installedReleaseId) && pending === `install:${status?.installedReleaseId}`} onClick={() => {
                 if (status?.installedReleaseId)

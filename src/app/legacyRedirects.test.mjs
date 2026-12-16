@@ -101,8 +101,8 @@ test('world list, mod selector, preinstall, map, overview', () => {
 
     assert.equal(resolveLegacyRedirect('/world/map', '', ctx), '/worlds/Master/map');
     assert.equal(resolveLegacyRedirect('/levels/genMap', '?world=Caves', ctx), '/worlds/Caves/map');
-    assert.equal(resolveLegacyRedirect('/world/map', '?world=Deleted', ctx), '/worlds?tab=map');
-    assert.equal(resolveLegacyRedirect('/levels/genMap', '', { worlds: ['A', 'B'] }), '/worlds?tab=map');
+    assert.equal(resolveLegacyRedirect('/world/map', '?world=Deleted', ctx), '/world/map');
+    assert.equal(resolveLegacyRedirect('/levels/genMap', '', { worlds: ['A', 'B'] }), '/world/map');
     assert.equal(resolveLegacyRedirect('/world/map', '', { worlds: ['Only'] }), '/worlds/Only/map');
 });
 
@@ -123,7 +123,8 @@ test('system tabs and related legacy routes', () => {
     assert.equal(resolveLegacyRedirect('/setting', '', ctx), '/system/config');
     assert.equal(resolveLegacyRedirect('/system', '?tab=config', ctx), '/system/config');
     assert.equal(resolveLegacyRedirect('/system', '?tab=unknown', ctx), '/system/config');
-    for (const tab of ['tasks', 'luajit', 'diagnostics', 'container', 'theme']) {
+    assert.equal(resolveLegacyRedirect('/system', '?tab=tasks', ctx), '/system/automation');
+    for (const tab of ['luajit', 'diagnostics', 'container', 'theme']) {
         assert.equal(resolveLegacyRedirect('/system', `?tab=${tab}`, ctx), `/system/${tab}`);
     }
     for (const tab of ['autoUpdate', 'autoRestart', 'autoMod']) {
@@ -133,7 +134,7 @@ test('system tabs and related legacy routes', () => {
         );
     }
     assert.equal(resolveLegacyRedirect('/system', '?tab=autoUpdate&extra=1', ctx), '/system/automation?tab=autoUpdate');
-    assert.equal(resolveLegacyRedirect('/setting', '?tab=tasks', ctx), '/system/tasks');
+    assert.equal(resolveLegacyRedirect('/setting', '?tab=tasks', ctx), '/system/automation');
 
     assert.equal(resolveLegacyRedirect('/fleet', '', ctx), '/system/fleet');
     assert.equal(resolveLegacyRedirect('/fl-patch', '', ctx), '/system/fl-patch');

@@ -76,8 +76,9 @@ test('jobSchema rejects invalid status and missing required fields', () => {
 });
 
 test('jobStatusSchema accepts the documented terminal and active states only', () => {
-    for (const status of ['pending', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted']) {
+    for (const status of ['pending', 'running', 'cancelling', 'succeeded', 'failed', 'cancelled', 'interrupted']) {
         assert.equal(jobStatusSchema.safeParse(status).success, true);
     }
     assert.equal(jobStatusSchema.safeParse('queued').success, false);
+    assert.equal(jobSchema.safeParse(validJob({ status: 'cancelling', cancelable: false })).success, true);
 });

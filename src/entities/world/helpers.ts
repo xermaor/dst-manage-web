@@ -123,6 +123,36 @@ export class LogRingBuffer {
         return this.buffer.length;
     }
 }
+export interface LogStreamSnapshot {
+    lines: string[];
+    path: string;
+    totalBytes: number;
+    updatedAt: string | null;
+}
+/** Parses a `snapshot` SSE payload carrying a log tail baseline. */
+export function parseLogSnapshotData(raw: unknown): LogStreamSnapshot | null {
+    let value: unknown = raw;
+    if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed)
+            return null;
+        try {
+            value = JSON.parse(trimmed);
+        }
+        catch {
+            return null;
+        }
+    }
+    if (!isRecord(value) || !Array.isArray(value.lines))
+        return null;
+    const lines = value.lines.filter((item): item is string => typeof item === 'string');
+    const path = typeof value.path === 'string' ? value.path : '';
+    const totalBytes = typeof value.totalBytes === 'number' && Number.isFinite(value.totalBytes) && value.totalBytes > 0
+        ? value.totalBytes
+        : 0;
+    const updatedAt = typeof value.updatedAt === 'string' ? value.updatedAt : null;
+    return { lines, path, totalBytes, updatedAt };
+}
 /** Parses a `log` SSE payload (`data: {"line":"..."}`). */
 export function parseLogEventData(raw: unknown): string | null {
     let value: unknown = raw;

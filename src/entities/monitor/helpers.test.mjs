@@ -131,7 +131,7 @@ test('applySseEventToSnapshot updates single player and creates missing world gr
             worldUuid: 'Master',
             ts: '2026-12-16T10:01:00Z',
             player: { kuId: 'KU_1', name: 'Wilson', worldUuid: 'Master', health: { current: 30, max: 150, percent: 20 } },
-        }),
+        }, { seq: 3 }),
     );
     assert.equal(second.players.length, 1);
     assert.equal(second.players[0].players.length, 1);
@@ -145,7 +145,7 @@ test('applySseEventToSnapshot updates single player and creates missing world gr
             worldUuid: 'Caves',
             ts: '2026-12-16T10:02:00Z',
             player: { kuId: 'KU_2', name: 'Willow', worldUuid: 'Caves' },
-        }),
+        }, { seq: 4 }),
     );
     assert.equal(otherWorld.players.length, 2);
 });
@@ -168,7 +168,7 @@ test('applySseEventToSnapshot prepends events, dedupes and caps timeline', () =>
     const newer = applySseEventToSnapshot(
         duplicate,
         'event',
-        envelope({ ...event, time: '2026-12-16T10:01:00Z', type: 'death' }),
+        envelope({ ...event, time: '2026-12-16T10:01:00Z', type: 'death' }, { seq: 3 }),
     );
     assert.equal(newer.events.length, 2);
     assert.equal(newer.events[0].type, 'death');
@@ -185,7 +185,7 @@ test('applySseEventToSnapshot merges single alerts, replaces alert lists and cap
     const dup = applySseEventToSnapshot(
         single,
         'alerts',
-        envelope({ id: 'a1', rule: 'low_health', severity: 'error', message: 'updated' }),
+        envelope({ id: 'a1', rule: 'low_health', severity: 'error', message: 'updated' }, { seq: 3 }),
     );
     assert.equal(dup.alerts.length, 1);
     assert.equal(dup.alerts[0].severity, 'error');
@@ -197,7 +197,7 @@ test('applySseEventToSnapshot merges single alerts, replaces alert lists and cap
         severity: 'warning',
         message: `m-${index}`,
     }));
-    const replaced = applySseEventToSnapshot(single, 'alerts', envelope(list));
+    const replaced = applySseEventToSnapshot(single, 'alerts', envelope(list, { seq: 4 }));
     assert.equal(replaced.alerts.length, 100);
     assert.equal(replaced.alerts[0].id, 'a-5');
     assert.equal(replaced.alerts[99].id, 'a-104');
@@ -207,22 +207,22 @@ test('applySseEventToSnapshot updates jobs, system, luajit and snapshot', () => 
     let snapshot = baseSnapshot();
     snapshot = applySseEventToSnapshot(snapshot, 'job', envelope({ id: 1, kind: 'world.start', status: 'running' }));
     assert.equal(snapshot.jobs.length, 1);
-    snapshot = applySseEventToSnapshot(snapshot, 'job', envelope({ id: 1, kind: 'world.start', status: 'failed' }));
+    snapshot = applySseEventToSnapshot(snapshot, 'job', envelope({ id: 1, kind: 'world.start', status: 'failed' }, { seq: 3 }));
     assert.equal(snapshot.jobs.length, 1);
     assert.equal(snapshot.jobs[0].status, 'failed');
-    snapshot = applySseEventToSnapshot(snapshot, 'job', envelope({ id: 2, kind: 'world.stop', status: 'running' }));
+    snapshot = applySseEventToSnapshot(snapshot, 'job', envelope({ id: 2, kind: 'world.stop', status: 'running' }, { seq: 4 }));
     assert.equal(snapshot.jobs.length, 2);
     assert.equal(snapshot.jobs[0].id, 2);
 
     snapshot = applySseEventToSnapshot(
         snapshot,
         'system',
-        envelope({ cpuPercent: 42, memPercent: 60, memUsed: 100, memTotal: 200, goRoutines: 10 }),
+        envelope({ cpuPercent: 42, memPercent: 60, memUsed: 100, memTotal: 200, goRoutines: 10 }, { seq: 5 }),
     );
     assert.equal(snapshot.system.cpuPercent, 42);
     assert.equal(snapshot.system.memPercent, 60);
 
-    snapshot = applySseEventToSnapshot(snapshot, 'luajit', envelope({ installed: true, version: '2.1.0' }));
+    snapshot = applySseEventToSnapshot(snapshot, 'luajit', envelope({ installed: true, version: '2.1.0' }, { seq: 6 }));
     assert.deepEqual(snapshot.luajit, { installed: true, version: '2.1.0' });
 
     const reset = applySseEventToSnapshot(snapshot, 'snapshot', envelope({
@@ -237,6 +237,74 @@ test('applySseEventToSnapshot updates jobs, system, luajit and snapshot', () => 
 
     const ignored = applySseEventToSnapshot(snapshot, 'reset', envelope({ reason: 'reset' }));
     assert.equal(ignored, snapshot);
+});
+
+test('applySseEventToSnapshot ignores stale replay frames and keeps sequence monotonic', () => {
+    const base = baseSnapshot();
+    const stale = applySseEventToSnapshot(
+        base,
+        'world',
+        envelope({ uuid: 'Master', name: 'Master', isMaster: true, running: false, cpuPercent: 99 }, { seq: 1 }),
+    );
+    assert.equal(stale, base);
+    assert.equal(stale.seq, 1);
+
+    const fresh = applySseEventToSnapshot(
+        base,
+        'world',
+        envelope({ uuid: 'Master', name: 'Master', isMaster: true, running: false, cpuPercent: 50 }, { seq: 2 }),
+    );
+    assert.equal(fresh.seq, 2);
+    assert.equal(fresh.worlds[0].cpuPercent, 50);
+    assert.equal(fresh.worldsHistory.Master.length, 1);
+
+    // A replay of the same sequence must not roll state or history back.
+    const replay = applySseEventToSnapshot(
+        fresh,
+        'world',
+        envelope({ uuid: 'Master', name: 'Master', isMaster: true, running: true, cpuPercent: 10 }, { seq: 2 }),
+    );
+    assert.equal(replay, fresh);
+    assert.equal(replay.worldsHistory.Master.length, 1);
+
+    // The first event without an existing snapshot is still applied.
+    const firstEvent = applySseEventToSnapshot(
+        undefined,
+        'world',
+        envelope({ uuid: 'Master', name: 'Master', isMaster: true, running: true }, { seq: 1 }),
+    );
+    assert.equal(firstEvent.seq, 1);
+    assert.equal(firstEvent.worlds.length, 1);
+
+    // An older snapshot cannot replace a newer baseline.
+    const staleSnapshot = applySseEventToSnapshot(
+        fresh,
+        'snapshot',
+        envelope({ epoch: 'e1', seq: 1, worlds: [{ uuid: 'Caves', name: 'Caves' }] }, { seq: 1 }),
+    );
+    assert.equal(staleSnapshot, fresh);
+
+    // Same watermark snapshot refresh is allowed (it does not regress).
+    const refreshed = applySseEventToSnapshot(
+        fresh,
+        'snapshot',
+        envelope({ epoch: 'e1', seq: 2, worlds: [{ uuid: 'Caves', name: 'Caves' }] }, { seq: 2 }),
+    );
+    assert.equal(refreshed.seq, 2);
+    assert.equal(refreshed.worlds[0].uuid, 'Caves');
+
+    // Old-epoch data events are ignored after a new epoch snapshot.
+    const newEpoch = applySseEventToSnapshot(
+        fresh,
+        'snapshot',
+        envelope({ epoch: 'e2', seq: 1, worlds: [{ uuid: 'Master', name: 'Master' }] }, { epoch: 'e2', seq: 1 }),
+    );
+    const oldEpochEvent = applySseEventToSnapshot(
+        newEpoch,
+        'world',
+        envelope({ uuid: 'Master', name: 'Master', isMaster: true, running: false }, { epoch: 'e1', seq: 99 }),
+    );
+    assert.equal(oldEpochEvent, newEpoch);
 });
 
 test('applySseEventToSnapshot handles flat snapshot player lists and unknown topics', () => {

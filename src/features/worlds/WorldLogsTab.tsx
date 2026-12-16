@@ -6,7 +6,7 @@ import { ClearOutlined, DownloadOutlined, PauseOutlined, CaretRightOutlined, Rel
 import StateView from '../../shared/ui/StateView';
 import StatusPill from '../../shared/ui/StatusPill';
 import { message } from '../../lib/feedback';
-import { appendCappedLines, appendLogLine, filterLogLines, formatBytes, formatRelativeTime, parseLogEventData, parseStreamErrorMessage, } from '../../entities/world/helpers';
+import { appendCappedLines, appendLogLine, filterLogLines, formatBytes, formatRelativeTime, parseLogEventData, parseLogSnapshotData, parseStreamErrorMessage, } from '../../entities/world/helpers';
 import { fetchWorldLogs, worldKeys, worldLogDownloadUrl, worldLogStreamUrl, } from '../../entities/world/queries';
 import { errorRequestId, errorText } from './errors';
 import styles from './worlds.module.css';
@@ -29,49 +29,43 @@ export default function WorldLogsTab({ uuid, active }: {
     uuid: string;
     active: boolean;
 }) {
-    const [lines, setLines] = useState<string[]>([]);
+    const streamSupported = typeof EventSource !== 'undefined';
+    const [streamLines, setLines] = useState<string[]>([]);
+    const [clearedAt, setClearedAt] = useState<number | null>(null);
     const [keyword, setKeyword] = useState('');
     const [autoScroll, setAutoScroll] = useState(true);
     const [paused, setPaused] = useState(false);
-    const [streamState, setStreamState] = useState<StreamState>(() => typeof EventSource === 'undefined' ? 'reconnecting' : 'connecting');
-    const [streamError, setStreamError] = useState<string | null>(() => typeof EventSource === 'undefined'
-        ? tr("\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301 EventSource\uFF0C\u65E0\u6CD5\u5B9E\u65F6\u5237\u65B0\u65E5\u5FD7\u3002") : null);
+    const [streamState, setStreamState] = useState<StreamState>(() => streamSupported ? 'connecting' : 'reconnecting');
+    const [streamError, setStreamError] = useState<string | null>(() => streamSupported
+        ? null
+        : tr("\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301 EventSource\uFF0C\u65E0\u6CD5\u5B9E\u65F6\u5237\u65B0\u65E5\u5FD7\u3002"));
+    const [streamMeta, setStreamMeta] = useState<{
+        path?: string;
+        totalBytes?: number;
+        updatedAt?: string | null;
+    }>({});
+    const [baselineLoaded, setBaselineLoaded] = useState(false);
+    const [reloadToken, setReloadToken] = useState(0);
     const pausedRef = useRef(false);
     const panelRef = useRef<HTMLDivElement | null>(null);
-    const lastAppliedDataRef = useRef<unknown>(null);
-    const replaceOnNextDataRef = useRef(true);
     useEffect(() => {
         pausedRef.current = paused;
     }, [paused]);
     const logsQuery = useQuery({
         queryKey: worldKeys.logs(uuid, 500),
         queryFn: () => fetchWorldLogs(uuid, 500),
-        enabled: active && Boolean(uuid),
+        // When EventSource is available the SSE snapshot is the single baseline
+        // source; REST is only a fallback for browsers without SSE.
+        enabled: active && Boolean(uuid) && !streamSupported,
         staleTime: 0,
         refetchOnWindowFocus: false,
     });
-    useEffect(() => {
-        if (!active)
-            return;
-        replaceOnNextDataRef.current = true;
-    }, [active]);
-    useEffect(() => {
-        const data = logsQuery.data;
-        if (!data || data === lastAppliedDataRef.current)
-            return;
-        lastAppliedDataRef.current = data;
-        setLines((prev) => {
-            if (replaceOnNextDataRef.current) {
-                replaceOnNextDataRef.current = false;
-                return appendCappedLines([], data.lines, MAX_LINES);
-            }
-            return appendCappedLines(prev, data.lines, MAX_LINES);
-        });
-    }, [logsQuery.data]);
+    const lines = !streamSupported && logsQuery.data && clearedAt !== logsQuery.dataUpdatedAt
+        ? logsQuery.data.lines : streamLines;
     useEffect(() => {
         if (!active || !uuid)
             return;
-        if (typeof EventSource === 'undefined')
+        if (!streamSupported)
             return;
         let cancelled = false;
         let source: EventSource | null = null;
@@ -93,7 +87,7 @@ export default function WorldLogsTab({ uuid, active }: {
             if (cancelled)
                 return;
             setStreamState(attempt === 0 ? 'connecting' : 'reconnecting');
-            const es = new EventSource(worldLogStreamUrl(uuid, 200));
+            const es = new EventSource(worldLogStreamUrl(uuid, MAX_LINES));
             source = es;
             es.onopen = () => {
                 if (cancelled || source !== es)
@@ -102,6 +96,20 @@ export default function WorldLogsTab({ uuid, active }: {
                 setStreamState('connected');
                 setStreamError(null);
             };
+            es.addEventListener('snapshot', (event) => {
+                if (cancelled || source !== es)
+                    return;
+                const rawData = 'data' in event ? (event as MessageEvent).data : null;
+                const snapshot = parseLogSnapshotData(rawData);
+                if (!snapshot)
+                    return;
+                // Every connection (initial and reconnect) replaces the tail
+                // from one baseline snapshot instead of appending the replay.
+                setLines(appendCappedLines([], snapshot.lines, MAX_LINES));
+                setStreamMeta({ path: snapshot.path, totalBytes: snapshot.totalBytes, updatedAt: snapshot.updatedAt });
+                setBaselineLoaded(true);
+                setStreamError(null);
+            });
             es.addEventListener('log', (event) => {
                 if (cancelled || source !== es)
                     return;
@@ -137,7 +145,7 @@ export default function WorldLogsTab({ uuid, active }: {
             source = null;
             current?.close();
         };
-    }, [uuid, active]);
+    }, [uuid, active, streamSupported, reloadToken]);
     const displayLines = useMemo(() => filterLogLines(lines, keyword), [lines, keyword]);
     useEffect(() => {
         if (!autoScroll || paused)
@@ -147,17 +155,26 @@ export default function WorldLogsTab({ uuid, active }: {
             panel.scrollTop = panel.scrollHeight;
     }, [displayLines, autoScroll, paused]);
     const handleRefresh = async () => {
-        replaceOnNextDataRef.current = true;
-        lastAppliedDataRef.current = null;
-        await logsQuery.refetch();
+        if (!streamSupported) {
+            await logsQuery.refetch();
+            return;
+        }
+        // Reopen the stream so its fresh baseline snapshot replaces the tail.
+        setReloadToken((value) => value + 1);
     };
     const handleClear = () => {
-        setLines([]);
+        if (streamSupported) setLines([]);
+        else setClearedAt(logsQuery.dataUpdatedAt);
         message.success(tr("\u5DF2\u6E05\u7A7A\u65E5\u5FD7\u663E\u793A"));
     };
-    const totalBytes = logsQuery.data?.totalBytes ?? 0;
-    const path = logsQuery.data?.path;
-    const updatedAt = logsQuery.data?.updatedAt;
+    const meta = streamSupported ? streamMeta : logsQuery.data;
+    const totalBytes = meta?.totalBytes ?? 0;
+    const path = meta?.path;
+    const updatedAt = meta?.updatedAt ?? undefined;
+    const loadError = !streamSupported && logsQuery.isError && lines.length === 0;
+    const loading = !streamSupported
+        ? logsQuery.isLoading && lines.length === 0
+        : streamState === 'connecting' && !baselineLoaded && lines.length === 0;
     return (<div className={styles.tabContent}>
             <Card className={styles.sectionCard} size="small">
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
@@ -191,7 +208,7 @@ export default function WorldLogsTab({ uuid, active }: {
 
                     {streamError ? (<Alert type="warning" showIcon closable onClose={() => setStreamError(null)} title={tr("\u65E5\u5FD7\u6D41\u63D0\u793A")} description={streamError}/>) : null}
 
-                    {logsQuery.isError && lines.length === 0 ? (<StateView status="error" title={tr("\u8BFB\u53D6\u4E16\u754C\u65E5\u5FD7\u5931\u8D25")} description={errorText(logsQuery.error, tr("\u8BFB\u53D6\u4E16\u754C\u65E5\u5FD7\u5931\u8D25"))} requestId={errorRequestId(logsQuery.error)} onRetry={() => void handleRefresh()}/>) : logsQuery.isLoading && lines.length === 0 ? (<StateView status="loading" rows={8}/>) : (<div ref={panelRef} className={styles.logPanel} tabIndex={0} role="log" aria-label={tr("\u4E16\u754C\u65E5\u5FD7")} aria-live="off">
+                    {loadError ? (<StateView status="error" title={tr("\u8BFB\u53D6\u4E16\u754C\u65E5\u5FD7\u5931\u8D25")} description={errorText(logsQuery.error, tr("\u8BFB\u53D6\u4E16\u754C\u65E5\u5FD7\u5931\u8D25"))} requestId={errorRequestId(logsQuery.error)} onRetry={() => void handleRefresh()}/>) : loading ? (<StateView status="loading" rows={8}/>) : (<div ref={panelRef} className={styles.logPanel} tabIndex={0} role="log" aria-label={tr("\u4E16\u754C\u65E5\u5FD7")} aria-live="off">
                             {displayLines.length === 0 ? (<div className={styles.logEmpty}>
                                     {keyword.trim() ? tr("\u6CA1\u6709\u5339\u914D\u5173\u952E\u5B57\u7684\u65E5\u5FD7") : tr("\u6682\u65E0\u65E5\u5FD7")}
                                 </div>) : (displayLines.map((line, index) => (<div key={`${index}-${line.slice(0, 24)}`} className={styles.logLine}>

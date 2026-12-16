@@ -45,6 +45,19 @@ export function parseCursor(raw: string | null | undefined): MonitorCursor | nul
     return { epoch, seq };
 }
 
+/**
+ * Returns true when an incoming cursor is stale relative to the current one.
+ * Control frames may repeat the current sequence (snapshot reset at the same
+ * watermark), while data events must strictly advance within an epoch.
+ */
+export function isStaleCursor(current: string | null | undefined, incoming: string | null | undefined, control = false): boolean {
+    const currentCursor = parseCursor(current);
+    const incomingCursor = parseCursor(incoming);
+    if (!currentCursor || !incomingCursor) return false;
+    if (currentCursor.epoch !== incomingCursor.epoch) return false;
+    return control ? incomingCursor.seq < currentCursor.seq : incomingCursor.seq <= currentCursor.seq;
+}
+
 export function nextBackoff(attempt: number, random: () => number = Math.random): number {
     const step = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
     const capped = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** step);
@@ -219,7 +232,19 @@ export class MonitorStream {
             || (envelope.epoch !== undefined && envelope.seq !== undefined
                 ? `${envelope.epoch}:${envelope.seq}`
                 : '');
-        if (cursor) this.cursor = cursor;
+        const control = CONTROL_EVENTS.includes(topic);
+        if (cursor && isStaleCursor(this.cursor, cursor, control)) {
+            // Replayed pre-snapshot events must not move the cursor backward or
+            // be applied over a fresher baseline snapshot.
+            return;
+        }
+        if (cursor) {
+            const incomingCursor = parseCursor(cursor);
+            const currentCursor = parseCursor(this.cursor);
+            if (!incomingCursor || !currentCursor || incomingCursor.epoch !== currentCursor.epoch || incomingCursor.seq >= currentCursor.seq) {
+                this.cursor = cursor;
+            }
+        }
 
         this.attempt = 0;
         this.emitState('connected');

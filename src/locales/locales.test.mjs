@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SUPPORTED } from '../shared/i18n/language.ts';
 
 const srcDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const localeDir = join(srcDir, 'locales', 'lang');
@@ -36,12 +37,12 @@ function collectTranslationKeys(files) {
     return keys;
 }
 
-test('all literal i18n keys used in source exist in zh and en locales', () => {
+test('literal i18n keys used in source have translations in every supported locale', () => {
     const files = collectSourceFiles(srcDir);
     const usedKeys = collectTranslationKeys(files);
     assert.ok(usedKeys.size > 0, 'expected to discover translation keys in source files');
 
-    for (const locale of ['zh', 'en']) {
+    for (const locale of SUPPORTED) {
         const translations = JSON.parse(readFileSync(join(localeDir, `${locale}.json`), 'utf8'));
         const missing = [...usedKeys].filter((key) => !(key in translations)).sort();
         assert.deepEqual(missing, [], `missing ${locale} translations: ${missing.join(', ')}`);

@@ -120,12 +120,14 @@ export default function WorldCreateModal({ open, onCancel, onCreated }: WorldCre
                     <InputNumber min={1} max={65535} precision={0} style={{ width: '100%' }} placeholder={tr("\u7559\u7A7A\u4F7F\u7528\u9ED8\u8BA4\u7AEF\u53E3")}/>
                 </Form.Item>
 
-                <Form.Item name="template" label={tr("\u9884\u5B89\u88C5\u6A21\u677F\uFF08\u53EF\u9009\uFF09")} extra={tr("\u6A21\u677F\u4F1A\u968F\u521B\u5EFA\u8BF7\u6C42\u4E00\u5E76\u63D0\u4EA4\u3002")}>
+                <Form.Item name="template" label={tr("\u9884\u5B89\u88C5\u6A21\u677F\uFF08\u53EF\u9009\uFF09")} extra={tr("\u6A21\u677F\u7684 leveldataoverride.lua\u3001modoverrides.lua \u4E0E server.ini \u4F1A\u5E94\u7528\u5230\u65B0\u4E16\u754C\uFF1B\u6A21\u677F\u4E0D\u5B58\u5728\u6216\u683C\u5F0F\u9519\u8BEF\u65F6\u521B\u5EFA\u4F1A\u88AB\u62D2\u7EDD\u3002")}>
                     <Select allowClear showSearch optionFilterProp="label" placeholder={tr("\u9009\u62E9\u9884\u5B89\u88C5\u6A21\u677F\uFF08\u53EF\u9009\uFF09")} loading={templatesQuery.isLoading} options={templates.map((template) => ({
             value: template.name,
             label: `${template.name}${template.description ? ` · ${template.description.slice(0, 30)}` : ''}`,
         }))} notFoundContent={templatesQuery.isLoading ? tr("\u52A0\u8F7D\u4E2D\u2026") : tr("\u6682\u65E0\u53EF\u7528\u6A21\u677F")}/>
                 </Form.Item>
+
+                {templatesQuery.isError ? (<Alert type="warning" showIcon style={{ marginBottom: 16 }} title={tr("\u52A0\u8F7D\u9884\u5B89\u88C5\u6A21\u677F\u5931\u8D25")} description={errorText(templatesQuery.error, tr("\u52A0\u8F7D\u9884\u5B89\u88C5\u6A21\u677F\u5931\u8D25"))}/>) : null}
             </Form>
 
             {error ? (<Alert type="error" showIcon title={tr("\u521B\u5EFA\u4E16\u754C\u5931\u8D25")} description={<>

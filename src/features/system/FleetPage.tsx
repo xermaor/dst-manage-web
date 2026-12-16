@@ -47,8 +47,7 @@ function formatResult(data: unknown): string {
 function formatBackupTime(value: number): string {
     if (!Number.isFinite(value) || value <= 0)
         return '—';
-    const ms = value > 1e12 ? value : value * 1000;
-    return formatDateTime(new Date(ms).toISOString());
+    return formatDateTime(new Date(value).toISOString());
 }
 function validBackupName(name: string): string | null {
     if (!name)

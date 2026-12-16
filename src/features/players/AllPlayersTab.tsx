@@ -5,7 +5,7 @@ import { Alert, Input, Select, Space, Tag, Typography, type TableColumnsType, } 
 import DataTable from '../../shared/ui/DataTable';
 import StateView from '../../shared/ui/StateView';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
-import { formatDateTime, formatRelativeTime, roleLabel, type PlayerListFilter, } from '../../entities/player/helpers';
+import { formatDateTime, formatRelativeTime, isValidKuId, roleLabel, type PlayerListFilter, } from '../../entities/player/helpers';
 import type { Identity } from '../../entities/player/schemas';
 import { fetchPlayerList, playerKeys } from './api';
 import { describePlayerError } from './errors';
@@ -86,9 +86,9 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
             width: 240,
             render: (_: unknown, record) => (<Space orientation="vertical" size={2}>
                     <Typography.Text strong>{record.name || tr("\u672A\u547D\u540D\u73A9\u5BB6")}</Typography.Text>
-                    {record.kuId ? (<span onClick={stopRowClick}>
-                            <Typography.Text code copyable={{ text: record.kuId }}>
-                                {record.kuId}
+                    {isValidKuId(record.kuId) ? (<span onClick={stopRowClick}>
+                            <Typography.Text code copyable={{ text: record.kuId.trim() }}>
+                                {record.kuId.trim()}
                             </Typography.Text>
                         </span>) : (<Typography.Text type="secondary">{tr("\u65E0 KuId")}</Typography.Text>)}
                 </Space>),
@@ -151,9 +151,13 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
             : []),
     ];
     const openPlayer = (record: Identity) => {
-        onOpenPlayer(record.kuId || record.steamId || record.name, record.online ? record.worldUuid || undefined : undefined);
+        if (!isValidKuId(record.kuId))
+            return;
+        onOpenPlayer(record.kuId.trim(), record.online ? record.worldUuid || undefined : undefined);
     };
     const handleRowEvent = (record: Identity, event: MouseEvent<HTMLElement>) => {
+        if (!isValidKuId(record.kuId))
+            return;
         const target = event.target as HTMLElement | null;
         if (target?.closest('button, a, input, .ant-typography-copy, .ant-select'))
             return;
@@ -199,10 +203,15 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
                     if (nextPageSize !== pageSize)
                         setPageSize(nextPageSize);
                 },
-            }} onRow={(record) => ({
-                onClick: (event) => handleRowEvent(record, event),
-                style: { cursor: 'pointer' },
-            })} renderMobileCard={(record) => (<div className={styles.mobilePlayerCard} onClick={(event) => handleRowEvent(record, event)}>
+            }} onRow={(record) => {
+                const clickable = isValidKuId(record.kuId);
+                return {
+                    onClick: clickable ? (event) => handleRowEvent(record, event) : undefined,
+                    style: { cursor: clickable ? 'pointer' : 'default' },
+                };
+            }} renderMobileCard={(record) => {
+                const clickable = isValidKuId(record.kuId);
+                return (<div className={styles.mobilePlayerCard} style={{ cursor: clickable ? 'pointer' : 'default' }} onClick={clickable ? (event) => handleRowEvent(record, event) : undefined}>
                             <div className={styles.mobilePlayerHead}>
                                 <Space size={6} wrap>
                                     <Typography.Text strong>{record.name || tr("\u672A\u547D\u540D\u73A9\u5BB6")}</Typography.Text>
@@ -215,11 +224,11 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
                                         {formatRelativeTime(record.lastOnlineAt)}
                                     </Typography.Text>)}
                             </div>
-                            {record.kuId ? (<span onClick={stopRowClick}>
-                                    <Typography.Text code copyable={{ text: record.kuId }}>
-                                        {record.kuId}
+                            {isValidKuId(record.kuId) ? (<span onClick={stopRowClick}>
+                                    <Typography.Text code copyable={{ text: record.kuId.trim() }}>
+                                        {record.kuId.trim()}
                                     </Typography.Text>
-                                </span>) : null}
+                                </span>) : (<Typography.Text type="secondary">{tr("\u65E0 KuId")}</Typography.Text>)}
                             <Typography.Text type="secondary">
                                 {[
                     record.steamId ? `SteamID: ${record.steamId}` : '',
@@ -233,6 +242,7 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
                                             {roleLabel(item)}
                                         </Tag>))}
                                 </Space>) : null}
-                        </div>)}/>)}
+                        </div>);
+            }}/>)}
         </div>);
 }

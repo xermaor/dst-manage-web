@@ -8,6 +8,7 @@ export const MAX_REASON_LENGTH = 200;
 export const MAX_BATCH_TARGETS = 100;
 export const MAX_GIVE_ITEMS = 10;
 const PREFAB_PATTERN = /^[a-z0-9_]{1,64}$/;
+const KU_ID_PATTERN = /^KU_[A-Za-z0-9_]+$/;
 export const ACTION_LABELS: Record<string, string> = {
     set_health: tr("\u8BBE\u7F6E\u751F\u547D\u503C"),
     set_hunger: tr("\u8BBE\u7F6E\u9965\u997F\u503C"),
@@ -170,6 +171,13 @@ export function historyTypeLabel(type: string): string {
 }
 export function roleLabel(role: string): string {
     return ROLE_LABELS[role] ?? role;
+}
+/** Matches the server KuID validation (trimmed, <= 64 chars, KU_ prefix). */
+export function isValidKuId(value: unknown): value is string {
+    if (typeof value !== 'string')
+        return false;
+    const trimmed = value.trim();
+    return trimmed.length > 0 && trimmed.length <= 64 && KU_ID_PATTERN.test(trimmed);
 }
 /* ------------------------------------------------------------------ */
 /* Vital thresholds                                                    */

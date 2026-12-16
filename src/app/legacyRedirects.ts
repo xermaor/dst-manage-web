@@ -4,7 +4,7 @@ export interface LegacyRedirectContext {
 }
 
 const PANEL_TABS = new Set(['panel', 'remote', 'tmi', 'commands', 'commandsEdit', 'operations']);
-const SYSTEM_DIRECT_TABS = new Set(['tasks', 'luajit', 'diagnostics', 'container', 'theme']);
+const SYSTEM_DIRECT_TABS: Record<string, true> = { luajit: true, diagnostics: true, container: true, theme: true };
 const SYSTEM_AUTOMATION_TABS = new Set(['autoUpdate', 'autoRestart', 'autoMod']);
 
 function normalizePath(path: string): string {
@@ -160,7 +160,7 @@ export function resolveLegacyRedirect(
         case '/levels/genMap': {
             const world = pickWorld();
             if (world) return `/worlds/${encodeWorld(world)}/map`;
-            return '/worlds?tab=map';
+            return '/world/map';
         }
 
         case '/world/overview':
@@ -186,7 +186,8 @@ export function resolveLegacyRedirect(
         case '/system':
         case '/setting': {
             const tab = params.get('tab');
-            if (tab && SYSTEM_DIRECT_TABS.has(tab)) {
+            if (tab === 'tasks') return '/system/automation';
+            if (tab && Object.prototype.hasOwnProperty.call(SYSTEM_DIRECT_TABS, tab)) {
                 return `/system/${tab}`;
             }
             if (tab && SYSTEM_AUTOMATION_TABS.has(tab)) {

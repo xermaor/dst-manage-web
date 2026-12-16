@@ -1,6 +1,6 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Input, Select, Space, Switch, Tag, Typography, } from 'antd';
 import { ReloadOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
@@ -16,6 +16,7 @@ function fieldLabel(key: DstConfigWritableKey, text: string): string {
     return `${text}（${key}）`;
 }
 export default function SystemConfigPage() {
+    const queryClient = useQueryClient();
     const [form] = Form.useForm<DstConfig>();
     const [baseline, setBaseline] = useState<DstConfig | null>(null);
     const [draft, setDraft] = useState<DstConfig | null>(null);
@@ -112,6 +113,15 @@ export default function SystemConfigPage() {
         try {
             const updated = await saveDstConfig(nextPatch);
             applyBaseline(updated);
+            queryClient.setQueryData(dstConfigKeys.all, updated);
+            void queryClient.invalidateQueries({
+                predicate: (query) => {
+                    const key = query.queryKey;
+                    if (!Array.isArray(key) || key[0] !== 'v2')
+                        return false;
+                    return key[1] !== 'dst-config' && key[1] !== 'user' && key[1] !== 'auth';
+                },
+            });
             message.success(tr("DST \u914D\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u90E8\u5206\u4FEE\u6539\u53EF\u80FD\u9700\u8981\u91CD\u542F\u6E38\u620F\u6216\u91CD\u8F7D\u914D\u7F6E\u540E\u751F\u6548"));
         }
         catch (error) {

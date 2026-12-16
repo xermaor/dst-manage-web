@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const jobStatusSchema = z.enum([
     'pending',
     'running',
+    'cancelling',
     'succeeded',
     'failed',
     'cancelled',

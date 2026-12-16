@@ -247,9 +247,13 @@ export async function request<T>(path: string, init: {
         Accept: 'application/json',
         ...init.headers,
     };
+    const method = (init.method ?? 'GET').toUpperCase();
+    if (WRITE_METHODS.has(method) && !hasHeader(headers, 'Idempotency-Key')) {
+        headers['Idempotency-Key'] = generateIdempotencyKey();
+    }
     const payload = serializeBody(init.body, headers);
     const response = await fetch(`${apiBaseUrl()}${path}`, {
-        method: init.method ?? 'GET',
+        method,
         headers,
         body: payload,
         credentials: 'include',

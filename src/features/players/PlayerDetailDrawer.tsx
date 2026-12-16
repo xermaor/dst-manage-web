@@ -6,7 +6,7 @@ import { ReloadOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import StateView from '../../shared/ui/StateView';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
-import { actionLabel, formatDateTime, formatRelativeTime, historyTypeLabel, roleLabel, } from '../../entities/player/helpers';
+import { actionLabel, formatDateTime, formatRelativeTime, historyTypeLabel, isValidKuId, roleLabel, } from '../../entities/player/helpers';
 import type { ActionMeta, Event, PlayerDetail, PlayerSnapshot } from '../../entities/player/schemas';
 import { fetchPlayerDetail, playerKeys } from './api';
 import { describePlayerError, type PlayerActionErrorInfo } from './errors';
@@ -308,20 +308,20 @@ function DrawerBody({ target, detailQuery, worldNames, actions, actionsLoading, 
         </div>);
 }
 export default function PlayerDetailDrawer({ target, worldNames, actions, actionsLoading, actionsError, onRetryActions, onClose, onOpenJobs, }: PlayerDetailDrawerProps) {
-    const open = Boolean(target);
-    const kuId = target?.kuId ?? '';
+    const kuId = target && isValidKuId(target.kuId) ? target.kuId.trim() : '';
+    const open = Boolean(target) && kuId !== '';
     const world = target?.world ?? '';
     const { connectionState } = useRealtime();
     const pollInterval = open && connectionState !== 'connected' ? 5000 : false;
     const detailQuery = useQuery({
         queryKey: playerKeys.detail(kuId, world),
         queryFn: ({ signal }) => fetchPlayerDetail(kuId, world || undefined, signal),
-        enabled: open && kuId !== '',
+        enabled: open,
         staleTime: 3000,
         refetchInterval: pollInterval,
         refetchIntervalInBackground: false,
     });
     return (<Drawer open={open} onClose={onClose} title={tr("\u73A9\u5BB6\u8BE6\u60C5")} width="min(960px, 100vw)" rootClassName={styles.detailDrawer} extra={(<Button size="small" icon={<ReloadOutlined />} loading={detailQuery.isFetching && !detailQuery.isLoading} disabled={!open} onClick={() => void detailQuery.refetch()}>{tr("\u5237\u65B0")}</Button>)}>
-            {open && target ? (<DrawerBody key={`${target.kuId}:${target.world ?? ''}:${target.actionId ?? ''}`} target={target} detailQuery={detailQuery} worldNames={worldNames} actions={actions} actionsLoading={actionsLoading} actionsError={actionsError} onRetryActions={onRetryActions} onOpenJobs={onOpenJobs}/>) : null}
+            {open && target ? (<DrawerBody key={`${kuId}:${target.world ?? ''}:${target.actionId ?? ''}`} target={{ ...target, kuId }} detailQuery={detailQuery} worldNames={worldNames} actions={actions} actionsLoading={actionsLoading} actionsError={actionsError} onRetryActions={onRetryActions} onOpenJobs={onOpenJobs}/>) : null}
         </Drawer>);
 }

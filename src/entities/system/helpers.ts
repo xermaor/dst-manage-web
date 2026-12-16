@@ -1,4 +1,5 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
+import { parseBackupDate } from '../backup/helpers.ts';
 export type ContainerStateTone = 'running' | 'pending' | 'stopped' | 'error' | 'warning' | 'unknown';
 export type AgentStatusTone = 'success' | 'error' | 'stopped' | 'unknown';
 export interface SystemErrorInfo {
@@ -387,7 +388,8 @@ export function normalizeRemoteBackupList(raw: unknown): RemoteBackup[] {
         backups.push({
             fileName,
             fileSize: numberField(item, 'fileSize'),
-            createTime: numberField(item, 'createTime'),
+            createTime: typeof item.createTime === 'string' || typeof item.createTime === 'number'
+                ? parseBackupDate(item.createTime)?.getTime() ?? 0 : 0,
         });
     }
     return backups.sort((a, b) => b.createTime - a.createTime);

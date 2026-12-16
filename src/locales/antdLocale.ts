@@ -1,8 +1,7 @@
 import type { Locale } from 'antd/es/locale';
 import enUS from 'antd/locale/en_US';
 import dayjs from 'dayjs';
-import type { SupportedLanguage } from './i18n';
-import { normalizeLanguage } from './i18n';
+import { normalizeLanguage, type SupportedLanguage } from '../shared/i18n/language';
 
 const antdLocales: Partial<Record<SupportedLanguage, Locale>> = { en: enUS };
 

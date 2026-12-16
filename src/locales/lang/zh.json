@@ -1,4 +1,10 @@
 {
+  "jobs.status.pending": "等待中",
+  "jobs.status.running": "运行中",
+  "jobs.status.succeeded": "已成功",
+  "jobs.status.failed": "失败",
+  "jobs.status.cancelled": "已取消",
+  "jobs.status.interrupted": "已中断",
   "page404.desc": "你访问的页面不存在或已被移动。",
   "page404.back": "返回首页",
   "nav.world": "世界",
@@ -61,8 +67,9 @@
   "operations.empty": "暂无操作任务",
   "operations.fetchError": "获取操作任务失败",
   "jobs.title": "任务列表",
+  "jobs.status.cancelling": "取消中",
   "jobs.cancel": "取消任务",
-  "jobs.cancelSuccess": "已取消任务",
+  "jobs.cancelSuccess": "已受理取消请求",
   "jobs.cancelError": "取消任务失败",
   "jobs.errorCode": "错误码",
   "jobs.startedAt": "开始时间",
@@ -95,6 +102,9 @@
   "state.loading": "加载中",
   "state.empty": "暂无数据",
   "state.error": "加载失败",
+  "confirm.risk.low": "低风险",
+  "confirm.risk.medium": "中风险",
+  "confirm.risk.high": "高风险",
   "confirm.high.placeholder": "请输入「{{text}}」以确认",
   "confirm.high.mismatch": "输入内容不匹配"
 }

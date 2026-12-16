@@ -54,7 +54,8 @@ export default defineConfig(({ mode }) => {
     server: {
       open: false,
       proxy: {
-        '/api': { target: apiProxy, changeOrigin: true },
+        // Keep the browser's Host (including the dev port) paired with Origin.
+        '/api': { target: apiProxy, changeOrigin: false },
         '/steam': { target: apiProxy, changeOrigin: true },
         '/hello': { target: apiProxy, changeOrigin: true },
       },

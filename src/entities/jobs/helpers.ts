@@ -1,7 +1,7 @@
 import { isRecord } from '../../shared/lib/guards.ts';
 import { jobSchema, jobStatusSchema, type Job, type JobStatus } from './schemas.ts';
 
-export const ACTIVE_JOB_STATUSES: readonly JobStatus[] = ['pending', 'running'];
+export const ACTIVE_JOB_STATUSES: readonly JobStatus[] = ['pending', 'running', 'cancelling'];
 
 export type JobStatusTone =
     | 'pending'
@@ -12,7 +12,7 @@ export type JobStatusTone =
     | 'stopped';
 
 export function isActiveJob(status: string): boolean {
-    return status === 'pending' || status === 'running';
+    return status === 'pending' || status === 'running' || status === 'cancelling';
 }
 
 export function countActiveJobs(jobs: readonly { status: string }[]): number {
@@ -29,6 +29,8 @@ export function jobStatusTone(status: JobStatus | string): JobStatusTone {
             return 'pending';
         case 'running':
             return 'running';
+        case 'cancelling':
+            return 'pending';
         case 'succeeded':
             return 'success';
         case 'failed':

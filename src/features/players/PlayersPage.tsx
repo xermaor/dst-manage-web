@@ -10,7 +10,7 @@ import JobProgressDrawer from '../../shared/ui/JobProgressDrawer';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { message } from '../../lib/feedback';
 import { jobsQueryKey } from '../../entities/jobs/queries';
-import { actionLabel, distinctWorlds, flattenOnlinePlayers, formatDateTime, getBatchableActions, playerRowKey, type OnlinePlayer, } from '../../entities/player/helpers';
+import { actionLabel, distinctWorlds, flattenOnlinePlayers, formatDateTime, getBatchableActions, isValidKuId, playerRowKey, type OnlinePlayer, } from '../../entities/player/helpers';
 import type { ActionMeta, OnlineResult, OperationResponse } from '../../entities/player/schemas';
 import { fetchWorlds, worldKeys } from '../../entities/world/queries';
 import AccessTab from '../rooms/AccessTab';
@@ -179,14 +179,14 @@ export default function PlayersPage() {
     const onlineErrorCount = onlineResult.errors.length;
     const worldLabel = worldFilter === 'all' ? tr("\u5168\u90E8\u4E16\u754C") : worldNames[worldFilter] || worldFilter;
     const handleOpenPlayer = (kuId: string, world?: string) => {
-        if (!kuId)
+        if (!isValidKuId(kuId))
             return;
-        setDetailTarget({ kuId, world });
+        setDetailTarget({ kuId: kuId.trim(), world });
     };
     const handleOpenAction = (kuId: string, world: string, actionId: string) => {
-        if (!kuId)
+        if (!isValidKuId(kuId))
             return;
-        setDetailTarget({ kuId, world, actionId });
+        setDetailTarget({ kuId: kuId.trim(), world, actionId });
     };
     const handleBatchSuccess = (response: OperationResponse) => {
         const hasSuccess = response.jobId !== null || response.results.some((item) => item.ok);

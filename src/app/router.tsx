@@ -18,6 +18,7 @@ const NotFoundPage = lazy(() => import('../features/errors/NotFoundPage.tsx'));
 const RoomPage = lazy(() => import('../features/rooms/RoomPage.tsx'));
 const WorldsPage = lazy(() => import('../features/worlds/WorldsPage.tsx'));
 const WorldDetailPage = lazy(() => import('../features/worlds/WorldDetailPage.tsx'));
+const WorldMapPage = lazy(() => import('../features/worlds/WorldMapPage.tsx'));
 const LuaJitPage = lazy(() => import('../features/luajit/LuaJitPage.tsx'));
 const PlayersPage = lazy(() => import('../features/players/PlayersPage.tsx'));
 const MonitorPage = lazy(() => import('../features/monitor/MonitorPage.tsx'));
@@ -25,7 +26,7 @@ const MonitorPlayersPage = lazy(() => import('../features/monitor/MonitorPlayers
 const ModsPage = lazy(() => import('../features/mods/ModsPage.tsx'));
 const ModDetailPage = lazy(() => import('../features/mods/ModDetailPage.tsx'));
 const BackupsPage = lazy(() => import('../features/backups/BackupsPage.tsx'));
-const PlayerLogsPage = lazy(() => import('../features/logs/PlayerLogsPage.tsx'));
+const PlayerLogsPage = lazy(() => import('../features/player-logs/PlayerLogsPage.tsx'));
 const SystemDiagnosticsPage = lazy(() => import('../features/system/SystemDiagnosticsPage.tsx'));
 const ContainerPage = lazy(() => import('../features/system/ContainerPage.tsx'));
 const AutomationPage = lazy(() => import('../features/system/AutomationPage.tsx'));
@@ -64,6 +65,7 @@ const AVAILABLE_NEW_TARGETS: RegExp[] = [
     /^\/room$/,
     /^\/room\/access$/,
     /^\/worlds$/,
+    /^\/world\/map$/,
     /^\/worlds\/[^/]+(\/[^/]+)?$/,
     /^\/system\/(luajit|diagnostics|container|automation|fl-patch|fleet|links|about|help|profile|jobs|kv|tasks|theme|config)$/,
     /^\/players$/,
@@ -167,7 +169,7 @@ const appRoutes: RouteObject[] = [
             { path: 'system/help', element: lazyElement(<HelpPage />) },
             { path: 'system/profile', element: lazyElement(<ProfilePage />) },
             { path: 'system/jobs', element: lazyElement(<JobsPage />) },
-            { path: 'system/tasks', element: <Navigate to="/system/jobs" replace /> },
+            { path: 'system/tasks', element: <Navigate to="/system/automation" replace /> },
             { path: 'system/theme', element: <Navigate to="/system/profile" replace /> },
             { path: 'system/kv', element: lazyElement(<KvPage />) },
             { path: 'system/config', element: lazyElement(<SystemConfigPage />) },
@@ -186,7 +188,7 @@ const appRoutes: RouteObject[] = [
             legacyAlias('world/levels', '/worlds'),
             legacyAlias('world/mod-selector', '/tools/mod-selector'),
             legacyAlias('world/preinstall', '/tools/preinstall'),
-            legacyAlias('world/map', '/worlds'),
+            { path: 'world/map', element: lazyElement(<WorldMapPage />) },
 
             legacyAlias('system', '/system/config'),
             legacyAlias('fleet', '/system/fleet'),

@@ -5,7 +5,7 @@ import { Alert, Button, Checkbox, Space, Tag, Tooltip, Typography, type TableCol
 import { CopyOutlined } from '@ant-design/icons';
 import DataTable from '../../shared/ui/DataTable';
 import StateView from '../../shared/ui/StateView';
-import { actionLabel, flattenOnlinePlayers, getQuickActions, playerRowKey, vitalPercent, vitalTone, type OnlinePlayer, } from '../../entities/player/helpers';
+import { actionLabel, flattenOnlinePlayers, getQuickActions, isValidKuId, playerRowKey, vitalPercent, vitalTone, type OnlinePlayer, } from '../../entities/player/helpers';
 import type { ActionMeta, OnlineResult, PlayerSnapshot } from '../../entities/player/schemas';
 import PlayerBadges from './PlayerBadges';
 import { describePlayerError } from './errors';
@@ -73,6 +73,8 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
     const selectedSet = useMemo(() => new Set(selectedKeys.map((key) => String(key))), [selectedKeys]);
     const visibleSelectedKeys = useMemo(() => resolvePlayerKey(selectedKeys, players), [selectedKeys, players]);
     const togglePlayer = (player: OnlinePlayer, checked: boolean) => {
+        if (!isValidKuId(player.kuId))
+            return;
         const key = playerRowKey(player);
         const next = new Set(visibleSelectedKeys);
         if (checked)
@@ -91,11 +93,14 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
         return (<StateView status="error" title={tr("\u8BFB\u53D6\u5728\u7EBF\u73A9\u5BB6\u5931\u8D25")} description={errorInfo?.message} requestId={errorInfo?.requestId} onRetry={() => void onlineQuery.refetch()}/>);
     }
     const handleRowEvent = (player: OnlinePlayer, event: MouseEvent<HTMLElement>) => {
+        const kuId = isValidKuId(player.kuId) ? player.kuId.trim() : '';
+        if (!kuId)
+            return;
         const target = event.target as HTMLElement | null;
         if (target?.closest('button, a, input, .ant-checkbox-wrapper, .ant-typography-copy, .ant-select, .ant-dropdown-trigger')) {
             return;
         }
-        onOpenPlayer(player.kuId, player.worldUuid);
+        onOpenPlayer(kuId, player.worldUuid);
     };
     const columns: TableColumnsType<OnlinePlayer> = [
         {
@@ -111,17 +116,20 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
             title: tr("\u73A9\u5BB6"),
             key: 'player',
             width: 230,
-            render: (_: unknown, record) => (<Space orientation="vertical" size={2} className={styles.playerCell}>
+            render: (_: unknown, record) => {
+                const kuId = isValidKuId(record.kuId) ? record.kuId.trim() : '';
+                return (<Space orientation="vertical" size={2} className={styles.playerCell}>
                     <Typography.Text strong>{record.name || tr("\u672A\u547D\u540D\u73A9\u5BB6")}</Typography.Text>
-                    <span onClick={stopRowClick}>
-                        <Typography.Text code copyable={{ text: record.kuId }}>
-                            {record.kuId}
-                        </Typography.Text>
-                    </span>
+                    {kuId ? (<span onClick={stopRowClick}>
+                            <Typography.Text code copyable={{ text: kuId }}>
+                                {kuId}
+                            </Typography.Text>
+                        </span>) : (<Typography.Text type="secondary">{tr("\u65E0 KuId")}</Typography.Text>)}
                     {record.steamId ? (<Typography.Text type="secondary" className={styles.monoSmall}>
                             SteamID: {record.steamId}
                         </Typography.Text>) : null}
-                </Space>),
+                </Space>);
+            },
         },
         {
             title: tr("\u4E16\u754C"),
@@ -145,20 +153,25 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
             title: tr("\u5FEB\u6377\u64CD\u4F5C"),
             key: 'actions',
             width: 260,
-            render: (_: unknown, record) => (<Space size={4} wrap>
+            render: (_: unknown, record) => {
+                const kuId = isValidKuId(record.kuId) ? record.kuId.trim() : '';
+                return (<Space size={4} wrap>
                     {quickActions.length === 0 ? (<Typography.Text type="secondary">—</Typography.Text>) : (quickActions.map((meta) => (<Tooltip key={meta.id} title={actionLabel(meta)}>
-                                <Button size="small" onClick={(event) => {
+                                <Button size="small" disabled={!kuId} onClick={(event) => {
                         event.stopPropagation();
-                        onOpenAction(record.kuId, record.worldUuid, meta.id);
+                        if (kuId)
+                            onOpenAction(kuId, record.worldUuid, meta.id);
                     }}>
                                     {QUICK_LABELS[meta.id] ?? actionLabel(meta)}
                                 </Button>
                             </Tooltip>)))}
-                    <Button size="small" type="link" icon={<CopyOutlined />} onClick={(event) => {
+                    <Button size="small" type="link" icon={<CopyOutlined />} disabled={!kuId} onClick={(event) => {
                     event.stopPropagation();
-                    onOpenPlayer(record.kuId, record.worldUuid);
+                    if (kuId)
+                        onOpenPlayer(kuId, record.worldUuid);
                 }}>{tr("\u8BE6\u60C5")}</Button>
-                </Space>),
+                </Space>);
+            },
         },
     ];
     return (<div className={styles.tabStack}>
@@ -174,16 +187,22 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
             <DataTable<OnlinePlayer> rowKey={playerRowKey} columns={columns} dataSource={players} loading={onlineQuery.isFetching && !onlineQuery.isLoading} pagination={{ pageSize: 20, showSizeChanger: true }} rowSelection={{
             selectedRowKeys: visibleSelectedKeys,
             onChange: (keys) => onSelectedKeysChange(keys),
-        }} onRow={(record) => ({
-            onClick: (event) => handleRowEvent(record, event),
-            style: { cursor: 'pointer' },
-        })} emptyTitle={tr("\u5F53\u524D\u6CA1\u6709\u5728\u7EBF\u73A9\u5BB6")} emptyDescription={errors.length > 0
+            getCheckboxProps: (record) => ({ disabled: !isValidKuId(record.kuId) }),
+        }} onRow={(record) => {
+            const clickable = isValidKuId(record.kuId);
+            return {
+                onClick: clickable ? (event) => handleRowEvent(record, event) : undefined,
+                style: { cursor: clickable ? 'pointer' : 'default' },
+            };
+        }} emptyTitle={tr("\u5F53\u524D\u6CA1\u6709\u5728\u7EBF\u73A9\u5BB6")} emptyDescription={errors.length > 0
             ? tr("\u90E8\u5206\u4E16\u754C\u5FEB\u7167\u8BFB\u53D6\u5931\u8D25\uFF0C\u65E0\u6CD5\u786E\u5B9A\u662F\u5426\u8FD8\u6709\u5728\u7EBF\u73A9\u5BB6\u3002") : tr("\u672A\u53D1\u73B0\u5728\u7EBF\u73A9\u5BB6\uFF1B\u53EF\u5207\u6362\u4E16\u754C\u7B5B\u9009\u6216\u7A0D\u540E\u5237\u65B0\u3002")} renderMobileCard={(record) => {
             const key = playerRowKey(record);
-            return (<div className={styles.mobilePlayerCard} onClick={(event) => handleRowEvent(record, event)}>
+            const kuId = isValidKuId(record.kuId) ? record.kuId.trim() : '';
+            const clickable = Boolean(kuId);
+            return (<div className={styles.mobilePlayerCard} style={{ cursor: clickable ? 'pointer' : 'default' }} onClick={clickable ? (event) => handleRowEvent(record, event) : undefined}>
                             <div className={styles.mobilePlayerHead}>
                                 <span onClick={stopRowClick}>
-                                    <Checkbox checked={selectedSet.has(key)} onChange={(event) => togglePlayer(record, event.target.checked)}/>
+                                    <Checkbox checked={selectedSet.has(key)} disabled={!kuId} onChange={(event) => togglePlayer(record, event.target.checked)}/>
                                 </span>
                                 <Space size={6} wrap>
                                     <Typography.Text strong>{record.name || tr("\u672A\u547D\u540D\u73A9\u5BB6")}</Typography.Text>
@@ -192,17 +211,18 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
                                 <Typography.Text type="secondary">
                                     {worldNames[record.worldUuid] || record.worldUuid}{tr("\u00B7 \u7B2C")}{Math.floor(record.day)}{tr("\u5929")}</Typography.Text>
                             </div>
-                            <span onClick={stopRowClick}>
-                                <Typography.Text code copyable={{ text: record.kuId }}>
-                                    {record.kuId}
-                                </Typography.Text>
-                            </span>
+                            {kuId ? (<span onClick={stopRowClick}>
+                                    <Typography.Text code copyable={{ text: kuId }}>
+                                        {kuId}
+                                    </Typography.Text>
+                                </span>) : (<Typography.Text type="secondary">{tr("\u65E0 KuId")}</Typography.Text>)}
                             <PlayerBadges snapshot={record} online/>
                             <CompactVitals snapshot={record}/>
                             <Space size={4} wrap>
-                                {quickActions.map((meta) => (<Button key={meta.id} size="small" onClick={(event) => {
+                                {quickActions.map((meta) => (<Button key={meta.id} size="small" disabled={!kuId} onClick={(event) => {
                         event.stopPropagation();
-                        onOpenAction(record.kuId, record.worldUuid, meta.id);
+                        if (kuId)
+                            onOpenAction(kuId, record.worldUuid, meta.id);
                     }}>
                                         {QUICK_LABELS[meta.id] ?? actionLabel(meta)}
                                     </Button>))}

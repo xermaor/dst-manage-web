@@ -21,6 +21,7 @@ const JOB_STATUS_OPTIONS = [
     { value: '', label: tr("\u5168\u90E8\u72B6\u6001") },
     { value: 'pending', label: tr("\u7B49\u5F85\u4E2D") },
     { value: 'running', label: tr("\u8FD0\u884C\u4E2D") },
+    { value: 'cancelling', label: tr("\u53D6\u6D88\u4E2D") },
     { value: 'succeeded', label: tr("\u6210\u529F") },
     { value: 'failed', label: tr("\u5931\u8D25") },
     { value: 'cancelled', label: tr("\u5DF2\u53D6\u6D88") },
@@ -29,6 +30,7 @@ const JOB_STATUS_OPTIONS = [
 const JOB_STATUS_LABELS: Record<string, string> = {
     pending: tr("\u7B49\u5F85\u4E2D"),
     running: tr("\u8FD0\u884C\u4E2D"),
+    cancelling: tr("\u53D6\u6D88\u4E2D"),
     succeeded: tr("\u6210\u529F"),
     failed: tr("\u5931\u8D25"),
     cancelled: tr("\u5DF2\u53D6\u6D88"),

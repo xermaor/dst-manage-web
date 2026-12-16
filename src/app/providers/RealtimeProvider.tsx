@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useUserStore } from '../../store/useUserStore';
 import { MonitorStream, type MonitorStreamState, type SseEnvelope } from '../../shared/api/sse';
 
 export type RealtimeConnectionState = MonitorStreamState | 'idle';
@@ -32,18 +33,10 @@ const MONITOR_TOPICS = [
     'system',
 ];
 
-function hasStoredSession(): boolean {
-    try {
-        return Boolean(localStorage.getItem('token') || localStorage.getItem('user'));
-    } catch {
-        return false;
-    }
-}
-
 export function RealtimeProvider({ children }: { children: ReactNode }) {
     const location = useLocation();
     const [streamState, setStreamState] = useState<RealtimeConnectionState>('idle');
-    const [storageTick, setStorageTick] = useState(0);
+    const authenticated = useUserStore((state) => state.user !== null);
     const handlersRef = useRef(new Map<string, Set<RealtimeTopicHandler>>());
 
     const subscribe = useCallback((topic: string, handler: RealtimeTopicHandler) => {
@@ -59,16 +52,19 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        const onStorage = () => setStorageTick((value) => value + 1);
+        const onStorage = (event: StorageEvent) => {
+            if (authenticated && (event.key === 'user' || event.key === null)) {
+                void useUserStore.getState().fetchUser();
+            }
+        };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
-    }, []);
+    }, [authenticated]);
 
     // Re-evaluate on route changes so login/logout toggles the connection without extra state wiring.
     const isAuthPath = location.pathname.startsWith('/login') || location.pathname.startsWith('/init');
-    const enabled = hasStoredSession() && !isAuthPath;
+    const enabled = authenticated && !isAuthPath;
     const streamSupported = typeof EventSource !== 'undefined';
-    void storageTick;
 
     useEffect(() => {
         if (!enabled || !streamSupported) return;

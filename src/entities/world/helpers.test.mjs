@@ -18,6 +18,7 @@ import {
     normalizeEtag,
     parseConsoleHistory,
     parseLogEventData,
+    parseLogSnapshotData,
     parseStreamErrorMessage,
     worldStatusTone,
     worldTypeOf,
@@ -112,7 +113,24 @@ test('log line append caps the ring buffer at the requested size', () => {
     assert.deepEqual(zeroBuffer.toArray(), []);
 });
 
-test('log event parsing and filtering', () => {
+test('log snapshot and event parsing', () => {
+    assert.deepEqual(parseLogSnapshotData('{"worldUuid":"Master","path":"/tmp/log.txt","lines":["a","b"],"totalBytes":42,"updatedAt":"2026-12-16T10:00:00Z"}'), {
+        lines: ['a', 'b'],
+        path: '/tmp/log.txt',
+        totalBytes: 42,
+        updatedAt: '2026-12-16T10:00:00Z',
+    });
+    assert.deepEqual(parseLogSnapshotData({ lines: ['x', 3] }), {
+        lines: ['x'],
+        path: '',
+        totalBytes: 0,
+        updatedAt: null,
+    });
+    assert.equal(parseLogSnapshotData('not json'), null);
+    assert.equal(parseLogSnapshotData('{}'), null);
+    assert.equal(parseLogSnapshotData({ lines: 'nope' }), null);
+    assert.equal(parseLogSnapshotData(null), null);
+
     assert.equal(parseLogEventData('{"line":"hello"}'), 'hello');
     assert.equal(parseLogEventData('{"line":""}'), '');
     assert.equal(parseLogEventData('not json'), null);

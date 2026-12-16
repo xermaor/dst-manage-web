@@ -48,6 +48,20 @@ function envelopePayload(envelopeInput: unknown): unknown {
         return envelopeInput.payload;
     return envelopeInput;
 }
+function isStaleMonitorFrame(base: MonitorSnapshot, env: Partial<SseEnvelope>, topic: string): boolean {
+    const incomingEpoch = typeof env.epoch === 'string' && env.epoch ? env.epoch : undefined;
+    const incomingSeq = typeof env.seq === 'number' && Number.isFinite(env.seq) ? env.seq : undefined;
+    if (!incomingEpoch || !base.epoch)
+        return false;
+    const isSnapshot = topic === 'snapshot';
+    if (incomingEpoch !== base.epoch)
+        return !isSnapshot;
+    if (incomingSeq === undefined || topic === 'reset' || topic === 'ready')
+        return false;
+    if (isSnapshot)
+        return incomingSeq < base.seq;
+    return incomingSeq <= base.seq;
+}
 function snapshotFromRaw(raw: unknown): MonitorSnapshot | null {
     const parsed = monitorSnapshotSchema.safeParse(raw);
     if (parsed.success)
@@ -299,10 +313,18 @@ export function applySseEventToSnapshot(snapshot: MonitorSnapshot | undefined, t
         return base;
     if (topic === 'snapshot') {
         const parsed = snapshotFromRaw(payload);
-        if (parsed)
+        if (parsed) {
+            const candidateEpoch = parsed.epoch || (typeof env.epoch === 'string' ? env.epoch : '');
+            if (snapshot && base.epoch && candidateEpoch === base.epoch && parsed.seq < base.seq)
+                return base;
             return parsed;
+        }
+        if (snapshot && isStaleMonitorFrame(base, env, topic))
+            return base;
         return { ...base, ...meta };
     }
+    if (snapshot && isStaleMonitorFrame(base, env, topic))
+        return base;
     if (topic === 'world') {
         return { ...mergeWorld(base, payload, meta.ts), ...meta };
     }

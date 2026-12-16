@@ -38,6 +38,8 @@ export const worldSchema = z
         playersOnline: finiteNumber(0),
         modsEnabled: finiteNumber(0),
         runtimeMode: stringValue('game'),
+        lastRuntimeMode: stringValue(''),
+        actualMode: z.string().nullish().catch(null).transform((value) => value ?? null),
         exists: booleanValue(true),
     })
     .loose();
@@ -97,6 +99,7 @@ export const templateSchema = z
         name: stringValue(''),
         path: stringValue(''),
         isMaster: booleanValue(false),
+        canApply: booleanValue(false),
         description: stringValue(''),
     })
     .loose();

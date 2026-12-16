@@ -37,19 +37,21 @@ function validJob(overrides = {}) {
     };
 }
 
-test('countActiveJobs counts pending and running jobs only', () => {
+test('countActiveJobs counts pending, running and cancelling jobs only', () => {
     const jobs = [
         { status: 'pending' },
         { status: 'running' },
+        { status: 'cancelling' },
         { status: 'succeeded' },
         { status: 'failed' },
         { status: 'cancelled' },
         { status: 'interrupted' },
     ];
-    assert.equal(countActiveJobs(jobs), 2);
+    assert.equal(countActiveJobs(jobs), 3);
     assert.equal(countActiveJobs([]), 0);
     assert.equal(isActiveJob('pending'), true);
     assert.equal(isActiveJob('running'), true);
+    assert.equal(isActiveJob('cancelling'), true);
     assert.equal(isActiveJob('succeeded'), false);
     assert.equal(isActiveJob('unknown'), false);
 });
@@ -57,6 +59,7 @@ test('countActiveJobs counts pending and running jobs only', () => {
 test('jobStatusTone maps each job status to a pill tone', () => {
     assert.equal(jobStatusTone('pending'), 'pending');
     assert.equal(jobStatusTone('running'), 'running');
+    assert.equal(jobStatusTone('cancelling'), 'pending');
     assert.equal(jobStatusTone('succeeded'), 'success');
     assert.equal(jobStatusTone('failed'), 'error');
     assert.equal(jobStatusTone('cancelled'), 'cancelled');

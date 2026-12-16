@@ -110,7 +110,9 @@ export default function JobProgressDrawer({ open, onClose }: JobProgressDrawerPr
                             ? 'exception'
                             : job.status === 'succeeded'
                                 ? 'success'
-                                : 'normal';
+                                : job.status === 'running' || job.status === 'cancelling'
+                                    ? 'active'
+                                    : 'normal';
                         const errorLine = job.error || job.errorCode;
 
                         return (

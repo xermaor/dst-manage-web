@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStreamUrl, nextBackoff, parseCursor } from './sse.ts';
+import { buildStreamUrl, isStaleCursor, nextBackoff, parseCursor } from './sse.ts';
 
 test('parseCursor parses epoch:seq and rejects invalid cursors', () => {
     assert.deepEqual(parseCursor('e1:123'), { epoch: 'e1', seq: 123 });
@@ -14,6 +14,18 @@ test('parseCursor parses epoch:seq and rejects invalid cursors', () => {
     assert.equal(parseCursor('e1:-1'), null);
     assert.equal(parseCursor(':12'), null);
     assert.equal(parseCursor('e1:'), null);
+});
+
+test('isStaleCursor rejects replayed/monotonic regressions but allows control refreshes', () => {
+    assert.equal(isStaleCursor('e1:5', 'e1:4'), true);
+    assert.equal(isStaleCursor('e1:5', 'e1:5'), true);
+    assert.equal(isStaleCursor('e1:5', 'e1:6'), false);
+    assert.equal(isStaleCursor('e1:5', 'e2:1'), false);
+    assert.equal(isStaleCursor(null, 'e1:1'), false);
+    assert.equal(isStaleCursor('e1:5', 'bad'), false);
+    // Control frames may repeat the current sequence, but never move backwards.
+    assert.equal(isStaleCursor('e1:5', 'e1:5', true), false);
+    assert.equal(isStaleCursor('e1:5', 'e1:4', true), true);
 });
 
 test('nextBackoff grows exponentially, caps at 15s, and is deterministic with injected random', () => {

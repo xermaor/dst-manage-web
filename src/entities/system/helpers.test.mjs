@@ -207,6 +207,16 @@ test('normalizeAgentStatus reads cluster levels and capabilities', () => {
     assert.equal(empty.clusterName, '');
 });
 
+test('remote backups sort RFC3339 and epoch times on one millisecond timeline', () => {
+    const backups = normalizeRemoteBackupList([
+        { fileName: 'old.zip', createTime: '2026-01-01T08:00:00+08:00' },
+        { fileName: 'bad.zip', createTime: 'unknown' },
+        { fileName: 'latest.zip', createTime: 1767225602 },
+        { fileName: 'middle.zip', createTime: 1767225601000 },
+    ]);
+    assert.deepEqual(backups.map(({ createTime }) => createTime), [1767225602000, 1767225601000, 1767225600000, 0]);
+});
+
 test('normalizeRemoteBackupList sorts newest first and handles arrays', () => {
     const backups = normalizeRemoteBackupList([
         { fileName: 'old.zip', fileSize: 100, createTime: 1000 },

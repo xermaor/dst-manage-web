@@ -9,10 +9,11 @@ import StatusPill from '../../shared/ui/StatusPill';
 import { describeSystemError, formatDateTime, formatUptime, } from '../../entities/system/helpers';
 import { fetchDiagnostics, systemKeys } from '../../entities/system/api';
 import styles from './system.module.css';
-const JOB_STATUS_ORDER = ['pending', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted'] as const;
+const JOB_STATUS_ORDER = ['pending', 'running', 'cancelling', 'succeeded', 'failed', 'cancelled', 'interrupted'] as const;
 const JOB_STATUS_LABELS: Record<string, string> = {
     pending: tr("\u7B49\u5F85\u4E2D"),
     running: tr("\u8FD0\u884C\u4E2D"),
+    cancelling: tr("\u53D6\u6D88\u4E2D"),
     succeeded: tr("\u6210\u529F"),
     failed: tr("\u5931\u8D25"),
     cancelled: tr("\u5DF2\u53D6\u6D88"),

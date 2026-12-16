@@ -206,8 +206,49 @@
     color: var(--text-secondary);
 }
 
-.mapPlaceholder {
-    padding: var(--space-6) var(--space-4);
+.mapToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.mapMeta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.mapWorldSelect {
+    min-width: 220px;
+}
+
+.mapPreview {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: auto;
+    max-height: 70vh;
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.mapPreview a {
+    display: block;
+    max-width: 100%;
+}
+
+.mapImage {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
 }
 
 .logsToolbar {

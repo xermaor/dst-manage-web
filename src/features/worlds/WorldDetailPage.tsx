@@ -258,7 +258,7 @@ export default function WorldDetailPage() {
         {
             key: 'map',
             label: TAB_LABELS.map,
-            children: <WorldMapTab />,
+            children: <WorldMapTab key={uuid} uuid={uuid} active={activeTab === 'map'}/>,
         },
         {
             key: 'logs',

@@ -1,4 +1,10 @@
 {
+  "jobs.status.pending": "Pending",
+  "jobs.status.running": "Running",
+  "jobs.status.succeeded": "Succeeded",
+  "jobs.status.failed": "Failed",
+  "jobs.status.cancelled": "Cancelled",
+  "jobs.status.interrupted": "Interrupted",
   "page404.desc": "The page you requested does not exist or has moved.",
   "page404.back": "Back to dashboard",
   "nav.world": "World",
@@ -61,8 +67,9 @@
   "operations.empty": "No operation jobs",
   "operations.fetchError": "Failed to load operation jobs",
   "jobs.title": "Tasks",
+  "jobs.status.cancelling": "Cancelling",
   "jobs.cancel": "Cancel task",
-  "jobs.cancelSuccess": "Task cancelled",
+  "jobs.cancelSuccess": "Cancellation request accepted",
   "jobs.cancelError": "Failed to cancel task",
   "jobs.errorCode": "Error code",
   "jobs.startedAt": "Started At",
@@ -95,6 +102,9 @@
   "state.loading": "Loading",
   "state.empty": "No data",
   "state.error": "Failed to load",
+  "confirm.risk.low": "Low risk",
+  "confirm.risk.medium": "Medium risk",
+  "confirm.risk.high": "High risk",
   "confirm.high.placeholder": "Type \"{{text}}\" to confirm",
   "confirm.high.mismatch": "Confirmation text does not match"
 }

@@ -16,6 +16,7 @@ import {
     getBatchableActions,
     getQuickActions,
     isConfirmTextSatisfied,
+    isValidKuId,
     normalizeOnlineResult,
     operationStatusTone,
     playerBadges,
@@ -381,6 +382,23 @@ test('normalizeOnlineResult accepts aggregate and single-world shapes defensivel
 
     const malformed = normalizeOnlineResult('nope');
     assert.deepEqual(malformed, { worlds: [], errors: [], requestedAt: '' });
+});
+
+test('isValidKuId mirrors server KuID rules', () => {
+    assert.equal(isValidKuId('KU_1'), true);
+    assert.equal(isValidKuId(' KU_Alice_01 '), true);
+    assert.equal(isValidKuId('KU_' + 'a'.repeat(61)), true);
+    assert.equal(isValidKuId('KU_' + 'a'.repeat(62)), false);
+    assert.equal(isValidKuId(''), false);
+    assert.equal(isValidKuId('   '), false);
+    assert.equal(isValidKuId('KU_'), false);
+    assert.equal(isValidKuId('ku_1'), false);
+    assert.equal(isValidKuId('KU_1-2'), false);
+    assert.equal(isValidKuId('76561198000000000'), false);
+    assert.equal(isValidKuId('Alice'), false);
+    assert.equal(isValidKuId(null), false);
+    assert.equal(isValidKuId(undefined), false);
+    assert.equal(isValidKuId(123), false);
 });
 
 test('operationStatusTone maps statuses and playerBadges derives roles/status flags', () => {
