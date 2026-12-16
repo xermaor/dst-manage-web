@@ -9,6 +9,7 @@ import { CONFIG_FIELD_LABELS, draftFromConfig, extractConfigUpdate, type RoomCon
 import type { RoomConfig } from '../../entities/room/schemas';
 import { useRoomConfigQuery, useUpdateRoomConfigMutation } from './hooks';
 import { describeRoomError, extractFieldErrors, isVersionConflict } from './errorUtils';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import styles from './RoomPage.module.css';
 interface ConfigBaseline {
     config: RoomConfig;
@@ -104,6 +105,7 @@ export default function ConfigTab() {
             clearToken,
         });
     }, [baseline, draft, tokenInput, clearToken]);
+    useDialogDraft(diffResult.changedFields.length > 0, updateMutation.isPending);
     const handleReloadLatest = useCallback(async () => {
         if (updateMutation.isPending)
             return;

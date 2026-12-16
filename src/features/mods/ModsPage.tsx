@@ -1,7 +1,9 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { useModWorkspace } from './useModWorkspace';
 import { Alert, Button, Card, Descriptions, Drawer, Input, Modal, Select, Space, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
 import { CloudDownloadOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, ToolOutlined, } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
@@ -14,7 +16,6 @@ import { message } from '../../lib/feedback';
 import { formatModTime, modStatusMeta, normalizeCatalogModId, type CatalogEntry, type DiagnosticIssue, type ModInfo, type ModSearchItem, type ModUpdateCandidate, type UgcModItem, } from '../../entities/mod/helpers';
 import { addModInfoFile, deleteAllWorkshopMods, deleteUgcMod, fetchModCatalog, fetchModDiagnostics, fetchModUpdates, fetchSubscribedMods, fetchUgcMods, installCatalogMod, installWorkshopMod, modKeys, removeMod, repairModDownload, searchWorkshopMods, updateAllModInfos, updateMod, } from '../../entities/mod/queries';
 import styles from './mods.module.css';
-type ModsTab = 'subscribed' | 'catalog' | 'search' | 'updates' | 'diagnostics' | 'ugc';
 interface ConfirmTarget {
     kind: 'remove' | 'repair';
     mod?: ModInfo;
@@ -36,9 +37,8 @@ function errorRequestId(error: unknown): string | undefined {
 }
 export default function ModsPage() {
     const queryClient = useQueryClient();
-    const [searchParams] = useSearchParams();
-    const levelContext = searchParams.get('level')?.trim() || '';
-    const [activeTab, setActiveTab] = useState<ModsTab>('subscribed');
+    const { currentWorld, uuid, worlds, loading, activeTab, changeTab, detailLink } = useModWorkspace();
+    const worldLabel = currentWorld?.name && currentWorld.name !== uuid ? `${currentWorld.name} (${uuid})` : uuid;
     // Subscribed mods state
     const [filter, setFilter] = useState('');
     const [filterDraft, setFilterDraft] = useState('');
@@ -63,14 +63,7 @@ export default function ModsPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchPage, setSearchPage] = useState(1);
     const [searchPageSize, setSearchPageSize] = useState(12);
-    // Diagnostics state
-    const [levelDraft, setLevelDraft] = useState(levelContext || 'Master');
-    const [levelName, setLevelName] = useState(levelContext || 'Master');
-    // UGC cache state
-    const [ugcLevelDraft, setUgcLevelDraft] = useState(levelContext || 'Master');
-    const [ugcLevel, setUgcLevel] = useState(levelContext || 'Master');
-    const [ugcDeleteTarget, setUgcDeleteTarget] = useState<UgcModItem | null>(null);
-    const [ugcDeleteAllOpen, setUgcDeleteAllOpen] = useState(false);
+    const [deleteAllOpen, setDeleteAllOpen] = useState(false);
     const invalidateMods = () => {
         void queryClient.invalidateQueries({ queryKey: modKeys.all });
     };
@@ -104,19 +97,13 @@ export default function ModsPage() {
         enabled: activeTab === 'updates',
         staleTime: 0,
     });
+    // The mod endpoints call the shard directory `levelName`; World.name is a display label.
     const diagnosticsQuery = useQuery({
-        queryKey: modKeys.diagnostics(levelName),
-        queryFn: ({ signal }) => fetchModDiagnostics(levelName, signal),
-        enabled: activeTab === 'diagnostics' && levelName.trim().length > 0,
-    });
-    const ugcQuery = useQuery({
-        queryKey: modKeys.ugc(ugcLevel),
-        queryFn: ({ signal }) => fetchUgcMods(ugcLevel, signal),
-        enabled: activeTab === 'ugc' && ugcLevel.trim().length > 0,
+        queryKey: modKeys.diagnostics(uuid),
+        queryFn: ({ signal }) => fetchModDiagnostics(uuid, signal),
+        enabled: activeTab === 'diagnostics' && Boolean(uuid),
         staleTime: 0,
-        retry: false,
     });
-    const ugcItems = ugcQuery.data ?? [];
     const runModUpdate = async (mod: ModInfo) => {
         setBusyModId(mod.modId);
         try {
@@ -230,21 +217,6 @@ export default function ModsPage() {
             setManualSubmitting(false);
         }
     };
-    const handleDeleteUgc = async () => {
-        if (!ugcDeleteTarget)
-            return;
-        try {
-            await deleteUgcMod(ugcLevel, ugcDeleteTarget.workshopId);
-        }
-        catch (error) {
-            message.error(errorText(error, tr("删除 UGC 模组失败")));
-            throw error;
-        }
-        message.success(trTpl("已删除 UGC 模组 {0}", ugcDeleteTarget.name || ugcDeleteTarget.workshopId));
-        setUgcDeleteTarget(null);
-        invalidateMods();
-        void ugcQuery.refetch();
-    };
     const handleDeleteAllWorkshop = async () => {
         try {
             await deleteAllWorkshopMods();
@@ -255,7 +227,6 @@ export default function ModsPage() {
         }
         message.success(tr("已删除全部 Workshop 模组"));
         invalidateMods();
-        void ugcQuery.refetch();
     };
     const handleSearchSubmit = (value: string) => {
         const trimmed = value.trim();
@@ -374,7 +345,7 @@ export default function ModsPage() {
             key: 'actions',
             width: 150,
             render: (_, entry) => (<Space size={4}>
-                    {entry.installed ? (<Link to={`/mods/add/${encodeURIComponent(normalizeCatalogModId(entry.modId))}`}>
+                    {entry.installed ? (<Link to={detailLink(normalizeCatalogModId(entry.modId))}>
                             <Button size="small" type="link">{tr("\u8BE6\u60C5")}</Button>
                         </Link>) : (<Button size="small" type="primary" icon={<CloudDownloadOutlined />} loading={installingModId === entry.modId} onClick={() => void runInstallCatalog(entry)}>{tr("\u5B89\u88C5")}</Button>)}
                 </Space>),
@@ -508,6 +479,7 @@ export default function ModsPage() {
                     <Button loading={updatingAll} onClick={() => void handleUpdateAll()}>{tr("\u5237\u65B0\u5168\u90E8\u5143\u6570\u636E")}</Button>
                     <Button icon={<ToolOutlined />} onClick={() => setConfirmTarget({ kind: 'repair' })}>{tr("\u4FEE\u590D\u4E0B\u8F7D\u5E93")}</Button>
                     <Button icon={<PlusOutlined />} onClick={() => setManualOpen(true)}>{tr("\u624B\u52A8\u6DFB\u52A0")}</Button>
+                    <Button danger icon={<DeleteOutlined />} onClick={() => setDeleteAllOpen(true)}>{tr("删除全部 Workshop 模组")}</Button>
                 </Space>
             </div>
 
@@ -575,7 +547,7 @@ export default function ModsPage() {
                                 {entry.description || tr("\u6682\u65E0\u7B80\u4ECB")}
                             </Typography.Text>
                             <div className={styles.mobileActions}>
-                                {entry.installed ? (<Link to={`/mods/add/${encodeURIComponent(normalizeCatalogModId(entry.modId))}`}>
+                                {entry.installed ? (<Link to={detailLink(normalizeCatalogModId(entry.modId))}>
                                         <Button size="small">{tr("\u8BE6\u60C5")}</Button>
                                     </Link>) : (<Button size="small" type="primary" loading={installingModId === entry.modId} onClick={() => void runInstallCatalog(entry)}>{tr("\u5B89\u88C5")}</Button>)}
                             </div>
@@ -656,6 +628,7 @@ export default function ModsPage() {
                             </div>)}/>
                 </>) : null}
         </div>);
+    const diagnosticModId = (id: string) => /^\d+$/.test(id) ? <Link to={detailLink(id)}>{id}</Link> : id;
     const diagnosticsColumns: TableColumnsType<DiagnosticIssue> = [
         {
             title: tr("\u7EA7\u522B"),
@@ -679,7 +652,7 @@ export default function ModsPage() {
             dataIndex: 'modId',
             key: 'modId',
             width: 120,
-            render: (value?: string) => value || '—',
+            render: (value?: string) => value ? diagnosticModId(value) : '—',
         },
         {
             title: tr("\u8BF4\u660E"),
@@ -687,20 +660,21 @@ export default function ModsPage() {
             key: 'message',
         },
     ];
-    const diagnosticsTab = (<div className={styles.tabContent}>
+    const missingWorld = loading ? <StateView status="loading" rows={4}/> : (
+        <StateView status="empty" title={worlds.length ? tr("请选择世界") : tr("暂无世界")}
+            action={<Link to={workspaceLinks.worlds()}>{tr("前往世界管理")}</Link>}/>
+    );
+    const diagnosticsTab = !uuid ? missingWorld : (<div className={styles.tabContent}>
             <div className={styles.toolbar}>
-                <div className={styles.toolbarGroup}>
-                    <Input value={levelDraft} onChange={(event) => setLevelDraft(event.target.value)} placeholder={tr("\u4E16\u754C\u540D\u79F0\uFF08levelName\uFF09\uFF0C\u4F8B\u5982 Master \u6216 Caves")} className={styles.searchInput}/>
-                    <Button type="primary" onClick={() => setLevelName(levelDraft.trim())} disabled={levelDraft.trim().length === 0}>{tr("\u5F00\u59CB\u8BCA\u65AD")}</Button>
-                </div>
-                <Button icon={<ReloadOutlined />} onClick={() => void diagnosticsQuery.refetch()} loading={diagnosticsQuery.isFetching && !diagnosticsQuery.isLoading} disabled={!levelName}>{tr("\u91CD\u65B0\u8BCA\u65AD")}</Button>
+                <Typography.Text strong>{tr("当前世界：")}{worldLabel}</Typography.Text>
+                <Button icon={<ReloadOutlined />} onClick={() => void diagnosticsQuery.refetch()} loading={diagnosticsQuery.isFetching && !diagnosticsQuery.isLoading}>{tr("重新诊断")}</Button>
             </div>
 
-            {!levelName ? (<StateView status="empty" title={tr("\u8BF7\u9009\u62E9\u6216\u8F93\u5165\u4E16\u754C\u540D\u79F0")}/>) : diagnosticsQuery.isLoading ? (<StateView status="loading" rows={5}/>) : diagnosticsQuery.isError ? (<StateView status="error" title={tr("\u6A21\u7EC4\u8BCA\u65AD\u5931\u8D25")} description={errorText(diagnosticsQuery.error, tr("\u6A21\u7EC4\u8BCA\u65AD\u5931\u8D25"))} requestId={errorRequestId(diagnosticsQuery.error)} onRetry={() => void diagnosticsQuery.refetch()}/>) : diagnosticsReport ? (<>
-                    <Alert type={diagnosticsReport.healthy ? 'success' : diagnosticsReport.issues.some((issue) => issue.severity === 'error') ? 'error' : 'warning'} showIcon title={diagnosticsReport.healthy ? tr("\u914D\u7F6E\u68C0\u67E5\u901A\u8FC7") : trTpl("\u53D1\u73B0 {0} \u4E2A\u95EE\u9898", diagnosticsReport.issues.length)} description={trTpl("\u96C6\u7FA4\uFF1A{0} \u00B7 \u4E16\u754C\uFF1A{1} \u00B7 \u68C0\u67E5\u65F6\u95F4\uFF1A{2}", diagnosticsReport.clusterName || tr("\u5F53\u524D\u96C6\u7FA4"), diagnosticsReport.levelName, formatModTime(diagnosticsReport.checkedAt))}/>
+            {diagnosticsQuery.isLoading ? (<StateView status="loading" rows={5}/>) : diagnosticsQuery.isError ? (<StateView status="error" title={tr("模组诊断失败")} description={errorText(diagnosticsQuery.error, tr("模组诊断失败"))} requestId={errorRequestId(diagnosticsQuery.error)} onRetry={() => void diagnosticsQuery.refetch()}/>) : diagnosticsReport ? (<>
+                    <Alert type={diagnosticsReport.healthy ? 'success' : diagnosticsReport.issues.some((issue) => issue.severity === 'error') ? 'error' : 'warning'} showIcon title={diagnosticsReport.healthy ? tr("配置检查通过") : trTpl("发现 {0} 个问题", diagnosticsReport.issues.length)} description={trTpl("集群：{0} · 世界：{1} · 检查时间：{2}", diagnosticsReport.clusterName || tr("当前集群"), worldLabel, formatModTime(diagnosticsReport.checkedAt))}/>
                     <Card size="small" title={tr("\u542F\u7528\u7684\u6A21\u7EC4")}>
                         {diagnosticsReport.enabledMods.length > 0 ? (<Space size={6} wrap>
-                                {diagnosticsReport.enabledMods.map((modId) => (<Tag key={modId} className={styles.monoTag}>{modId}</Tag>))}
+                                {diagnosticsReport.enabledMods.map((modId) => (<Tag key={modId} className={styles.monoTag}><Link to={detailLink(modId)}>{modId}</Link></Tag>))}
                             </Space>) : (<Typography.Text type="secondary">{tr("modoverrides.lua \u4E2D\u672A\u542F\u7528\u4EFB\u4F55\u6A21\u7EC4")}</Typography.Text>)}
                     </Card>
                     {diagnosticsReport.issues.length > 0 ? (<DataTable<DiagnosticIssue> rowKey={(issue, index) => `${issue.code}-${issue.modId ?? ''}-${index ?? 0}`} pagination={false} dataSource={diagnosticsReport.issues} columns={diagnosticsColumns} renderMobileCard={(issue) => (<div className={styles.mobileCard}>
@@ -709,53 +683,10 @@ export default function ModsPage() {
                                     </Tag>
                                     <Typography.Text>{issue.message}</Typography.Text>
                                     <Typography.Text type="secondary" className={styles.small}>
-                                        {issue.code}{issue.modId ? ` · ${issue.modId}` : ''}
+                                        {issue.code}{issue.modId && <> · {diagnosticModId(issue.modId)}</>}
                                     </Typography.Text>
                                 </div>)}/>) : (<Typography.Text type="secondary">{tr("\u672A\u53D1\u73B0\u95EE\u9898\u3002")}</Typography.Text>)}
                 </>) : null}
-        </div>);
-    const ugcColumns: TableColumnsType<UgcModItem> = [
-        {
-            title: tr("模组"),
-            key: 'mod',
-            render: (_value, item) => (<div className={styles.nameCell}>
-                    <Space size={8} align="start">
-                        {item.img ? <img src={item.img} alt="" width={36} height={36} style={{ borderRadius: 4, objectFit: 'cover' }} /> : null}
-                        <div>
-                            <Typography.Text strong>{item.name || item.workshopId}</Typography.Text>
-                            <Typography.Text type="secondary" className={styles.mono}>{item.workshopId}</Typography.Text>
-                        </div>
-                    </Space>
-                </div>),
-        },
-        { title: tr("本地下载时间"), key: 'timeUpdated', render: (_value, item) => formatModTime(item.timeUpdated) },
-        { title: tr("创意工坊更新时间"), key: 'timeLast', render: (_value, item) => formatModTime(item.timeLast) },
-        {
-            title: tr("操作"),
-            key: 'actions',
-            width: 120,
-            render: (_value, item) => (<Button size="small" danger onClick={() => setUgcDeleteTarget(item)}>{tr("删除")}</Button>),
-        },
-    ];
-    const ugcTab = (<div className={styles.tabContent}>
-            <div className={styles.toolbar}>
-                <div className={styles.toolbarGroup}>
-                    <Input value={ugcLevelDraft} onChange={(event) => setUgcLevelDraft(event.target.value)} placeholder={tr("世界名称（levelName），例如 Master 或 Caves")} className={styles.searchInput}/>
-                    <Button type="primary" onClick={() => setUgcLevel(ugcLevelDraft.trim())} disabled={ugcLevelDraft.trim().length === 0}>{tr("查询 UGC 缓存")}</Button>
-                    <Button icon={<ReloadOutlined />} onClick={() => void ugcQuery.refetch()} loading={ugcQuery.isFetching && !ugcQuery.isLoading} disabled={!ugcLevel}>{tr("刷新")}</Button>
-                </div>
-                <Button danger icon={<DeleteOutlined />} onClick={() => setUgcDeleteAllOpen(true)}>{tr("删除全部 Workshop 模组")}</Button>
-            </div>
-            <Alert type="info" showIcon title={tr("UGC 缓存说明")} description={tr("这里列出从创意工坊下载到本地 UGC 目录的模组文件，可单独删除某个世界的 UGC 缓存；“删除全部 Workshop 模组”会清理游戏安装目录 mods 下的所有 workshop 模组目录。删除后对应模组需要重新下载。")}/>
-            {!ugcLevel ? (<StateView status="empty" title={tr("请输入世界名称")}/>) : ugcQuery.isLoading ? (<StateView status="loading" rows={5}/>) : ugcQuery.isError ? (<StateView status="error" title={tr("加载 UGC 缓存失败")} description={errorText(ugcQuery.error, tr("加载 UGC 缓存失败"))} requestId={errorRequestId(ugcQuery.error)} onRetry={() => void ugcQuery.refetch()}/>) : ugcItems.length === 0 ? (<StateView status="empty" title={tr("暂无 UGC 缓存")} description={tr("当前世界没有已下载的 UGC 模组缓存。")}/>) : (<DataTable<UgcModItem> rowKey={(item) => item.workshopId} columns={ugcColumns} dataSource={ugcItems} pagination={false} renderMobileCard={(item) => (<div className={styles.mobileCard}>
-                            <Typography.Text strong>{item.name || item.workshopId}</Typography.Text>
-                            <Typography.Text type="secondary" className={styles.mono}>{item.workshopId}</Typography.Text>
-                            <div className={styles.small}>
-                                <div>{tr("本地下载时间")}：{formatModTime(item.timeUpdated)}</div>
-                                <div>{tr("创意工坊更新时间")}：{formatModTime(item.timeLast)}</div>
-                            </div>
-                            <Button size="small" danger onClick={() => setUgcDeleteTarget(item)}>{tr("删除")}</Button>
-                        </div>)}/>)}
         </div>);
     const tabItems = [
         { key: 'subscribed', label: tr("\u5DF2\u8BA2\u9605"), children: subscribedTab },
@@ -763,14 +694,19 @@ export default function ModsPage() {
         { key: 'search', label: tr("\u521B\u610F\u5DE5\u574A\u641C\u7D22"), children: searchTab },
         { key: 'updates', label: tr("\u66F4\u65B0\u68C0\u67E5"), children: updatesTab },
         { key: 'diagnostics', label: tr("\u914D\u7F6E\u8BCA\u65AD"), children: diagnosticsTab },
-        { key: 'ugc', label: tr("UGC 缓存"), children: ugcTab },
+        { key: 'ugc', label: tr("UGC 缓存"), children: !uuid ? missingWorld : activeTab === 'ugc' ? <UgcCache key={uuid} uuid={uuid} worldLabel={worldLabel}/> : null },
     ];
     return (<div className={styles.page}>
-            <PageHeader title={tr("\u6A21\u7EC4\u7BA1\u7406")} description={tr("\u7BA1\u7406\u5DF2\u8BA2\u9605\u6A21\u7EC4\u3001\u6D4F\u89C8\u76EE\u5F55\u4E0E\u521B\u610F\u5DE5\u574A\u3001\u68C0\u67E5\u66F4\u65B0\u5E76\u8BCA\u65AD\u4E16\u754C\u6A21\u7EC4\u914D\u7F6E")} actions={(<Button icon={<ReloadOutlined />} onClick={() => {
-                invalidateMods();
-            }}>{tr("\u5237\u65B0\u5168\u90E8")}</Button>)}/>
+            <PageHeader title={tr("模组库")} description={tr("各世界共享模组订阅和下载。安装后，请在目标世界的模组配置中启用。")}
+                actions={<Space wrap>
+                    <Button icon={<ReloadOutlined />} onClick={invalidateMods}>{tr("刷新全部")}</Button>
+                    {uuid ? (<>
+                        <Link to={workspaceLinks.world(uuid)}>{worldLabel}</Link>
+                        <Link to={workspaceLinks.modSelector(uuid)}><Button type="primary">{tr("模组配置")}</Button></Link>
+                    </>) : <Link to={workspaceLinks.worlds()}>{tr("前往世界管理")}</Link>}
+                </Space>}/>
 
-            <Tabs activeKey={activeTab} onChange={(key) => setActiveTab(key as ModsTab)} items={tabItems} destroyOnHidden={false}/>
+            <Tabs activeKey={activeTab} onChange={changeTab} items={tabItems} destroyOnHidden={false}/>
 
             <Drawer open={detailMod !== null} onClose={() => setDetailMod(null)} width="min(560px, 100vw)" title={detailMod?.name || detailMod?.modId || tr("\u6A21\u7EC4\u8BE6\u60C5")}>
                 {detailMod ? (<Space orientation="vertical" size={16} className={styles.drawerBody}>
@@ -796,14 +732,15 @@ export default function ModsPage() {
                                 </Typography.Paragraph>
                             </div>) : null}
                         {Object.keys(detailMod.modConfig ?? {}).length > 0 ? (<div>
-                                <Typography.Title level={5}>{tr("\u6A21\u7EC4\u914D\u7F6E")}</Typography.Title>
+                                <Typography.Title level={5}>{tr("模组配置选项")}</Typography.Title>
                                 <pre className={styles.codeBlock}>
                                     {JSON.stringify(detailMod.modConfig, null, 2)}
                                 </pre>
                             </div>) : null}
                         <Space wrap>
                             <Button type="primary" loading={busyModId === detailMod.modId} onClick={() => void runModUpdate(detailMod)}>{tr("\u66F4\u65B0/\u4E0B\u8F7D")}</Button>
-                            <Link to={`/mods/add/${encodeURIComponent(detailMod.modId)}`}>
+                            {uuid && <Link to={workspaceLinks.modSelector(uuid)}><Button>{tr("模组配置：")}{worldLabel}</Button></Link>}
+                            <Link to={detailLink(detailMod.modId)}>
                                 <Button>{tr("\u6253\u5F00\u8BE6\u60C5\u9875")}</Button>
                             </Link>
                             <Button danger onClick={() => setConfirmTarget({ kind: 'remove', mod: detailMod })}>{tr("\u79FB\u9664\u6A21\u7EC4")}</Button>
@@ -822,10 +759,73 @@ export default function ModsPage() {
                 </Space>
             </Modal>
 
-            <ConfirmAction open={ugcDeleteTarget !== null} risk="medium" title={tr("删除 UGC 模组缓存")} description={ugcDeleteTarget ? trTpl("将删除世界 {0} 的 UGC 模组 {1} 本地缓存文件。", ugcLevel, ugcDeleteTarget.name || ugcDeleteTarget.workshopId) : undefined} impact={tr("删除后该模组需要重新下载，正在使用该模组的游戏世界可能受到影响。")} okText={tr("确认删除")} onCancel={() => setUgcDeleteTarget(null)} onConfirm={handleDeleteUgc} onSuccess={() => setUgcDeleteTarget(null)}/>
-            <ConfirmAction open={ugcDeleteAllOpen} risk="high" confirmText={tr("删除全部")} title={tr("删除全部 Workshop 模组")} description={tr("将删除游戏安装目录 mods 下所有名称包含 workshop 的模组目录。")} impact={tr("所有已下载的创意工坊模组文件都会被删除，需要重新下载后才能使用。")} okText={tr("确认删除全部")} onCancel={() => setUgcDeleteAllOpen(false)} onConfirm={handleDeleteAllWorkshop} onSuccess={() => setUgcDeleteAllOpen(false)}/>
+            <ConfirmAction open={deleteAllOpen} risk="high" confirmText={tr("删除全部")} title={tr("删除全部 Workshop 模组")} description={tr("将删除游戏安装目录 mods 下所有名称包含 workshop 的模组目录。")} impact={tr("所有已下载的创意工坊模组文件都会被删除，需要重新下载后才能使用。")} okText={tr("确认删除全部")} onCancel={() => setDeleteAllOpen(false)} onConfirm={handleDeleteAllWorkshop} onSuccess={() => setDeleteAllOpen(false)}/>
             <ConfirmAction open={confirmTarget !== null} risk="medium" title={confirmTarget?.kind === 'remove' ? tr("\u79FB\u9664\u6A21\u7EC4") : tr("\u4FEE\u590D\u6A21\u7EC4\u4E0B\u8F7D\u5E93")} description={confirmTarget?.kind === 'remove' && confirmTarget.mod
             ? trTpl("\u5C06\u79FB\u9664\u6A21\u7EC4 {0} \u7684\u672C\u5730\u8BB0\u5F55\u4E0E\u6587\u4EF6\u3002", confirmTarget.mod.name || confirmTarget.mod.modId) : tr("\u5C06\u901A\u8FC7 SteamCMD \u4FEE\u590D DST \u6A21\u7EC4\u4E0B\u8F7D\u5E93\uFF0C\u671F\u95F4\u53EF\u80FD\u9700\u8981\u4E00\u4E9B\u65F6\u95F4\u3002")} impact={confirmTarget?.kind === 'remove'
             ? tr("\u5DF2\u542F\u7528\u8BE5\u6A21\u7EC4\u7684\u4E16\u754C\u53EF\u80FD\u9700\u8981\u5728 modoverrides.lua \u4E2D\u540C\u6B65\u8C03\u6574\u3002") : tr("\u4FEE\u590D\u8FC7\u7A0B\u4E0D\u4F1A\u5220\u9664\u5DF2\u8BA2\u9605\u6A21\u7EC4\u7684\u8BB0\u5F55\u3002")} okText={confirmTarget?.kind === 'remove' ? tr("\u786E\u8BA4\u79FB\u9664") : tr("\u5F00\u59CB\u4FEE\u590D")} onCancel={() => setConfirmTarget(null)} onConfirm={handleConfirm} onSuccess={() => setConfirmTarget(null)}/>
+        </div>);
+}
+
+function UgcCache({ uuid, worldLabel }: { uuid: string; worldLabel: string }) {
+    const queryClient = useQueryClient();
+    const [target, setTarget] = useState<UgcModItem | null>(null);
+    const query = useQuery({
+        queryKey: modKeys.ugc(uuid),
+        queryFn: ({ signal }) => fetchUgcMods(uuid, signal),
+        staleTime: 0,
+        retry: false,
+    });
+    const handleDelete = async () => {
+        if (!target)
+            return;
+        try {
+            await deleteUgcMod(uuid, target.workshopId);
+        }
+        catch (error) {
+            message.error(errorText(error, tr("删除 UGC 模组失败")));
+            throw error;
+        }
+        message.success(trTpl("已删除 UGC 模组 {0}", target.name || target.workshopId));
+        void queryClient.invalidateQueries({ queryKey: modKeys.ugc(uuid) });
+    };
+    const deleteButton = (item: UgcModItem) => <Button size="small" danger onClick={() => setTarget(item)}>{tr("删除")}</Button>;
+    const columns: TableColumnsType<UgcModItem> = [
+        {
+            title: tr("模组"),
+            key: 'mod',
+            render: (_value, item) => (<div className={styles.nameCell}>
+                    <Space size={8} align="start">
+                        {item.img ? <img src={item.img} alt="" width={36} height={36} style={{ borderRadius: 4, objectFit: 'cover' }} /> : null}
+                        <div>
+                            <Typography.Text strong>{item.name || item.workshopId}</Typography.Text>
+                            <Typography.Text type="secondary" className={styles.mono}>{item.workshopId}</Typography.Text>
+                        </div>
+                    </Space>
+                </div>),
+        },
+        { title: tr("本地下载时间"), key: 'timeUpdated', render: (_value, item) => formatModTime(item.timeUpdated) },
+        { title: tr("创意工坊更新时间"), key: 'timeLast', render: (_value, item) => formatModTime(item.timeLast) },
+        { title: tr("操作"), key: 'actions', width: 120, render: (_value, item) => deleteButton(item) },
+    ];
+    return (<div className={styles.tabContent}>
+            <div className={styles.toolbar}>
+                <Typography.Text strong>{tr("当前世界：")}{worldLabel}</Typography.Text>
+                <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching && !query.isLoading}>{tr("刷新")}</Button>
+            </div>
+            <Alert type="info" showIcon title={tr("UGC 缓存说明")} description={tr("这里显示当前世界使用的创意工坊缓存。若配置了共享 UGC 目录，删除缓存也会影响其他世界。")}/>
+            {query.isLoading ? <StateView status="loading" rows={5}/> : query.isError ? (
+                <StateView status="error" title={tr("加载 UGC 缓存失败")} description={errorText(query.error, tr("加载 UGC 缓存失败"))} requestId={errorRequestId(query.error)} onRetry={() => void query.refetch()}/>
+            ) : <DataTable<UgcModItem> rowKey={(item) => item.workshopId} columns={columns} dataSource={query.data ?? []} pagination={false}
+                emptyTitle={tr("暂无 UGC 缓存")} emptyDescription={tr("当前世界没有已下载的 UGC 模组缓存。")}
+                renderMobileCard={(item) => (<div className={styles.mobileCard}>
+                    <Typography.Text strong>{item.name || item.workshopId}</Typography.Text>
+                    <Typography.Text type="secondary" className={styles.mono}>{item.workshopId}</Typography.Text>
+                    <div className={styles.small}>
+                        <div>{tr("本地下载时间")}：{formatModTime(item.timeUpdated)}</div>
+                        <div>{tr("创意工坊更新时间")}：{formatModTime(item.timeLast)}</div>
+                    </div>
+                    {deleteButton(item)}
+                </div>)}/>}
+            <ConfirmAction open={target !== null} risk="medium" title={tr("删除 UGC 模组缓存")} description={target ? trTpl("将删除世界 {0} 的 UGC 模组 {1} 本地缓存文件。", worldLabel, target.name || target.workshopId) : undefined} impact={tr("删除后该模组需要重新下载，正在使用该模组的游戏世界可能受到影响。")} okText={tr("确认删除")} onCancel={() => setTarget(null)} onConfirm={handleDelete} onSuccess={() => setTarget(null)}/>
         </div>);
 }

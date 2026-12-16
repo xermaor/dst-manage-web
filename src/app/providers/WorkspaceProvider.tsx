@@ -1,24 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
-import { api } from '../../shared/api/http';
-import { roomOverviewSchema, type RoomOverview } from '../../entities/room/schemas';
+import { resolveWorld } from '../../shared/workspace/selection';
+import { fetchRoomOverview } from '../../features/rooms/api';
+import { useWorldJobInvalidation } from '../../features/worlds/useWorldJobInvalidation';
+import type { RoomOverview } from '../../entities/room/schemas';
 import { fetchWorlds, worldKeys } from '../../entities/world/queries';
-import type { World } from '../../entities/world/schemas';
+import { WorkspaceContext, type WorkspaceContextValue } from './useWorkspace';
 
-export interface WorkspaceContextValue {
-    clusterName: string;
-    overview?: RoomOverview;
-    worlds: World[];
-    totalWorlds: number;
-    runningWorlds: number;
-    loading: boolean;
-    currentWorld?: World;
-    selectWorld: (uuid: string) => void;
-    refresh: () => void;
-}
-
-const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
 const WORLD_STORAGE_KEY = 'currentWorld';
 
 function readStoredWorld(): string {
@@ -30,63 +19,38 @@ function readStoredWorld(): string {
     }
 }
 
-function worldFromLocation(pathname: string, search: string): string {
-    const param = new URLSearchParams(search).get('world')?.trim();
-    if (param)
-        return param;
-    const match = /^\/worlds\/([^/]+)/.exec(pathname);
-    if (match?.[1])
-        return decodeURIComponent(match[1]);
-    return '';
-}
-
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const location = useLocation();
     const queryClient = useQueryClient();
     const [storedWorld, setStoredWorld] = useState(readStoredWorld);
+    useWorldJobInvalidation(() => { void queryClient.invalidateQueries({ queryKey: ['v2', 'room', 'overview'] }); });
     const overviewQuery = useQuery<RoomOverview>({
         queryKey: ['v2', 'room', 'overview'],
-        queryFn: async ({ signal }) => {
-            const raw = await api.get<unknown>('/api/v2/room/overview', { signal });
-            return roomOverviewSchema.parse(raw);
-        },
+        queryFn: ({ signal }) => fetchRoomOverview(signal),
         staleTime: 10000,
         refetchInterval: 15000,
     });
     const worldsQuery = useQuery({
         queryKey: worldKeys.list(),
-        queryFn: () => fetchWorlds(),
+        queryFn: fetchWorlds,
         staleTime: 10000,
         refetchInterval: 15000,
     });
-    const worlds = useMemo(() => worldsQuery.data ?? [], [worldsQuery.data]);
+    const worlds = useMemo(() => worldsQuery.data?.filter((world) => world.uuid) ?? [], [worldsQuery.data]);
     const overview = overviewQuery.data;
-    const locationWorld = worldFromLocation(location.pathname, location.search);
+    const { currentWorld, invalidWorld } = resolveWorld(worlds, location, storedWorld);
+    // Remember only a resolved target. A broken deep link must not replace the last valid world.
+    const uuid = currentWorld?.uuid;
+    if (uuid && uuid !== storedWorld) setStoredWorld(uuid);
     useEffect(() => {
-        if (!locationWorld)
-            return;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setStoredWorld((previous) => previous === locationWorld ? previous : locationWorld);
-        try {
-            localStorage.setItem(WORLD_STORAGE_KEY, locationWorld);
-        }
-        catch {
-            // Storage can be unavailable in hardened browser contexts.
-        }
-    }, [locationWorld]);
-    const currentWorld = worlds.find((world) => world.uuid === locationWorld)
-        ?? worlds.find((world) => world.uuid === storedWorld)
-        ?? worlds.find((world) => world.isMaster)
-        ?? worlds[0];
-    const selectWorld = useCallback((uuid: string) => {
-        setStoredWorld(uuid);
+        if (!uuid) return;
         try {
             localStorage.setItem(WORLD_STORAGE_KEY, uuid);
         }
         catch {
             // Storage can be unavailable in hardened browser contexts.
         }
-    }, []);
+    }, [uuid]);
     const refresh = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['v2', 'room', 'overview'] });
         void queryClient.invalidateQueries({ queryKey: worldKeys.list() });
@@ -94,20 +58,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const value = useMemo<WorkspaceContextValue>(() => ({
         clusterName: overview?.clusterName || '',
         overview,
+        overviewError: overviewQuery.error,
         worlds,
         totalWorlds: overview?.totalWorlds ?? worlds.length,
         runningWorlds: overview?.runningWorlds ?? worlds.filter((world) => world.running).length,
         loading: overviewQuery.isLoading || worldsQuery.isLoading,
         currentWorld,
-        selectWorld,
+        invalidWorld: worldsQuery.data ? invalidWorld : '',
+        worldsError: worldsQuery.error,
         refresh,
-    }), [overview, worlds, currentWorld, selectWorld, refresh, overviewQuery.isLoading, worldsQuery.isLoading]);
+    }), [overview, worlds, currentWorld, invalidWorld, refresh, overviewQuery.isLoading, overviewQuery.error, worldsQuery.isLoading, worldsQuery.data, worldsQuery.error]);
     return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
-}
-
-export function useWorkspace(): WorkspaceContextValue {
-    const context = useContext(WorkspaceContext);
-    if (!context)
-        throw new Error('useWorkspace must be used within WorkspaceProvider');
-    return context;
 }

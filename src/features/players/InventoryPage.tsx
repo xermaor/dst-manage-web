@@ -1,20 +1,18 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Collapse, Descriptions, Input, Select, Space, Tag, Typography, } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
-import AreaTabs from '../../shared/ui/AreaTabs';
 import StateView from '../../shared/ui/StateView';
 import { workspaceLinks } from '../../shared/workspace/links';
-import { useWorkspace } from '../../app/providers/WorkspaceProvider';
+import { playerLink, usePlayerScope, type PlayerScope } from './usePlayerScope';
+import { useOnlineTargets } from './useOnlineTargets';
 import { api } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
-import { formatDateTime, flattenOnlinePlayers, formatJson } from '../../entities/player/helpers';
-import { fetchWorlds, worldKeys } from '../../entities/world/queries';
-import { fetchOnlinePlayers, playerKeys } from './api';
+import { formatDateTime, formatJson } from '../../entities/player/helpers';
+import { playerKeys } from './api';
 import { describePlayerError } from './errors';
 import styles from './PlayersPage.module.css';
 interface InventoryItemView {
@@ -168,40 +166,21 @@ function InventoryItemList({ items, emptyText, }: {
             {items.map((item, index) => (<InventoryItemCard key={`${item.slot}-${item.prefab}-${index}`} item={item}/>))}
         </div>);
 }
-interface SubmittedQuery {
-    kuId: string;
-    world: string | undefined;
-}
 export default function InventoryPage() {
-    const [searchParams] = useSearchParams();
-    const { currentWorld } = useWorkspace();
-    const requestedWorld = searchParams.get('world')?.trim();
-    const initialWorld = requestedWorld || currentWorld?.uuid || 'all';
-    const initialPlayer = (searchParams.get('player') ?? searchParams.get('kuId') ?? '').trim();
-    const [worldFilter, setWorldFilter] = useState(initialWorld);
-    const [kuIdInput, setKuIdInput] = useState(initialPlayer);
+    const scope = usePlayerScope();
+    if (scope.pending)
+        return <StateView status="loading" rows={6}/>;
+    return <InventorySnapshot key={`${scope.worldFilter}:${scope.kuId}`} scope={scope}/>;
+}
+function InventorySnapshot({ scope }: { scope: PlayerScope }) {
+    const { worldFilter, kuId, worlds, loading, setTarget } = scope;
+    const [kuIdInput, setKuIdInput] = useState(kuId);
     const [inputError, setInputError] = useState<string | null>(null);
-    const [submitted, setSubmitted] = useState<SubmittedQuery | null>(() => initialPlayer
-        ? {
-            kuId: initialPlayer,
-            world: initialWorld && initialWorld !== 'all' ? initialWorld : undefined,
-        }
-        : null);
-    const worldsQuery = useQuery({
-        queryKey: worldKeys.list(),
-        queryFn: fetchWorlds,
-        staleTime: 30000,
-        retry: false,
-    });
-    const onlineQuery = useQuery({
-        queryKey: playerKeys.online(worldFilter),
-        queryFn: ({ signal }) => fetchOnlinePlayers(worldFilter, signal),
-        staleTime: 5000,
-        retry: false,
-    });
-    const onlinePlayers = useMemo(() => flattenOnlinePlayers(onlineQuery.data ?? { worlds: [], errors: [], requestedAt: '' }), [onlineQuery.data]);
+    const { onlineQuery, playerOptions, target } = useOnlineTargets(worldFilter, kuIdInput.trim());
+    const submitted = kuId && kuIdInput.trim() === kuId
+        ? { kuId, world: worldFilter === 'all' ? undefined : worldFilter }
+        : null;
     const worldOptions = useMemo(() => {
-        const worlds = worldsQuery.data ?? [];
         const options = [
             { value: 'all', label: tr("\u5168\u90E8\u4E16\u754C\uFF08\u9ED8\u8BA4\u4E3B\u4E16\u754C\u5B58\u6863\uFF09") },
             ...worlds.map((world) => ({
@@ -213,14 +192,10 @@ export default function InventoryPage() {
             options.push({ value: worldFilter, label: worldFilter });
         }
         return options;
-    }, [worldsQuery.data, worldFilter]);
-    const playerOptions = useMemo(() => onlinePlayers.map((player) => ({
-        value: player.kuId,
-        label: `${player.name || tr("\u672A\u77E5\u73A9\u5BB6")} (${player.kuId})${player.worldUuid ? ` · ${player.worldUuid}` : ''}`,
-        disabled: !player.kuId,
-    })), [onlinePlayers]);
+    }, [worlds, worldFilter]);
     const inventoryQuery = useQuery({
-        queryKey: playerKeys.inventory(submitted?.kuId ?? '', submitted?.world ?? ''),
+        // This view normalizes nested items recursively; the detail drawer keeps raw contents.
+        queryKey: [...playerKeys.inventory(submitted?.kuId ?? '', submitted?.world ?? ''), 'snapshot'],
         queryFn: async ({ signal }) => {
             if (!submitted)
                 throw new Error(tr("\u7F3A\u5C11\u67E5\u8BE2\u53C2\u6570"));
@@ -236,6 +211,7 @@ export default function InventoryPage() {
     });
     const errorInfo = describePlayerError(inventoryQuery.error, tr("\u8BFB\u53D6\u5B58\u6863\u80CC\u5305\u5931\u8D25"));
     const snapshot = inventoryQuery.data;
+    const playerCenter = playerLink(workspaceLinks.players(undefined, submitted?.kuId), submitted?.world || snapshot?.worldUuid || worldFilter);
     const handleSearch = () => {
         const kuId = kuIdInput.trim();
         if (!kuId) {
@@ -243,15 +219,13 @@ export default function InventoryPage() {
             return;
         }
         setInputError(null);
-        setSubmitted({
-            kuId,
-            world: worldFilter && worldFilter !== 'all' ? worldFilter : undefined,
-        });
+        setTarget(target?.player.worldUuid || worldFilter, kuId, 'player');
     };
-    const handleSelectPlayer = (kuId: string | undefined) => {
-        setKuIdInput(kuId ?? '');
-        if (inputError)
-            setInputError(null);
+    const handleSelectPlayer = (value: string | undefined) => {
+        const player = playerOptions.find((option) => option.value === value)?.player;
+        setKuIdInput(player?.kuId ?? '');
+        setInputError(null);
+        setTarget(player?.worldUuid || worldFilter, player?.kuId, 'player');
     };
     const onlineError = onlineQuery.isError
         ? describePlayerError(onlineQuery.error, tr("\u52A0\u8F7D\u5728\u7EBF\u73A9\u5BB6\u5931\u8D25")).message
@@ -262,25 +236,21 @@ export default function InventoryPage() {
     return (<div className={styles.page}>
             <PageHeader title={tr("\u5B58\u6863\u80CC\u5305\u5FEB\u7167")} description={tr("\u53EA\u8BFB\u89E3\u6790\u73A9\u5BB6\u6700\u8FD1\u5B58\u6863\u4E2D\u7684\u88C5\u5907\u3001\u7269\u54C1\u680F\u4E0E\u5BB9\u5668\u5185\u5BB9\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u4EFB\u4F55\u5B58\u6863\u6587\u4EF6\u3002")} actions={<Space wrap size={8}>
                         <Button icon={<ReloadOutlined />} loading={inventoryQuery.isFetching} disabled={!submitted} onClick={() => void inventoryQuery.refetch()}>{tr("\u5237\u65B0")}</Button>
-                        <Link to="/players">
+                        {submitted && target && (!snapshot?.worldUuid || snapshot.worldUuid === target.player.worldUuid) ? (
+                            <Link to={workspaceLinks.tooManyItems(target.player.worldUuid, submitted.kuId)}><Button>{tr('物品助手')}</Button></Link>
+                        ) : null}
+                        <Link to={playerCenter}>
                             <Button type="primary">{tr("\u524D\u5F80\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
                         </Link>
                     </Space>}/>
-
-            <AreaTabs activeKey="inventory" items={[
-                { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(initialWorld !== 'all' ? initialWorld : currentWorld?.uuid) },
-                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
-                { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
-                { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(initialWorld !== 'all' ? initialWorld : undefined) },
-            ]}/>
 
             <Alert type="info" showIcon title={tr("\u5B58\u6863\u53EA\u8BFB\u5FEB\u7167")} description={tr("\u672C\u9875\u6570\u636E\u6765\u81EA\u73A9\u5BB6\u5B58\u6863\u6587\u4EF6\u5FEB\u7167\uFF0C\u5E76\u975E\u5B9E\u65F6\u5728\u7EBF\u72B6\u6001\uFF1B\u5982\u9700\u67E5\u770B\u5B9E\u65F6\u88C5\u5907/\u80CC\u5305\uFF0C\u8BF7\u5728\u73A9\u5BB6\u4E2D\u5FC3\u6253\u5F00\u5728\u7EBF\u73A9\u5BB6\u8BE6\u60C5\u3002")}/>
 
             <Card size="small">
                 <div className={styles.tabStack}>
                     <Space wrap size={8} className={styles.fullWidth}>
-                        <Select className={styles.worldSelect} value={worldFilter} loading={worldsQuery.isLoading} onChange={(value) => setWorldFilter(value)} options={worldOptions} placeholder={tr("\u9009\u62E9\u4E16\u754C")} aria-label={tr("\u9009\u62E9\u4E16\u754C")}/>
-                        <Select className={styles.worldSelect} value={playerOptions.some((option) => option.value === kuIdInput) ? kuIdInput : undefined} allowClear showSearch optionFilterProp="label" loading={onlineQuery.isFetching} onChange={handleSelectPlayer} options={playerOptions} placeholder={onlineQuery.isFetching ? tr("\u52A0\u8F7D\u5728\u7EBF\u73A9\u5BB6\u2026") : tr("\u4ECE\u5F53\u524D\u5728\u7EBF\u73A9\u5BB6\u9009\u62E9\uFF08\u53EF\u9009\uFF09")} notFoundContent={onlineError ?? tr("\u5F53\u524D\u4E16\u754C\u6682\u65E0\u5728\u7EBF\u73A9\u5BB6\uFF0C\u53EF\u624B\u52A8\u8F93\u5165 KuID")} aria-label={tr("\u9009\u62E9\u5728\u7EBF\u73A9\u5BB6")}/>
+                        <Select className={styles.worldSelect} value={worldFilter} loading={loading} onChange={(value) => setTarget(value)} options={worldOptions} placeholder={tr("\u9009\u62E9\u4E16\u754C")} aria-label={tr("\u9009\u62E9\u4E16\u754C")}/>
+                        <Select className={styles.worldSelect} value={target?.value} allowClear showSearch optionFilterProp="label" loading={onlineQuery.isFetching} onChange={handleSelectPlayer} options={playerOptions} placeholder={onlineQuery.isFetching ? tr("\u52A0\u8F7D\u5728\u7EBF\u73A9\u5BB6\u2026") : tr("\u4ECE\u5F53\u524D\u5728\u7EBF\u73A9\u5BB6\u9009\u62E9\uFF08\u53EF\u9009\uFF09")} notFoundContent={onlineError ?? tr("\u5F53\u524D\u4E16\u754C\u6682\u65E0\u5728\u7EBF\u73A9\u5BB6\uFF0C\u53EF\u624B\u52A8\u8F93\u5165 KuID")} aria-label={tr("\u9009\u62E9\u5728\u7EBF\u73A9\u5BB6")}/>
                         <Input className={styles.filterSearch} value={kuIdInput} onChange={(event) => {
             setKuIdInput(event.target.value);
             if (inputError)
@@ -296,7 +266,7 @@ export default function InventoryPage() {
             {!submitted ? (<Card>
                     <StateView status="empty" title={tr("\u9009\u62E9\u4E16\u754C\u4E0E\u73A9\u5BB6\u540E\u67E5\u8BE2")} description={tr("\u4ECE\u4E16\u754C\u5217\u8868\u9009\u62E9\u4E16\u754C\uFF0C\u518D\u9009\u62E9\u5728\u7EBF\u73A9\u5BB6\u6216\u624B\u52A8\u8F93\u5165 KuID\uFF0C\u5373\u53EF\u8BFB\u53D6\u8BE5\u73A9\u5BB6\u6700\u8FD1\u5B58\u6863\u4E2D\u7684\u88C5\u5907\u4E0E\u7269\u54C1\u680F\u5FEB\u7167\u3002")} action={<Space wrap>
                                 <Button onClick={() => void onlineQuery.refetch()}>{tr("\u5237\u65B0\u5728\u7EBF\u73A9\u5BB6")}</Button>
-                                <Link to="/players">
+                                <Link to={playerCenter}>
                                     <Button type="link">{tr("\u524D\u5F80\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
                                 </Link>
                             </Space>}/>

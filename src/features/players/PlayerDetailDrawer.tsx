@@ -5,6 +5,8 @@ import { Alert, Avatar, Button, Card, Descriptions, Drawer, Space, Tabs, Tag, Ty
 import { ReloadOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import StateView from '../../shared/ui/StateView';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { playerLink } from './usePlayerScope';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { actionLabel, formatDateTime, formatRelativeTime, historyTypeLabel, isValidKuId, roleLabel, } from '../../entities/player/helpers';
 import type { ActionMeta, Event, PlayerDetail, PlayerSnapshot } from '../../entities/player/schemas';
@@ -187,13 +189,13 @@ function PermissionsTab({ roles, actions, onPickAction, }: {
                 <div className={styles.tabStack}>
                     <Typography.Text type="secondary">{tr("\u540D\u5355\u5217\u8868\u590D\u7528\u623F\u95F4\u8BBF\u95EE\u63A7\u5236\u9875\u9762\uFF0C\u53EF\u524D\u5F80\u5BF9\u5E94\u7684\u7BA1\u7406\u5458\u3001\u767D\u540D\u5355\u6216\u9ED1\u540D\u5355\u9875\u7B7E\u8FDB\u884C\u7F16\u8F91\u3002")}</Typography.Text>
                     <Space wrap>
-                        <Link to="/room/access?tab=admins">
+                        <Link to={workspaceLinks.roomAccess('admins')}>
                             <Button>{tr("\u7BA1\u7406\u5458\u540D\u5355")}</Button>
                         </Link>
-                        <Link to="/room/access?tab=whitelist">
+                        <Link to={workspaceLinks.roomAccess('whitelist')}>
                             <Button>{tr("\u767D\u540D\u5355")}</Button>
                         </Link>
-                        <Link to="/room/access?tab=blacklist">
+                        <Link to={workspaceLinks.roomAccess('blacklist')}>
                             <Button>{tr("\u9ED1\u540D\u5355")}</Button>
                         </Link>
                     </Space>
@@ -233,8 +235,8 @@ function DrawerBody({ target, detailQuery, worldNames, actions, actionsLoading, 
     const name = identity.name || snapshot?.name || tr("\u672A\u547D\u540D\u73A9\u5BB6");
     const prefab = snapshot?.prefab || identity.prefab || '';
     const online = Boolean(detail.online && snapshot);
-    const worldUuid = snapshot?.worldUuid || target.world || '';
-    const inventoryWorld = snapshot?.worldUuid || target.world || undefined;
+    const worldUuid = target.world || snapshot?.worldUuid || '';
+    const inventoryWorld = worldUuid || (identity.lastWorld && worldNames[identity.lastWorld] ? identity.lastWorld : undefined);
     const roles = uniqueRoles(snapshot, detail);
     const pickModerationAction = (actionId: string) => {
         setSelectedActionId(actionId);
@@ -304,6 +306,10 @@ function DrawerBody({ target, detailQuery, worldNames, actions, actionsLoading, 
                 </div>
             </div>
 
+            <Space wrap>
+                <Link to={playerLink(workspaceLinks.inventory(undefined, kuId), inventoryWorld || 'all')}><Button>{tr('背包快照')}</Button></Link>
+                {online && worldUuid ? <Link to={workspaceLinks.tooManyItems(worldUuid, kuId)}><Button type="primary">{tr('物品助手')}</Button></Link> : null}
+            </Space>
             <Tabs activeKey={activeTab} onChange={(key) => setActiveTab(key as DetailTab)} items={tabItems} destroyOnHidden={false}/>
         </div>);
 }

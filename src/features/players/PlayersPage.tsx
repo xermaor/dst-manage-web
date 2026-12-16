@@ -1,13 +1,15 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useCallback, useEffect, useMemo, useState, type Key } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { ReloadOutlined, ScheduleOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
 import JobProgressDrawer from '../../shared/ui/JobProgressDrawer';
 import AreaTabs from '../../shared/ui/AreaTabs';
+import StateView from '../../shared/ui/StateView';
+import { playerAreaItems, playerLink, usePlayerScope, type PlayerScope } from './usePlayerScope';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { message } from '../../lib/feedback';
@@ -42,43 +44,37 @@ function parsePlayerTab(value: string | null): PlayerTab {
     return 'online';
 }
 export default function PlayersPage() {
+    const scope = usePlayerScope();
+    if (scope.pending)
+        return <StateView status="loading" rows={6}/>;
+    return <PlayerCenter key={scope.worldFilter} scope={scope}/>;
+}
+function PlayerCenter({ scope }: { scope: PlayerScope }) {
     const queryClient = useQueryClient();
     const { connectionState, subscribe } = useRealtime();
     const [searchParams, setSearchParams] = useSearchParams();
+    const { state } = useLocation();
     const activeTab = parsePlayerTab(searchParams.get('tab'));
-    const worldFilter = searchParams.get('world')?.trim() || 'all';
+    const { worldFilter, kuId, setTarget } = scope;
     const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
-    const [detailTarget, setDetailTarget] = useState<PlayerDetailTarget | null>(() => {
-        const kuId = searchParams.get('kuId')?.trim() ?? '';
-        if (!isValidKuId(kuId))
-            return null;
-        return {
-            kuId,
-            world: searchParams.get('world')?.trim() || undefined,
-        };
-    });
+    const detailTarget: PlayerDetailTarget | null = isValidKuId(kuId) ? {
+        kuId,
+        world: worldFilter === 'all' ? undefined : worldFilter,
+        actionId: searchParams.get('playerAction') || undefined,
+    } : null;
     const [batchRequest, setBatchRequest] = useState<BatchRequest | null>(null);
     const [jobDrawerOpen, setJobDrawerOpen] = useState(false);
     const connected = connectionState === 'connected';
     const pollInterval = connected ? false : 5000;
-    const updateSearch = useCallback((mutate: (next: URLSearchParams) => void) => {
+    const updateSearch = useCallback((mutate: (next: URLSearchParams) => void, fromAllWorlds = false) => {
         const next = new URLSearchParams(searchParams);
         mutate(next);
-        setSearchParams(next, { replace: true });
+        setSearchParams(next, { replace: true, state: fromAllWorlds ? { fromAllWorlds } : null });
     }, [searchParams, setSearchParams]);
     const handleTabChange = (key: string) => {
         const nextTab = parsePlayerTab(key);
         updateSearch((next) => {
             next.set('tab', nextTab);
-        });
-    };
-    const handleWorldChange = (value: string) => {
-        setSelectedKeys([]);
-        updateSearch((next) => {
-            if (!value || value === 'all')
-                next.delete('world');
-            else
-                next.set('world', value);
         });
     };
     const onlineQuery = useQuery({
@@ -188,15 +184,23 @@ export default function PlayersPage() {
     const onlineCount = onlinePlayers.length;
     const onlineErrorCount = onlineResult.errors.length;
     const worldLabel = worldFilter === 'all' ? tr("\u5168\u90E8\u4E16\u754C") : worldNames[worldFilter] || worldFilter;
-    const handleOpenPlayer = (kuId: string, world?: string) => {
-        if (!isValidKuId(kuId))
+    const handleOpenPlayer = (id: string, world?: string, actionId?: string) => {
+        if (!isValidKuId(id))
             return;
-        setDetailTarget({ kuId: kuId.trim(), world });
-    };
-    const handleOpenAction = (kuId: string, world: string, actionId: string) => {
-        if (!isValidKuId(kuId))
-            return;
-        setDetailTarget({ kuId: kuId.trim(), world, actionId });
+        updateSearch((next) => {
+            next.set('kuId', id.trim());
+            next.delete('player');
+            if (worldFilter !== 'all')
+                next.set('world', worldFilter);
+            else if (world) {
+                next.set('world', world);
+                next.delete('scope');
+            }
+            if (actionId)
+                next.set('playerAction', actionId);
+            else
+                next.delete('playerAction');
+        }, worldFilter === 'all');
     };
     const handleBatchSuccess = (response: OperationResponse) => {
         const hasSuccess = response.jobId !== null || response.results.some((item) => item.ok);
@@ -217,17 +221,11 @@ export default function PlayersPage() {
         void queryClient.invalidateQueries({ queryKey: jobsQueryKey });
         void queryClient.invalidateQueries({ queryKey: worldKeys.all });
     };
-    const areaItems = [
-        { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(worldFilter !== 'all' ? worldFilter : undefined) },
-        { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
-        { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
-        { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(worldFilter !== 'all' ? worldFilter : undefined) },
-    ];
     const tabItems = [
         {
             key: 'online',
             label: tr("\u5728\u7EBF\u73A9\u5BB6"),
-            children: (<OnlineTab onlineQuery={onlineQuery} worldFilter={worldFilter} worldNames={worldNames} actions={actions} selectedKeys={selectedKeys} onSelectedKeysChange={setSelectedKeys} onOpenPlayer={handleOpenPlayer} onOpenAction={handleOpenAction}/>),
+            children: (<OnlineTab onlineQuery={onlineQuery} worldFilter={worldFilter} worldNames={worldNames} actions={actions} selectedKeys={selectedKeys} onSelectedKeysChange={setSelectedKeys} onOpenPlayer={handleOpenPlayer} onOpenAction={handleOpenPlayer}/>),
         },
         {
             key: 'all',
@@ -237,7 +235,7 @@ export default function PlayersPage() {
         {
             key: 'operations',
             label: tr("\u64CD\u4F5C\u5386\u53F2"),
-            children: (<OperationsTab active={activeTab === 'operations'} actions={actions}/>),
+            children: (<OperationsTab active={activeTab === 'operations'} actions={actions} worldFilter={worldFilter}/>),
         },
         {
             key: 'access',
@@ -252,7 +250,7 @@ export default function PlayersPage() {
                         <Button icon={<ScheduleOutlined />} onClick={() => setJobDrawerOpen(true)}>{tr("\u4EFB\u52A1\u8FDB\u5EA6")}</Button>
                     </Space>)}/>
 
-            <AreaTabs activeKey="center" items={areaItems}/>
+            <AreaTabs activeKey="center" items={playerAreaItems(worldFilter)}/>
 
             <div className={styles.statsGrid}>
                 <div className={styles.statCard}>
@@ -282,11 +280,13 @@ export default function PlayersPage() {
                 </div>
             </div>
 
-            {(activeTab === 'online' || activeTab === 'all') ? (<div className={styles.toolbar}>
+            {activeTab !== 'access' ? (<div className={styles.toolbar}>
                     <Space wrap size={8}>
                         <Typography.Text strong>{tr("\u4E16\u754C\u7B5B\u9009")}</Typography.Text>
-                        <Select value={worldFilter} aria-label={tr("\u4E16\u754C\u7B5B\u9009")} className={styles.worldSelect} options={worldOptions} loading={worldsQuery.isLoading} onChange={handleWorldChange}/>
+                        <Select value={worldFilter} aria-label={tr("\u4E16\u754C\u7B5B\u9009")} className={styles.worldSelect} options={worldOptions} loading={worldsQuery.isLoading} onChange={(value) => setTarget(value)}/>
                         <Tag>{worldLabel}</Tag>
+                        {activeTab !== 'operations' ? <Link to={playerLink(workspaceLinks.inventory(), worldFilter)}><Button>{tr('背包快照')}</Button></Link> : null}
+                        {activeTab === 'online' ? <Link to={playerLink(workspaceLinks.tooManyItems(), worldFilter)}><Button>{tr('物品助手')}</Button></Link> : null}
                     </Space>
                     <Typography.Text type="secondary">
                         {connected ? tr("\u5B9E\u65F6\u8FDE\u63A5\u5DF2\u5EFA\u7ACB\uFF0C\u6570\u636E\u901A\u8FC7\u4E8B\u4EF6\u81EA\u52A8\u5237\u65B0\u3002") : tr("\u5B9E\u65F6\u8FDE\u63A5\u4E0D\u53EF\u7528\uFF0C\u6B63\u5728\u4F7F\u7528 5 \u79D2\u8F6E\u8BE2\u5237\u65B0\u53EF\u89C1\u6570\u636E\u3002")}
@@ -295,7 +295,7 @@ export default function PlayersPage() {
 
             {activeTab === 'online' && onlineError && onlineQuery.data ? (<Alert type="warning" showIcon title={tr("\u5237\u65B0\u5728\u7EBF\u73A9\u5BB6\u5931\u8D25")} description={onlineError.message}/>) : null}
 
-            {worldsQuery.isError && (activeTab === 'online' || activeTab === 'all') ? (<Alert type="info" showIcon title={tr("\u8BFB\u53D6\u4E16\u754C\u5217\u8868\u5931\u8D25")} description={tr("\u4E16\u754C\u7B5B\u9009\u5DF2\u56DE\u9000\u4E3A\u5728\u7EBF\u5FEB\u7167\u4E2D\u51FA\u73B0\u8FC7\u7684\u4E16\u754C\u6807\u8BC6\u3002")}/>) : null}
+            {worldsQuery.isError && activeTab !== 'access' ? (<Alert type="info" showIcon title={tr("\u8BFB\u53D6\u4E16\u754C\u5217\u8868\u5931\u8D25")} description={tr("\u4E16\u754C\u7B5B\u9009\u5DF2\u56DE\u9000\u4E3A\u5728\u7EBF\u5FEB\u7167\u4E2D\u51FA\u73B0\u8FC7\u7684\u4E16\u754C\u6807\u8BC6\u3002")}/>) : null}
 
             <div className={styles.tabsCard}>
                 <Tabs activeKey={activeTab} onChange={handleTabChange} items={tabItems} destroyOnHidden={false}/>
@@ -315,12 +315,15 @@ export default function PlayersPage() {
                 </div>) : null}
 
             <PlayerDetailDrawer target={detailTarget} worldNames={worldNames} actions={actions} actionsLoading={actionsQuery.isLoading} actionsError={actionsError} onRetryActions={() => void actionsQuery.refetch()} onClose={() => {
-                setDetailTarget(null);
-                if (searchParams.has('kuId')) {
-                    updateSearch((next) => {
-                        next.delete('kuId');
-                    });
-                }
+                updateSearch((next) => {
+                    next.delete('kuId');
+                    next.delete('player');
+                    next.delete('playerAction');
+                    if (state?.fromAllWorlds) {
+                        next.delete('world');
+                        next.set('scope', 'all');
+                    }
+                });
             }} onOpenJobs={() => setJobDrawerOpen(true)}/>
 
             <BatchActionModal open={Boolean(batchRequest)} action={batchRequest?.action ?? null} players={batchRequest?.players ?? []} worldNames={worldNames} onCancel={() => setBatchRequest(null)} onOpenJobs={handleOpenJobsFromBatch} onSuccess={handleBatchSuccess}/>

@@ -14,7 +14,7 @@ export default function NotFoundPage() {
                 title="404"
                 subTitle={t('page404.desc')}
                 extra={
-                    <Button type="primary" onClick={() => navigate('/dashboard', { replace: true })}>
+                    <Button type="primary" onClick={() => navigate('/room', { replace: true })}>
                         {t('page404.back')}
                     </Button>
                 }

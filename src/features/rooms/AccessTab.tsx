@@ -1,6 +1,6 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Input, Space, Tabs, Tag, Typography } from 'antd';
 import { ReloadOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import StateView from '../../shared/ui/StateView';
@@ -10,6 +10,7 @@ import { ACCESS_LIST_LABELS, ACCESS_LIST_NAMES, type AccessListDTO, type AccessL
 import { validateAccessListText } from '../../entities/room/helpers';
 import { useAccessListQuery, useUpdateAccessListMutation } from './hooks';
 import { describeRoomError, extractFieldErrors, isVersionConflict } from './errorUtils';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import styles from './RoomPage.module.css';
 interface AccessBaseline {
     items: string[];
@@ -54,6 +55,7 @@ function AccessListEditor({ list }: {
             return false;
         return validation.items.join('\n') !== baseline.items.join('\n');
     }, [baseline, validation.items]);
+    useDialogDraft(dirty, mutation.isPending);
     const serverEtag = query.data?.etag ?? '';
     const serverConflict = Boolean(baseline && serverEtag && baseline.etag && serverEtag !== baseline.etag);
     const handleReloadLatest = useCallback(async () => {
@@ -204,12 +206,14 @@ function parseAccessList(value: string | null): AccessListName {
     return 'admins';
 }
 export default function AccessTab() {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
     const list = parseAccessList(searchParams.get('tab'));
     const setList = (next: AccessListName) => {
         const params = new URLSearchParams(searchParams);
         params.set('tab', next);
-        setSearchParams(params, { replace: true });
+        navigate({ pathname: pathname === '/room' ? '/room/access' : pathname, search: params.toString() }, { replace: true });
     };
     return (<Tabs activeKey={list} onChange={(key) => setList(key as AccessListName)} items={ACCESS_LIST_NAMES.map((name) => ({
             key: name,

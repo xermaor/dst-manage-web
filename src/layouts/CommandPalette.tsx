@@ -3,7 +3,8 @@ import { Input, List, Modal, Typography } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { NAV_ENTRIES, type NavLeaf } from './navigation';
+import { NAV_ENTRIES, navTarget, type NavLeaf } from './navigation';
+import { useWorkspace } from '../app/providers/useWorkspace';
 import styles from './CommandPalette.module.css';
 
 export interface CommandPaletteProps {
@@ -14,6 +15,7 @@ export interface CommandPaletteProps {
 export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { currentWorld } = useWorkspace();
     const [query, setQuery] = useState('');
 
     const results = useMemo(() => {
@@ -30,7 +32,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }, [query, t]);
 
     const select = (entry: NavLeaf) => {
-        navigate(entry.path);
+        navigate(navTarget(entry, currentWorld?.uuid) ?? entry.path);
         setQuery('');
         onClose();
     };
@@ -84,7 +86,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                         <span className={styles.itemIcon} aria-hidden="true">{entry.icon}</span>
                         <span className={styles.itemBody}>
                             <span className={styles.itemLabel}>{t(entry.labelKey)}</span>
-                            <span className={styles.itemPath}>{entry.path}</span>
+                            <span className={styles.itemPath}>{navTarget(entry, currentWorld?.uuid)}</span>
                         </span>
                     </List.Item>
                 )}

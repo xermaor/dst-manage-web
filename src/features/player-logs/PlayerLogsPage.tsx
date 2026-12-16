@@ -1,7 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useMemo, useState, type Key } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Alert, Button, Card, Checkbox, DatePicker, Input, InputNumber, Select, Space, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
 import { ClearOutlined, DeleteOutlined, ReloadOutlined, SearchOutlined, } from '@ant-design/icons';
@@ -10,7 +10,8 @@ import StateView from '../../shared/ui/StateView';
 import DataTable from '../../shared/ui/DataTable';
 import ConfirmAction from '../../shared/ui/ConfirmAction';
 import AreaTabs from '../../shared/ui/AreaTabs';
-import { useWorkspace } from '../../app/providers/WorkspaceProvider';
+import { isValidKuId } from '../../entities/player/helpers';
+import { playerAreaItems, playerLink, usePlayerScope } from '../players/usePlayerScope';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { ApiError } from '../../shared/api/http';
 import { message } from '../../lib/feedback';
@@ -60,7 +61,10 @@ const FILTER_FIELDS: {
 ];
 export default function PlayerLogsPage() {
     const queryClient = useQueryClient();
-    const { currentWorld } = useWorkspace();
+    const { worldFilter } = usePlayerScope();
+    const playerName = (player: PlayerLogItem | TopStatItem) => isValidKuId(player.kuId)
+        ? <Link to={playerLink(workspaceLinks.players(undefined, player.kuId), worldFilter)}>{player.name || player.kuId}</Link>
+        : <Typography.Text strong>{player.name || '—'}</Typography.Text>;
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = parseTab(searchParams.get('tab'));
     // Log list state
@@ -185,7 +189,7 @@ export default function PlayerLogsPage() {
             key: 'player',
             width: 200,
             render: (_, log) => (<div className={styles.nameCell}>
-                    <Typography.Text strong>{log.name || '—'}</Typography.Text>
+                    {playerName(log)}
                     <Typography.Text type="secondary" className={styles.mono}>
                         {log.kuId || '—'}
                     </Typography.Text>
@@ -236,7 +240,7 @@ export default function PlayerLogsPage() {
             title: tr("\u73A9\u5BB6"),
             key: 'player',
             render: (_, item) => (<div className={styles.nameCell}>
-                    <Typography.Text strong>{item.name || '—'}</Typography.Text>
+                    {playerName(item)}
                     <Typography.Text type="secondary" className={styles.mono}>
                         {item.kuId || item.steamId || '—'}
                     </Typography.Text>
@@ -342,9 +346,10 @@ export default function PlayerLogsPage() {
                 },
             }} emptyTitle={tr("\u6682\u65E0\u73A9\u5BB6\u65E5\u5FD7")} emptyDescription={tr("\u8C03\u6574\u7B5B\u9009\u6761\u4EF6\uFF0C\u6216\u7B49\u5F85\u670D\u52A1\u5668\u4EA7\u751F\u65B0\u7684\u73A9\u5BB6\u65E5\u5FD7")} renderMobileCard={(log) => (<div className={styles.mobileCard}>
                             <div className={styles.mobileHeader}>
-                                <Checkbox checked={selectedIds.includes(log.id)} onChange={(event) => toggleSelect(log.id, event.target.checked)}>
-                                    <Typography.Text strong>{log.name || '—'}</Typography.Text>
-                                </Checkbox>
+                                <Space>
+                                    <Checkbox aria-label={log.name || log.kuId || tr('玩家')} checked={selectedIds.includes(log.id)} onChange={(event) => toggleSelect(log.id, event.target.checked)}/>
+                                    {playerName(log)}
+                                </Space>
                                 {log.role ? <Tag>{log.role}</Tag> : null}
                             </div>
                             <Typography.Text>{actionDisplayText(log.action, log.actionDesc)}</Typography.Text>
@@ -427,19 +432,19 @@ export default function PlayerLogsPage() {
                     <div className={styles.twoColumnGrid}>
                         <Card size="small" title={tr("\u6B7B\u4EA1\u6B21\u6570\u6392\u884C")} className={styles.tableCard}>
                             <DataTable<TopStatItem> rowKey={(item) => `${item.id}-${item.name}-${item.kuId}`} columns={topColumns} dataSource={stats.topDeaths} pagination={false} emptyTitle={tr("\u6682\u65E0\u6B7B\u4EA1\u8BB0\u5F55")} renderMobileCard={(item) => (<div className={styles.mobileRow}>
-                                        <Typography.Text strong>{item.name || '—'}</Typography.Text>
+                                        {playerName(item)}
                                         <Tag>{item.count}{tr("\u6B21")}</Tag>
                                     </div>)}/>
                         </Card>
                         <Card size="small" title={tr("\u767B\u5F55\u6B21\u6570\u6392\u884C")} className={styles.tableCard}>
                             <DataTable<TopStatItem> rowKey={(item) => `${item.id}-${item.name}-${item.kuId}`} columns={topColumns} dataSource={stats.topLogins} pagination={false} emptyTitle={tr("\u6682\u65E0\u767B\u5F55\u8BB0\u5F55")} renderMobileCard={(item) => (<div className={styles.mobileRow}>
-                                        <Typography.Text strong>{item.name || '—'}</Typography.Text>
+                                        {playerName(item)}
                                         <Tag>{item.count}{tr("\u6B21")}</Tag>
                                     </div>)}/>
                         </Card>
                         <Card size="small" title={tr("\u5728\u7EBF\u6D3B\u8DC3\u6392\u884C")} className={styles.tableCard}>
                             <DataTable<TopStatItem> rowKey={(item) => `${item.id}-${item.name}-${item.kuId}`} columns={topColumns} dataSource={stats.topActive} pagination={false} emptyTitle={tr("\u6682\u65E0\u6D3B\u8DC3\u8BB0\u5F55")} renderMobileCard={(item) => (<div className={styles.mobileRow}>
-                                        <Typography.Text strong>{item.name || '—'}</Typography.Text>
+                                        {playerName(item)}
                                         <Tag>{item.count}{tr("\u6B21")}</Tag>
                                     </div>)}/>
                         </Card>
@@ -470,12 +475,7 @@ export default function PlayerLogsPage() {
     const deleteIsAll = deleteTarget?.kind === 'all';
     return (<div className={styles.page}>
             <PageHeader title={tr("\u73A9\u5BB6\u65E5\u5FD7\u4E0E\u7EDF\u8BA1")} description={tr("\u6309\u6761\u4EF6\u67E5\u8BE2\u73A9\u5BB6\u884C\u4E3A\u65E5\u5FD7\uFF0C\u6E05\u7406\u5386\u53F2\u65E5\u5FD7\u5E76\u67E5\u770B\u6D3B\u8DC3\u3001\u6B7B\u4EA1\u3001\u767B\u5F55\u4E0E\u89D2\u8272\u7EDF\u8BA1")}/>
-            <AreaTabs activeKey="logs" items={[
-                { key: 'center', label: tr("\u73A9\u5BB6\u4E2D\u5FC3"), to: workspaceLinks.players(currentWorld?.uuid) },
-                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
-                { key: 'logs', label: tr("\u73A9\u5BB6\u65E5\u5FD7"), to: workspaceLinks.playerLogs() },
-                { key: 'inventory', label: tr("\u80CC\u5305\u5FEB\u7167"), to: workspaceLinks.inventory(currentWorld?.uuid) },
-            ]}/>
+            <AreaTabs activeKey="logs" items={playerAreaItems(worldFilter)}/>
 
             <Tabs activeKey={activeTab} onChange={(key) => setTab(key as LogsTab)} items={tabItems}/>
 

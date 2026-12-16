@@ -61,8 +61,9 @@ function OperationDetails({ record }: {
 export interface OperationsTabProps {
     active: boolean;
     actions: readonly ActionMeta[];
+    worldFilter: string;
 }
-export default function OperationsTab({ active, actions }: OperationsTabProps) {
+export default function OperationsTab({ active, actions, worldFilter }: OperationsTabProps) {
     const { connectionState } = useRealtime();
     const pollInterval = connectionState === 'connected' ? false : 5000;
     const [action, setAction] = useState('');
@@ -74,6 +75,7 @@ export default function OperationsTab({ active, actions }: OperationsTabProps) {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
     const filter: OperationHistoryFilter = {
+        world: worldFilter,
         page,
         pageSize,
         action,

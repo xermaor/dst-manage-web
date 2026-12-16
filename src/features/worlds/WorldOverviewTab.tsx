@@ -24,16 +24,9 @@ export interface WorldJobNotice {
     label: string;
     jobId: number;
 }
-export function statusLabel(world: World): string {
-    if (world.running)
-        return tr("\u8FD0\u884C\u4E2D");
-    if (world.status === 'starting')
-        return tr("\u542F\u52A8\u4E2D");
-    if (world.status === 'stopping')
-        return tr("\u505C\u6B62\u4E2D");
-    if (world.status === 'error' || world.status === 'failed')
-        return tr("\u5F02\u5E38");
-    return tr("\u5DF2\u505C\u6B62");
+export function WorldStatus({ world }: { world: World }) {
+    const transition = world.status === 'starting' ? tr('启动中') : world.status === 'stopping' ? tr('停止中') : undefined;
+    return <StatusPill status={worldStatusTone(world)}>{transition}</StatusPill>;
 }
 export function WorldTypeTag({ world }: {
     world: World;
@@ -89,7 +82,6 @@ function SummaryCard({ label, value }: {
         </div>);
 }
 export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoading, saveSummaryError, onRetrySaveSummary, cleanPreflight, deletePreflight, lastJob, }: WorldOverviewTabProps) {
-    const tone = worldStatusTone(world);
     return (<div className={styles.tabContent}>
             {lastJob ? (<Alert type="info" showIcon title={trTpl("\u5DF2\u63D0\u4EA4{0}\u4EFB\u52A1{1}", lastJob.label, lastJob.jobId ? ` #${lastJob.jobId}` : '')} description={<Space size={8} wrap>
                             <span>{tr("\u4EFB\u52A1\u5728\u540E\u53F0\u6267\u884C\uFF0C\u5B8C\u6210\u540E\u4E16\u754C\u72B6\u6001\u4F1A\u81EA\u52A8\u5237\u65B0\u3002")}</span>
@@ -99,7 +91,7 @@ export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoadin
             <Card className={styles.sectionCard} size="small" title={tr("\u4E16\u754C\u72B6\u6001")}>
                 <div className={styles.summaryGrid}>
                     <SummaryCard label={tr("\u72B6\u6001")} value={<Space size={6} wrap>
-                                <StatusPill status={tone}>{statusLabel(world)}</StatusPill>
+                                <WorldStatus world={world} />
                                 {world.exists ? null : <Tag color="red">{tr("\u6587\u4EF6\u7F3A\u5931")}</Tag>}
                             </Space>}/>
                     <SummaryCard label={tr("\u7AEF\u53E3")} value={world.port || '—'}/>
@@ -110,31 +102,14 @@ export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoadin
                 </div>
             </Card>
 
-            <Card className={styles.sectionCard} size="small" title={tr("\u4E16\u754C\u5DE5\u4F5C\u53F0")}>
-                <Space wrap size={8}>
-                    <Link to={workspaceLinks.players(world.uuid)}>
-                        <Button size="small">{tr("\u5728\u7EBF\u73A9\u5BB6")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.inventory(world.uuid)}>
-                        <Button size="small">{tr("\u80CC\u5305\u5FEB\u7167")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.mods(world.uuid)}>
-                        <Button size="small">{tr("\u6A21\u7EC4\u7BA1\u7406")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.modSelector(world.uuid)}>
-                        <Button size="small">{tr("\u6A21\u7EC4\u9009\u62E9\u5668")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.luajit(world.uuid)}>
-                        <Button size="small">{tr("LuaJIT \u542F\u52A8\u5668")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.monitor()}>
-                        <Button size="small">{tr("\u76D1\u63A7")}</Button>
-                    </Link>
-                    <Link to={workspaceLinks.backups()}>
-                        <Button size="small">{tr("\u5907\u4EFD\u7BA1\u7406")}</Button>
-                    </Link>
-                </Space>
-            </Card>
+            <Space wrap size={16}>
+                <Link to={workspaceLinks.room('runtime', world.uuid)}>{tr('世界工作台')}</Link>
+                <Link to={workspaceLinks.world(world.uuid, 'config')}>{tr('世界配置')}</Link>
+                <Link to={workspaceLinks.world(world.uuid, 'map')}>{tr('地图')}</Link>
+                <Link to={workspaceLinks.world(world.uuid, 'console')}>{tr('控制台')}</Link>
+                <Link to={workspaceLinks.world(world.uuid, 'logs')}>{tr('日志')}</Link>
+                <Link to={workspaceLinks.world(world.uuid, 'backups')}>{tr('存档概览')}</Link>
+            </Space>
 
             <PreflightNotices cleanPreflight={cleanPreflight} deletePreflight={deletePreflight}/>
 

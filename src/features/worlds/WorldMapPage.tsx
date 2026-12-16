@@ -9,20 +9,12 @@ import StateView from '../../shared/ui/StateView';
 import { fetchWorlds, worldKeys } from '../../entities/world/queries';
 import { pickMapWorld } from '../../entities/map/helpers';
 import WorldMapTab from './WorldMapTab';
-import { useWorldJobInvalidation } from './useWorldJobInvalidation';
+import { useWorkspace } from '../../app/providers/useWorkspace';
 import { errorRequestId, errorText } from './errors';
 import styles from './worlds.module.css';
 
-function readCurrentWorld(): string | null {
-    try {
-        return localStorage.getItem('currentWorld');
-    } catch {
-        return null;
-    }
-}
-
 export default function WorldMapPage() {
-    useWorldJobInvalidation();
+    const { currentWorld, invalidWorld } = useWorkspace();
     const [searchParams, setSearchParams] = useSearchParams();
     const worldsQuery = useQuery({
         queryKey: worldKeys.list(),
@@ -33,7 +25,7 @@ export default function WorldMapPage() {
     const worlds = useMemo(() => worldsQuery.data ?? [], [worldsQuery.data]);
     const worldUuids = useMemo(() => worlds.map((world) => world.uuid).filter(Boolean), [worlds]);
     const requestedWorld = searchParams.get('world') ?? searchParams.get('uuid');
-    const selectedUuid = pickMapWorld(worldUuids, requestedWorld, readCurrentWorld());
+    const selectedUuid = invalidWorld ? '' : pickMapWorld(worldUuids, requestedWorld, currentWorld?.uuid);
 
     const handleSelect = (value: string) => {
         const next = new URLSearchParams(searchParams);

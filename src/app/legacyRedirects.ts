@@ -80,7 +80,7 @@ export function resolveLegacyRedirect(
 
     switch (path) {
         case '/':
-            return '/dashboard';
+            return '/room';
 
         case '/dashboard':
         case '/login':
@@ -150,7 +150,12 @@ export function resolveLegacyRedirect(
 
         case '/world/mod-selector':
         case '/levels/selectorMod':
-            return '/tools/mod-selector';
+        case '/mod':
+        case '/mod2': {
+            const target = path === '/mod' || path === '/mod2' ? '/mods' : '/tools/mod-selector';
+            const world = params.get('world')?.trim();
+            return withQuery(target, [world ? ['world', world] : ['level', params.get('level')?.trim()]]);
+        }
 
         case '/world/preinstall':
         case '/levels/preinstall':
@@ -169,9 +174,6 @@ export function resolveLegacyRedirect(
         case '/mods':
         case '/mods/add':
             return null;
-        case '/mod':
-        case '/mod2':
-            return '/mods';
 
         case '/backups':
             return null;

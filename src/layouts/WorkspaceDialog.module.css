@@ -1,0 +1,51 @@
+.dialog:global(.ant-modal) {
+    max-width: calc(100vw - 48px);
+    padding-bottom: 0;
+}
+
+.dialog :global(.ant-modal-container) {
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+}
+
+.dialog :global(.ant-modal-header) {
+    padding: var(--space-4) 52px var(--space-4) var(--space-5);
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: 24px;
+    overflow-wrap: anywhere;
+}
+
+.room {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.divider { color: var(--text-muted); font-size: 10px; }
+
+.dialog :global(.ant-modal-body) {
+    padding: var(--space-5);
+    max-height: calc(100dvh - 140px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+    .dialog:global(.ant-modal) { max-width: calc(100vw - 16px); }
+    .dialog :global(.ant-modal-body) { padding: var(--space-3); }
+    .dialog :global(.ant-modal-header) { padding-left: var(--space-3); }
+    .title { gap: var(--space-1); }
+    .room { max-width: 40vw; }
+}

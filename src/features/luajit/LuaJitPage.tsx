@@ -1,6 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useWorkspace } from '../../app/providers/useWorkspace';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Collapse, Form, Input, Modal, Segmented, Select, Space, Tag, Tooltip, Typography, Upload, type TableColumnsType, type UploadFile, } from 'antd';
 import { CloudDownloadOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, PlayCircleOutlined, ReloadOutlined, RollbackOutlined, ToolOutlined, UploadOutlined, } from '@ant-design/icons';
@@ -52,8 +53,8 @@ const HTTPS_PATTERN = /^https:\/\/.+/i;
 export default function LuaJitPage() {
     const queryClient = useQueryClient();
     const { subscribe } = useRealtime();
-    const [searchParams] = useSearchParams();
-    const focusWorld = searchParams.get('world')?.trim() || '';
+    const { currentWorld } = useWorkspace();
+    const focusWorld = currentWorld?.uuid;
     const [installationId, setInstallationId] = useState('default');
     const [pending, setPending] = useState<string | null>(null);
     const [jobNotice, setJobNotice] = useState<JobNotice | null>(null);
@@ -107,6 +108,7 @@ export default function LuaJitPage() {
     const catalog = catalogQuery.data;
     const status = statusQuery.data;
     const worlds = worldsQuery.data ?? [];
+    useDialogDraft(worlds.some((world) => modeDrafts[world.uuid] && modeDrafts[world.uuid] !== normalizeRuntimeMode(world.runtimeMode)), !!pending);
     const releases = useMemo(() => catalog?.releases ?? [], [catalog?.releases]);
     const installations = catalog?.installations ?? [];
     const installation = installations.find((item) => item.id === installationId) ?? installations[0];

@@ -63,7 +63,7 @@ export default function InitGuide({ overview, configReady, configLoading, onOpen
         {
             key: 'start',
             title: tr("\u542F\u52A8\u623F\u95F4"),
-            description: tr("\u5728\u300C\u6982\u89C8\u4E0E\u542F\u52A8\u300D\u4E2D\u542F\u52A8\u5168\u90E8\u4E16\u754C\uFF0C\u968F\u540E\u73A9\u5BB6\u5373\u53EF\u52A0\u5165\u3002"),
+            description: tr('确认配置后启动全部或单个世界。'),
             done: started,
         },
     ];

@@ -6,7 +6,7 @@ const ctx = { worlds: ['Master', 'Caves'], currentWorld: 'Master' };
 const single = { worlds: ['Master'], currentWorld: 'Master' };
 
 test('root and dashboard', () => {
-    assert.equal(resolveLegacyRedirect('/', '', ctx), '/dashboard');
+    assert.equal(resolveLegacyRedirect('/', '', ctx), '/room');
     assert.equal(resolveLegacyRedirect('/dashboard', '', ctx), null);
 });
 
@@ -95,6 +95,8 @@ test('world list, mod selector, preinstall, map, overview', () => {
     }
     assert.equal(resolveLegacyRedirect('/world/mod-selector', '', ctx), '/tools/mod-selector');
     assert.equal(resolveLegacyRedirect('/levels/selectorMod', '', ctx), '/tools/mod-selector');
+    assert.equal(resolveLegacyRedirect('/levels/selectorMod', '?world=Deleted&level=Master', ctx), '/tools/mod-selector?world=Deleted');
+    assert.equal(resolveLegacyRedirect('/world/mod-selector', '?level=Caves+2&other=1', ctx), '/tools/mod-selector?level=Caves%202');
     assert.equal(resolveLegacyRedirect('/world/preinstall', '', ctx), '/tools/preinstall');
     assert.equal(resolveLegacyRedirect('/levels/preinstall', '', ctx), '/tools/preinstall');
     assert.equal(resolveLegacyRedirect('/world/overview', '', ctx), '/monitor');
@@ -110,6 +112,7 @@ test('mods and backups and player logs', () => {
     assert.equal(resolveLegacyRedirect('/mods', '', ctx), null);
     assert.equal(resolveLegacyRedirect('/mod', '', ctx), '/mods');
     assert.equal(resolveLegacyRedirect('/mod2', '', ctx), '/mods');
+    assert.equal(resolveLegacyRedirect('/mod2', '?level=Caves', ctx), '/mods?level=Caves');
     assert.equal(resolveLegacyRedirect('/mods/add/12345', '?foo=1', ctx), null);
     assert.equal(resolveLegacyRedirect('/mods/add', '', ctx), null);
     assert.equal(resolveLegacyRedirect('/backups', '', ctx), null);
@@ -172,5 +175,5 @@ test('already-new paths and unknown paths do not redirect', () => {
 test('trailing slashes normalize and unknown search params are dropped', () => {
     assert.equal(resolveLegacyRedirect('/panel/', '?tab=tmi&x=1', ctx), '/tools/toomanyitems');
     assert.equal(resolveLegacyRedirect('/world/players/', '?tab=whitelist&x=1', ctx), '/room/access?tab=whitelist');
-    assert.equal(resolveLegacyRedirect('/', '?x=1', ctx), '/dashboard');
+    assert.equal(resolveLegacyRedirect('/', '?x=1', ctx), '/room');
 });

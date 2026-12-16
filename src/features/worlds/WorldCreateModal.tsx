@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Form, Input, InputNumber, Modal, Select, Switch, Typography } from 'antd';
 import { message } from '../../lib/feedback';
+import { useWorkspace } from '../../app/providers/useWorkspace';
 import { createWorld, fetchTemplates, worldKeys } from '../../entities/world/queries';
 import { errorRequestId, errorText } from './errors';
 interface CreateWorldFormValues {
@@ -18,6 +19,8 @@ export interface WorldCreateModalProps {
 }
 export default function WorldCreateModal({ open, onCancel, onCreated }: WorldCreateModalProps) {
     const [form] = Form.useForm<CreateWorldFormValues>();
+    const { worlds } = useWorkspace();
+    const [defaultMaster] = useState(() => !worlds.some((world) => world.isMaster));
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const templatesQuery = useQuery({
@@ -29,9 +32,9 @@ export default function WorldCreateModal({ open, onCancel, onCreated }: WorldCre
     useEffect(() => {
         if (open) {
             form.resetFields();
-            form.setFieldsValue({ isMaster: false, port: undefined, template: undefined });
+            form.setFieldsValue({ isMaster: defaultMaster, port: undefined, template: undefined });
         }
-    }, [open, form]);
+    }, [open, form, defaultMaster]);
     const templates = templatesQuery.data ?? [];
     const handleSubmit = async () => {
         if (submitting)
@@ -81,7 +84,7 @@ export default function WorldCreateModal({ open, onCancel, onCreated }: WorldCre
             form.resetFields();
             setError(null);
         }}>
-            <Form<CreateWorldFormValues> form={form} layout="vertical" initialValues={{ isMaster: false }} disabled={submitting} requiredMark="optional">
+            <Form<CreateWorldFormValues> form={form} layout="vertical" initialValues={{ isMaster: defaultMaster }} disabled={submitting} requiredMark="optional">
                 <Form.Item name="name" label={tr("\u4E16\u754C\u540D\u79F0")} extra={tr("\u540D\u79F0\u7528\u4E8E\u5C55\u793A\u548C\u521B\u5EFA\u4E16\u754C\u76EE\u5F55\uFF0C\u4E0D\u80FD\u5305\u542B / \u6216 \\\\\uFF0C\u957F\u5EA6\u4E0D\u8D85\u8FC7 128 \u4E2A\u5B57\u7B26\u3002")} rules={[
             { required: true, whitespace: true, message: tr("\u8BF7\u8F93\u5165\u4E16\u754C\u540D\u79F0") },
             {

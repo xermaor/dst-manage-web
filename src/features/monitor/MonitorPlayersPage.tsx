@@ -11,6 +11,7 @@ import StateView from '../../shared/ui/StateView';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
 import AreaTabs from '../../shared/ui/AreaTabs';
 import { workspaceLinks } from '../../shared/workspace/links';
+import { playerAreaItems, playerLink, usePlayerScope } from '../players/usePlayerScope';
 import { filterMonitorPlayers, flattenSnapshotPlayers, formatDateTime, formatDuration, healthTone, hungerTone, isAlertingPlayer, normalizeOnlinePlayers, playerOnlineDurationSec, sanityTone, sortMonitorPlayers, vitalPercent, type MonitorPlayer, type MonitorPlayerSort, } from '../../entities/monitor/helpers';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot } from './hooks';
 import styles from './MonitorPlayersPage.module.css';
@@ -126,21 +127,26 @@ const PlayerCard = memo(function PlayerCard({ player, worldName, snapshotTs, onO
 });
 export default function MonitorPlayersPage() {
     const navigate = useNavigate();
+    const { worldFilter, worlds, pending, setTarget } = usePlayerScope();
     const { connectionState } = useRealtime();
     const snapshotQuery = useMonitorSnapshot();
     useMonitorRealtimeIntegration();
     const snapshot = snapshotQuery.data;
-    const snapshotPlayers = useMemo(() => flattenSnapshotPlayers(snapshot), [snapshot]);
-    const snapshotSettled = snapshotQuery.isSuccess || snapshotQuery.isError;
+    const snapshotPlayers = useMemo(() => {
+        const players = flattenSnapshotPlayers(snapshot);
+        return worldFilter === 'all' ? players : players.filter((player) => player.worldUuid === worldFilter);
+    }, [snapshot, worldFilter]);
+    const snapshotSettled = !pending && (snapshotQuery.isSuccess || snapshotQuery.isError);
     const needFallback = snapshotSettled && snapshotPlayers.length === 0;
     const fallbackQuery = useQuery({
-        queryKey: ['v2', 'monitor', 'players', 'online-fallback'],
+        queryKey: ['v2', 'monitor', 'players', 'online-fallback', worldFilter],
         queryFn: async ({ signal }) => {
             const raw = await api.get<unknown>('/api/v2/players/online', {
-                query: { world: 'all' },
+                query: { world: worldFilter },
                 signal,
             });
-            return normalizeOnlinePlayers(raw);
+            const players = normalizeOnlinePlayers(raw);
+            return worldFilter === 'all' ? players : players.filter((player) => player.worldUuid === worldFilter);
         },
         enabled: needFallback,
         staleTime: 5000,
@@ -156,21 +162,18 @@ export default function MonitorPlayersPage() {
         for (const world of snapshot?.worlds ?? []) {
             map.set(world.uuid, world.name || world.uuid);
         }
+        for (const world of worlds)
+            map.set(world.uuid, world.name || world.uuid);
         return map;
-    }, [snapshot?.worlds]);
+    }, [snapshot?.worlds, worlds]);
     const worldNameFor = (uuid: string) => {
         if (!uuid)
             return tr("\u672A\u77E5\u4E16\u754C");
         return worldNames.get(uuid) ?? uuid;
     };
     const openPlayer = useCallback((kuId: string, worldUuid: string) => {
-        const params = new URLSearchParams();
-        if (kuId)
-            params.set('kuId', kuId);
-        if (worldUuid)
-            params.set('world', worldUuid);
-        navigate(`/players?${params.toString()}`);
-    }, [navigate]);
+        navigate(playerLink(workspaceLinks.players(undefined, kuId), worldUuid || worldFilter));
+    }, [navigate, worldFilter]);
     const primaryError = snapshotQuery.isError && !snapshot ? snapshotQuery.error : null;
     const fallbackError = needFallback && fallbackQuery.isError && !fallbackQuery.data
         ? fallbackQuery.error
@@ -213,12 +216,16 @@ export default function MonitorPlayersPage() {
     }
     return (<>
             <PageHeader title={tr("\u73A9\u5BB6\u76D1\u63A7")} description={tr("\u5B9E\u65F6\u67E5\u770B\u5728\u7EBF\u73A9\u5BB6\u7684\u751F\u547D\u3001\u9965\u997F\u3001\u7406\u667A\u7B49\u72B6\u6001\u4E0E\u544A\u8B66\u9608\u503C")} actions={<Space wrap>
+                        <Select value={worldFilter} loading={pending} style={{ minWidth: 160 }} aria-label={tr('世界筛选')} onChange={(value) => setTarget(value)} options={[
+                            { value: 'all', label: tr('全部世界') },
+                            ...Array.from(worldNames, ([value, label]) => ({ value, label })),
+                        ]}/>
                         <ConnectionIndicator />
                         <Button icon={<ReloadOutlined />} loading={snapshotQuery.isFetching || fallbackQuery.isFetching} onClick={refresh}>{tr("\u5237\u65B0")}</Button>
                     </Space>}/>
             <AreaTabs activeKey="live" items={[
-                { key: 'monitor', label: tr("\u4E16\u754C\u76D1\u63A7"), to: workspaceLinks.monitor() },
-                { key: 'live', label: tr("\u5B9E\u65F6\u73A9\u5BB6"), to: workspaceLinks.monitorPlayers() },
+                ...playerAreaItems(worldFilter),
+                { key: 'monitor', label: tr('世界监控'), to: playerLink(workspaceLinks.monitor(), worldFilter) },
             ]}/>
             {body}
         </>);

@@ -3,7 +3,6 @@ import { Drawer, Skeleton } from 'antd';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import WorkspaceBar from './WorkspaceBar';
 import { WorkspaceProvider } from '../app/providers/WorkspaceProvider';
 const CommandPalette = lazy(() => import('./CommandPalette'));
 import { useUserStore } from '../store/useUserStore';
@@ -72,12 +71,14 @@ export default function AppShell() {
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                setPaletteOpen((open) => !open);
+                if (!document.querySelector('[role="dialog"][aria-modal="true"]') || paletteOpen) {
+                    setPaletteOpen((open) => !open);
+                }
             }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, []);
+    }, [paletteOpen]);
 
     if (initialized && !user) {
         const target = `${location.pathname}${location.search}`;
@@ -99,7 +100,9 @@ export default function AppShell() {
         });
     };
 
-    const showSkeleton = loading && !initialized;
+    if (loading || !initialized) {
+        return <div className={styles.fallback}><Skeleton active paragraph={{ rows: 8 }} /></div>;
+    }
     const fluid = isFluidPath(location.pathname);
 
     return (
@@ -116,17 +119,8 @@ export default function AppShell() {
                     onOpenMobileNav={() => setMobileOpen(true)}
                     onOpenCommandPalette={() => setPaletteOpen(true)}
                 />
-                <WorkspaceBar />
                 <main className={`${styles.content} ${fluid ? styles.contentFluid : ''}`}>
-                    {showSkeleton ? (
-                        <div className={styles.fallback}>
-                            <Skeleton active paragraph={{ rows: 8 }} />
-                        </div>
-                    ) : (
-                        <div key={location.pathname + location.search} className="route-transition">
-                            <Outlet />
-                        </div>
-                    )}
+                    <Outlet />
                 </main>
             </div>
 
@@ -134,7 +128,7 @@ export default function AppShell() {
                 open={mobileOpen}
                 onClose={() => setMobileOpen(false)}
                 placement="left"
-                width={272}
+                size={272}
                 closable={false}
                 styles={{ body: { padding: 0, display: 'flex' } }}
                 title={null}

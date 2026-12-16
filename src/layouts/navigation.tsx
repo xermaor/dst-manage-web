@@ -28,6 +28,7 @@ import {
     InboxOutlined,
     UserOutlined,
 } from '@ant-design/icons';
+import { workspaceLinks } from '../shared/workspace/links';
 
 export interface NavLeaf extends NavEntry {
     path: string;
@@ -40,6 +41,7 @@ export interface NavEntry {
     icon: ReactNode;
     matches?: string[];
     children?: NavEntry[];
+    forWorld?: (uuid: string) => string;
 }
 
 export interface NavGroup {
@@ -50,156 +52,22 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
     {
-        key: 'runtime',
-        labelKey: 'nav.group.runtime',
+        key: 'room',
+        labelKey: 'nav.roomContext',
         items: [
-            {
-                key: 'overview',
-                labelKey: 'nav.overview',
-                path: '/dashboard',
-                icon: <DashboardOutlined />,
-                matches: ['/dashboard'],
-            },
-            {
-                key: 'room',
-                labelKey: 'nav.room',
-                path: '/room',
-                icon: <HomeOutlined />,
-                matches: ['/room', '/world/cluster', '/home', '/home/clusterIni'],
-            },
-            {
-                key: 'worlds',
-                labelKey: 'nav.worlds',
-                path: '/worlds',
-                icon: <GlobalOutlined />,
-                matches: ['/worlds', '/world/levels', '/world/map', '/level2', '/levels'],
-            },
-            {
-                key: 'players',
-                labelKey: 'nav.players',
-                path: '/players',
-                icon: <TeamOutlined />,
-                children: [
-                    {
-                        key: 'playerCenter',
-                        labelKey: 'nav.playerCenter',
-                        path: '/players',
-                        icon: <TeamOutlined />,
-                        matches: [
-                            '/players',
-                            '/world/players',
-                            '/home/adminlist',
-                            '/home/whitelist',
-                            '/home/blacklist',
-                        ],
-                    },
-                    {
-                        key: 'playerLogs',
-                        labelKey: 'nav.playerLogs',
-                        path: '/players/logs',
-                        icon: <FileTextOutlined />,
-                        matches: ['/players/logs', '/playerLog'],
-                    },
-                    {
-                        key: 'inventory',
-                        labelKey: 'nav.inventory',
-                        path: '/players/inventory',
-                        icon: <InboxOutlined />,
-                        matches: ['/players/inventory'],
-                    },
-                ],
-            },
-            {
-                key: 'monitor',
-                labelKey: 'nav.monitor',
-                path: '/monitor',
-                icon: <LineChartOutlined />,
-                children: [
-                    {
-                        key: 'monitorOverview',
-                        labelKey: 'nav.monitorOverview',
-                        path: '/monitor',
-                        icon: <LineChartOutlined />,
-                        matches: ['/monitor', '/world/overview'],
-                    },
-                    {
-                        key: 'monitorPlayers',
-                        labelKey: 'nav.monitorPlayers',
-                        path: '/monitor/players',
-                        icon: <EyeOutlined />,
-                        matches: ['/monitor/players'],
-                    },
-                ],
-            },
+            { key: 'room', labelKey: 'nav.room', path: '/room', icon: <HomeOutlined />, matches: ['/room', '/worlds', '/tools/lobby', '/tools/preinstall'] },
+            { key: 'overview', labelKey: 'nav.overview', path: '/dashboard', icon: <DashboardOutlined /> },
+            { key: 'monitor', labelKey: 'nav.monitor', path: '/monitor', icon: <LineChartOutlined /> },
+            { key: 'backups', labelKey: 'nav.backups', path: '/backups', icon: <FolderOutlined /> },
         ],
     },
     {
-        key: 'resources',
-        labelKey: 'nav.group.resources',
+        key: 'world',
+        labelKey: 'nav.world',
         items: [
-            {
-                key: 'mods',
-                labelKey: 'nav.mods',
-                path: '/mods',
-                icon: <AppstoreOutlined />,
-                matches: ['/mods', '/mod'],
-            },
-            {
-                key: 'backups',
-                labelKey: 'nav.backups',
-                path: '/backups',
-                icon: <FolderOutlined />,
-                matches: ['/backups', '/backup'],
-            },
-        ],
-    },
-    {
-        key: 'tools',
-        labelKey: 'nav.group.tools',
-        items: [
-            {
-                key: 'tools',
-                labelKey: 'nav.toolsMenu',
-                path: '/tools/preinstall',
-                icon: <ToolOutlined />,
-                children: [
-                    {
-                        key: 'preinstall',
-                        labelKey: 'nav.preinstall',
-                        path: '/tools/preinstall',
-                        icon: <ToolOutlined />,
-                        matches: ['/tools/preinstall', '/world/preinstall', '/levels/preinstall'],
-                    },
-                    {
-                        key: 'toomanyitems',
-                        labelKey: 'nav.toomanyitems',
-                        path: '/tools/toomanyitems',
-                        icon: <GiftOutlined />,
-                        matches: ['/tools/toomanyitems', '/toomanyitemsplus'],
-                    },
-                    {
-                        key: 'customCommands',
-                        labelKey: 'nav.customCommands',
-                        path: '/tools/custom-commands',
-                        icon: <CodeOutlined />,
-                        matches: ['/tools/custom-commands'],
-                    },
-                    {
-                        key: 'modSelector',
-                        labelKey: 'nav.modSelector',
-                        path: '/tools/mod-selector',
-                        icon: <ApartmentOutlined />,
-                        matches: ['/tools/mod-selector', '/world/mod-selector', '/levels/selectorMod'],
-                    },
-                    {
-                        key: 'lobby',
-                        labelKey: 'nav.lobby',
-                        path: '/tools/lobby',
-                        icon: <SearchOutlined />,
-                        matches: ['/tools/lobby', '/lobby'],
-                    },
-                ],
-            },
+            { key: 'players', labelKey: 'nav.playerCenter', path: '/players', icon: <TeamOutlined />, forWorld: workspaceLinks.players },
+            { key: 'mods', labelKey: 'nav.mods', path: '/mods', icon: <AppstoreOutlined />, forWorld: workspaceLinks.mods },
+            { key: 'console', labelKey: 'nav.console', path: '/worlds', icon: <CodeOutlined />, matches: [], forWorld: (uuid) => workspaceLinks.world(uuid, 'console') },
         ],
     },
     {
@@ -225,13 +93,6 @@ export const NAV_GROUPS: NavGroup[] = [
                         path: '/system/config',
                         icon: <SlidersOutlined />,
                         matches: ['/system/config'],
-                    },
-                    {
-                        key: 'luajit',
-                        labelKey: 'nav.luajit',
-                        path: '/system/luajit',
-                        icon: <ThunderboltOutlined />,
-                        matches: ['/system/luajit'],
                     },
                     {
                         key: 'automation',
@@ -344,7 +205,28 @@ function collectLeaves(entries: NavEntry[]): NavLeaf[] {
     return leaves;
 }
 
-export const NAV_ENTRIES: NavLeaf[] = NAV_GROUPS.flatMap((group) => collectLeaves(group.items));
+const sidebarEntries = NAV_GROUPS.flatMap((group) => collectLeaves(group.items));
+
+// Secondary actions live beside their workflows, but remain searchable with Ctrl+K.
+export const NAV_ENTRIES: NavLeaf[] = [
+    ...sidebarEntries,
+    { key: 'worlds', labelKey: 'nav.worlds', path: '/worlds', icon: <GlobalOutlined /> },
+    { key: 'access', labelKey: 'nav.world.players', path: '/room/access', icon: <TeamOutlined /> },
+    { key: 'playerLogs', labelKey: 'nav.playerLogs', path: '/players/logs', icon: <FileTextOutlined /> },
+    { key: 'inventory', labelKey: 'nav.inventory', path: '/players/inventory', icon: <InboxOutlined />, forWorld: workspaceLinks.inventory },
+    { key: 'monitorPlayers', labelKey: 'nav.monitorPlayers', path: '/monitor/players', icon: <EyeOutlined />, forWorld: (uuid) => `/monitor/players?world=${encodeURIComponent(uuid)}` },
+    { key: 'preinstall', labelKey: 'nav.preinstall', path: '/tools/preinstall', icon: <ToolOutlined /> },
+    { key: 'toomanyitems', labelKey: 'nav.toomanyitems', path: '/tools/toomanyitems', icon: <GiftOutlined />, forWorld: workspaceLinks.tooManyItems },
+    { key: 'customCommands', labelKey: 'nav.customCommands', path: '/tools/custom-commands', icon: <CodeOutlined /> },
+    { key: 'modSelector', labelKey: 'nav.modSelector', path: '/tools/mod-selector', icon: <ApartmentOutlined />, forWorld: workspaceLinks.modSelector },
+    { key: 'lobby', labelKey: 'nav.lobby', path: '/tools/lobby', icon: <SearchOutlined /> },
+    { key: 'luajit', labelKey: 'nav.luajit', path: '/system/luajit', icon: <ThunderboltOutlined />, forWorld: workspaceLinks.luajit },
+    { key: 'map', labelKey: 'menu.levels.genMap', path: '/world/map', icon: <GlobalOutlined />, forWorld: (uuid) => workspaceLinks.world(uuid, 'map') },
+];
+
+export function navTarget(entry: NavEntry, uuid?: string): string | undefined {
+    return uuid && entry.forWorld ? entry.forWorld(uuid) : entry.path;
+}
 
 function matchesPath(pathname: string, match: string): boolean {
     return pathname === match || (match !== '/' && pathname.startsWith(`${match}/`));
@@ -353,8 +235,9 @@ function matchesPath(pathname: string, match: string): boolean {
 export function resolveActiveNavKey(pathname: string): string | undefined {
     let bestKey: string | undefined;
     let bestLength = -1;
-    for (const entry of NAV_ENTRIES) {
-        for (const match of entry.matches ?? []) {
+    if (/^\/worlds\/[^/]+\/console$/.test(pathname)) return 'console';
+    for (const entry of sidebarEntries) {
+        for (const match of entry.matches ?? [entry.path]) {
             if (matchesPath(pathname, match) && match.length > bestLength) {
                 bestKey = entry.key;
                 bestLength = match.length;
@@ -362,29 +245,6 @@ export function resolveActiveNavKey(pathname: string): string | undefined {
         }
     }
     return bestKey;
-}
-
-export function findActiveBranchKeys(activeKey: string | undefined): Set<string> {
-    const result = new Set<string>();
-    if (!activeKey)
-        return result;
-    const visit = (entries: NavEntry[], trail: string[]): boolean => {
-        for (const entry of entries) {
-            if (entry.key === activeKey && !entry.children?.length) {
-                for (const ancestor of trail)
-                    result.add(ancestor);
-                return true;
-            }
-            if (entry.children && visit(entry.children, [...trail, entry.key]))
-                return true;
-        }
-        return false;
-    };
-    for (const group of NAV_GROUPS) {
-        if (visit(group.items, []))
-            break;
-    }
-    return result;
 }
 
 export function entryContainsKey(entry: NavEntry, key: string | undefined): boolean {

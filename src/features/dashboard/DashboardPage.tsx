@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Space, Tag, Typography } from 'antd';
 import { PauseCircleOutlined, PlayCircleOutlined, ReloadOutlined, SyncOutlined, } from '@ant-design/icons';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
+import { useWorkspace } from '../../app/providers/useWorkspace';
 import { ApiError, api, generateIdempotencyKey } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
 import PageHeader from '../../shared/ui/PageHeader';
@@ -265,76 +266,13 @@ export default function DashboardPage() {
         if (!snapshotLuaJit)
             void luajitQuery.refetch();
     };
-    const openConsole = () => {
-        const target = worlds.find((world) => world.isMaster) ?? worlds[0];
-        if (target)
-            navigate(`/worlds/${encodeURIComponent(target.uuid)}/console`);
-        else
-            navigate('/worlds');
-    };
+    const { currentWorld } = useWorkspace();
     const refreshing = snapshotQuery.isFetching
         || overviewQuery.isFetching
         || failedJobsQuery.isFetching;
-    const primaryWorld = worlds.find((world) => world.isMaster) ?? worlds[0];
-    const workflowSteps = [
-        {
-            key: 'room',
-            title: tr("配置房间"),
-            description: tr("确认房间名称、人数、端口与 Token 等基础配置。"),
-            state: overview ? 'done' : 'todo',
-            actions: (<>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.room('config'))}>{tr("房间配置")}</Button>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.room('join'))}>{tr("加入信息")}</Button>
-                </>),
-        },
-        {
-            key: 'worlds',
-            title: tr("准备世界"),
-            description: totalWorldCount > 0 ? trTpl("已配置 {0} 个世界。", totalWorldCount) : tr("至少创建一个主世界后才能启动房间。"),
-            state: totalWorldCount > 0 ? 'done' : 'todo',
-            actions: (<Button size="small" type={totalWorldCount > 0 ? 'default' : 'primary'} onClick={() => navigate(workspaceLinks.worlds())}>{tr("世界管理")}</Button>),
-        },
-        {
-            key: 'mods',
-            title: tr("模组与加速"),
-            description: luajitInfo?.installed ? trTpl("LuaJIT {0} 已安装，可按世界切换运行模式。", luajitInfo.version || '') : tr("按需管理模组，并可选用 LuaJIT 降低 CPU 占用。"),
-            state: 'optional',
-            actions: (<>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.mods(primaryWorld?.uuid))}>{tr("模组管理")}</Button>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.luajit(primaryWorld?.uuid))}>{tr("LuaJIT 启动器")}</Button>
-                </>),
-        },
-        {
-            key: 'start',
-            title: tr("启动世界"),
-            description: runningWorldCount > 0 ? trTpl("{0}/{1} 个世界正在运行。", runningWorldCount, totalWorldCount) : tr("确认配置后启动全部或单个世界。"),
-            state: runningWorldCount > 0 ? 'done' : 'todo',
-            actions: (<>
-                    <Button size="small" type={runningWorldCount === 0 && totalWorldCount > 0 ? 'primary' : 'default'} icon={<PlayCircleOutlined />} disabled={totalWorldCount === 0 || runningWorldCount === totalWorldCount} loading={roomActionMutation.isPending} onClick={() => setConfirmStartAll(true)}>{tr("启动全部")}</Button>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.room())}>{tr("房间总览")}</Button>
-                </>),
-        },
-        {
-            key: 'players',
-            title: tr("玩家与监控"),
-            description: onlineCount > 0 ? trTpl("当前在线 {0} 名玩家。", onlineCount) : tr("查看在线玩家、执行动作并关注告警与事件。"),
-            state: onlineCount > 0 ? 'done' : 'optional',
-            actions: (<>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.players(primaryWorld?.uuid))}>{tr("玩家中心")}</Button>
-                    <Button size="small" onClick={() => navigate(workspaceLinks.monitor())}>{tr("监控中心")}</Button>
-                </>),
-        },
-        {
-            key: 'backup',
-            title: tr("备份存档"),
-            description: tr("启动前和重要操作后创建备份，确保可回滚。"),
-            state: 'optional',
-            actions: (<Button size="small" onClick={() => navigate(workspaceLinks.backups())}>{tr("备份管理")}</Button>),
-        },
-    ] as const;
-    const workflowStateText = (state: 'done' | 'todo' | 'optional') => state === 'done' ? tr("已完成") : state === 'todo' ? tr("待处理") : tr("可选");
     return (<>
-            <PageHeader title={tr("\u603B\u89C8")} description={tr("\u4E00\u5C4F\u638C\u63E1\u623F\u95F4\u3001\u4E16\u754C\u3001\u73A9\u5BB6\u4E0E\u544A\u8B66\u72B6\u6001")} actions={<Space wrap>
+            <PageHeader title={tr('房间总览')} description={tr('一屏掌握房间、世界、玩家与告警状态')} actions={<Space wrap>
+                        <Button onClick={() => navigate(workspaceLinks.room('runtime', currentWorld?.uuid))}>{tr('房间工作台')}</Button>
                         <ConnectionIndicator />
                         <Button icon={<ReloadOutlined />} loading={refreshing} onClick={refreshAll}>{tr("\u5237\u65B0")}</Button>
                     </Space>}/>
@@ -352,21 +290,10 @@ export default function DashboardPage() {
 
             {overviewError ? (<StateView status="error" compact title={tr("\u623F\u95F4\u6982\u89C8\u4E0D\u53EF\u7528")} description={errorMessageOf(overviewError, tr("\u65E0\u6CD5\u83B7\u53D6\u623F\u95F4\u6982\u89C8\uFF0C\u90E8\u5206\u4FE1\u606F\u53EF\u80FD\u4E0D\u5B8C\u6574"))} requestId={overviewRequestId} onRetry={() => void overviewQuery.refetch()} className={styles.overviewError}/>) : null}
 
-            <Card size="small" className={styles.sectionCard} title={tr("房间运行流程")} extra={<Typography.Text type="secondary">{tr("从配置到备份的运行闭环")}</Typography.Text>}>
-                <div className={styles.workflowGrid}>
-                    {workflowSteps.map((step, index) => (<div key={step.key} className={`${styles.workflowStep} ${step.state === 'done' ? styles.workflowDone : ''}`}>
-                            <div className={styles.workflowHead}>
-                                <span className={styles.workflowIndex}>{index + 1}</span>
-                                <Typography.Text strong>{step.title}</Typography.Text>
-                                <Tag color={step.state === 'done' ? 'success' : step.state === 'todo' ? 'gold' : 'default'}>{workflowStateText(step.state)}</Tag>
-                            </div>
-                            <Typography.Text type="secondary" className={styles.workflowDesc}>{step.description}</Typography.Text>
-                            <Space wrap size={6}>{step.actions}</Space>
-                        </div>))}
-                </div>
-            </Card>
-
-            <Card size="small" className={styles.sectionCard} title={tr("\u4E16\u754C\u72B6\u6001")} extra={<Button type="link" size="small" onClick={() => navigate('/worlds')}>{tr("\u4E16\u754C\u7BA1\u7406")}</Button>}>
+            <Card size="small" className={styles.sectionCard} title={tr('世界状态')} extra={<Space wrap>
+                <Button size="small" icon={<PlayCircleOutlined />} disabled={!totalWorldCount || runningWorldCount === totalWorldCount} loading={roomActionMutation.isPending} onClick={() => setConfirmStartAll(true)}>{tr('启动全部')}</Button>
+                <Button type="link" size="small" onClick={() => navigate(workspaceLinks.worlds())}>{tr('世界管理')}</Button>
+            </Space>}>
                 {worldsLoading ? (<StateView status="loading" compact rows={3}/>) : worlds.length === 0 ? (<StateView status="empty" compact title={tr("\u6682\u65E0\u4E16\u754C\u6570\u636E")} description={tr("\u4E16\u754C\u5217\u8868\u4E0E\u8FD0\u884C\u72B6\u6001\u4F1A\u5728\u76D1\u63A7\u6570\u636E\u5C31\u7EEA\u540E\u663E\u793A\u3002")}/>) : (<div className={styles.worldGrid}>
                         {worlds.map((world) => {
                 const isPending = pendingWorld?.uuid === world.uuid;
@@ -428,7 +355,8 @@ export default function DashboardPage() {
                         name: world.name,
                         action: 'restart',
                     })}>{tr("\u91CD\u542F")}</Button>
-                                        <Button size="small" type="link" onClick={() => navigate(`/worlds/${encodeURIComponent(world.uuid)}`)}>{tr("\u8BE6\u60C5")}</Button>
+                                        <Button size="small" type="link" onClick={() => navigate(workspaceLinks.room('runtime', world.uuid))}>{tr('世界工作台')}</Button>
+                                        <Button size="small" type="link" onClick={() => navigate(workspaceLinks.world(world.uuid, 'console'))}>{tr('控制台')}</Button>
                                     </div>
                                 </div>);
             })}
@@ -487,8 +415,8 @@ export default function DashboardPage() {
                 </Card>
             </div>
 
-            <div className={styles.twoColumn}>
-                <Card size="small" className={styles.sectionCard} title={tr("\u6700\u8FD1\u4E8B\u4EF6")} extra={<Button type="link" size="small" onClick={() => navigate('/monitor?tab=events')}>{tr("\u4E8B\u4EF6\u65F6\u95F4\u7EBF")}</Button>}>
+            <div className={styles.events}>
+                <Card size="small" className={styles.sectionCard} title={tr('最近事件')} extra={<Button type="link" size="small" onClick={() => navigate(workspaceLinks.monitor('events'))}>{tr('事件时间线')}</Button>}>
                     {events.length === 0 ? (<StateView status="empty" compact title={tr("\u6682\u65E0\u4E8B\u4EF6")}/>) : (<div className={styles.list}>
                             {events.slice(0, 8).map((event, index) => (<div key={`${event.time}-${event.type}-${event.name}-${index}`} className={styles.eventRow}>
                                     <Tag>{EVENT_TYPE_LABELS[event.type] ?? event.type ?? tr("\u4E8B\u4EF6")}</Tag>
@@ -506,20 +434,6 @@ export default function DashboardPage() {
                         </div>)}
                 </Card>
 
-                <Card size="small" className={styles.sectionCard} title={tr("\u5FEB\u6377\u64CD\u4F5C")}>
-                    <div className={styles.quickLinks}>
-                        <Button icon={<PlayCircleOutlined />} loading={roomActionMutation.isPending} onClick={() => setConfirmStartAll(true)}>{tr("\u542F\u52A8\u5168\u90E8")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.room('config'))}>{tr("\u623F\u95F4\u914D\u7F6E")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.worlds())}>{tr("\u4E16\u754C\u7BA1\u7406")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.players(primaryWorld?.uuid))}>{tr("\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.mods(primaryWorld?.uuid))}>{tr("\u6A21\u7EC4\u7BA1\u7406")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.monitor())}>{tr("\u76D1\u63A7\u4E2D\u5FC3")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.luajit(primaryWorld?.uuid))}>LuaJIT</Button>
-                        <Button onClick={() => navigate(workspaceLinks.backups())}>{tr("\u5907\u4EFD\u7BA1\u7406")}</Button>
-                        <Button onClick={openConsole} disabled={worlds.length === 0}>{tr("\u63A7\u5236\u53F0")}</Button>
-                        <Button onClick={() => navigate(workspaceLinks.jobs())}>{tr("\u4EFB\u52A1\u4E2D\u5FC3")}</Button>
-                    </div>
-                </Card>
             </div>
 
             <footer className={styles.footer}>

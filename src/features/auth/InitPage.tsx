@@ -82,7 +82,7 @@ export default function InitPage() {
             localStorage.setItem('token', data.username);
             localStorage.setItem('user', JSON.stringify(data));
             message.success(t('begin.end.title'));
-            navigate('/dashboard', { replace: true });
+            navigate('/room', { replace: true });
         } catch (error) {
             if (
                 error instanceof ApiError &&

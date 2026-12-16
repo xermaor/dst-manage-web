@@ -2,6 +2,8 @@ import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { useModWorkspace } from './useModWorkspace';
 import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Modal, Space, Switch, Tag, Typography, } from 'antd';
 import { CloudDownloadOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
@@ -48,6 +50,7 @@ export default function ModDetailPage() {
         modId: string;
     }>();
     const navigate = useNavigate();
+    const { uuid, currentWorld, listLink } = useModWorkspace();
     const queryClient = useQueryClient();
     const modId = (params.modId ?? '').trim();
     const [busy, setBusy] = useState<'install' | 'update' | 'remove' | null>(null);
@@ -164,18 +167,22 @@ export default function ModDetailPage() {
         }
         message.success(trTpl("\u5DF2\u79FB\u9664\u6A21\u7EC4 {0}", modId));
         invalidate();
-        navigate('/mods', { replace: true });
+        navigate(listLink(), { replace: true });
     };
     const notFound = detailQuery.isError && isNotFound(detailQuery.error);
     const mod = detailQuery.data;
     return (<div className={styles.page}>
             <PageHeader title={mod?.name || trTpl("\u6A21\u7EC4 {0}", modId)} description={trTpl("\u521B\u610F\u5DE5\u574A\u6A21\u7EC4 ID\uFF1A{0}", modId)} breadcrumb={[
-            { title: <Link to="/mods">{tr("\u6A21\u7EC4\u7BA1\u7406")}</Link> },
+            { title: <Link to={listLink('subscribed')}>{tr("模组库")}</Link> },
             { title: modId || tr("\u8BE6\u60C5") },
         ]} actions={(<Space wrap>
-                        <Link to="/mods">
+                        <Link to={listLink()}>
                             <Button>{tr("\u8FD4\u56DE\u5217\u8868")}</Button>
                         </Link>
+                        {uuid && <>
+                            <Link to={workspaceLinks.modSelector(uuid)}><Button type="primary">{tr("模组配置：")}{currentWorld?.name || uuid}</Button></Link>
+                            <Link to={listLink('diagnostics')}><Button>{tr("配置诊断")}</Button></Link>
+                        </>}
                         {mod ? (<>
                                 <Button onClick={openMetadata}>{tr("编辑元数据")}</Button>
                                 <Button icon={<ReloadOutlined />} loading={busy === 'update'} onClick={() => void handleUpdate()}>{tr("\u66F4\u65B0/\u4E0B\u8F7D")}</Button>
@@ -211,7 +218,7 @@ export default function ModDetailPage() {
                                 </Typography.Paragraph>
                             </div>) : null}
                         {Object.keys(mod.modConfig ?? {}).length > 0 ? (<div>
-                                <Typography.Title level={5}>{tr("\u6A21\u7EC4\u914D\u7F6E")}</Typography.Title>
+                                <Typography.Title level={5}>{tr("模组配置选项")}</Typography.Title>
                                 <pre className={styles.codeBlock}>
                                     {JSON.stringify(mod.modConfig, null, 2)}
                                 </pre>

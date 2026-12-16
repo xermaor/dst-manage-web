@@ -1,16 +1,18 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Select, Space, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Space, Tabs, Tag, Typography } from 'antd';
 import { ReloadOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
-import { Link, useSearchParams } from 'react-router-dom';
-import PageHeader from '../../shared/ui/PageHeader';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { useModWorkspace, type ModWorkspace } from '../mods/useModWorkspace';
+import { modKeys } from '../../entities/mod/queries';
 import StateView from '../../shared/ui/StateView';
-import StatusPill from '../../shared/ui/StatusPill';
 import { message } from '../../lib/feedback';
-import { changedConfigFields, configFieldLabel, diffConfigFields, hasConfigChanges, hasEtagChanged, normalizeEtag, worldStatusTone, worldTypeOf, type ConfigDraft, type WorldType, } from '../../entities/world/helpers';
+import { changedConfigFields, configFieldLabel, diffConfigFields, hasConfigChanges, hasEtagChanged, worldTypeOf, type ConfigDraft, type WorldType, } from '../../entities/world/helpers';
 import { fetchWorldConfig, fetchWorlds, saveWorldConfig, worldKeys, } from '../../entities/world/queries';
-import type { World, WorldConfig as WorldConfigDTO, } from '../../entities/world/schemas';
+import type { WorldConfig as WorldConfigDTO } from '../../entities/world/schemas';
 import { errorRequestId, errorText, isValidationError, isVersionConflict, validationField, } from '../worlds/errors';
 import styles from './ModSelectorPage.module.css';
 const LazyCodeEditor = lazy(() => import('../../shared/ui/CodeEditor'));
@@ -27,35 +29,13 @@ function draftFromConfig(config: WorldConfigDTO): ConfigDraft {
         modOverrides: config.modOverrides,
     };
 }
-interface ConflictState {
-    etag: string;
-    config: WorldConfigDTO;
-}
 interface EditorState {
-    uuid: string;
-    base: WorldConfigDTO | null;
+    base: WorldConfigDTO;
     draft: ConfigDraft;
-    appliedEtag: string;
-    conflict: ConflictState | null;
+    conflict: WorldConfigDTO | null;
 }
-const EMPTY_STATE: EditorState = {
-    uuid: '',
-    base: null,
-    draft: { serverIni: '', levelDataOverride: '', modOverrides: '' },
-    appliedEtag: '',
-    conflict: null,
-};
-function WorldOptionLabel({ world }: {
-    world: World;
-}) {
-    const typeLabel = WORLD_TYPE_LABELS[worldTypeOf(world)];
-    return (<Space size={6}>
-            <span>{world.name || world.uuid}</span>
-            <Tag color={world.isMaster ? 'blue' : 'default'}>{typeLabel}</Tag>
-            <Tag color={world.running ? 'green' : 'default'}>
-                {world.running ? tr("\u8FD0\u884C\u4E2D") : tr("\u5DF2\u505C\u6B62")}
-            </Tag>
-        </Space>);
+function editorState(config: WorldConfigDTO): EditorState {
+    return { base: config, draft: draftFromConfig(config), conflict: null };
 }
 function TabLabel({ filename, dirty, invalid, }: {
     filename: string;
@@ -75,11 +55,15 @@ function TabLabel({ filename, dirty, invalid, }: {
         </span>);
 }
 export default function ModSelectorPage() {
+    const workspace = useModWorkspace();
+    return <ModEditor key={workspace.uuid} workspace={workspace}/>;
+}
+function ModEditor({ workspace }: { workspace: ModWorkspace }) {
+    const { currentWorld: selectedWorld, uuid, worlds, listLink } = workspace;
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [searchParams] = useSearchParams();
-    const [selectedUuid, setSelectedUuid] = useState(() => searchParams.get('world')?.trim() || '');
     const [activeTab, setActiveTab] = useState<TabKey>('modOverrides');
-    const [state, setState] = useState<EditorState>(EMPTY_STATE);
+    const [activeState, setState] = useState<EditorState | null>(null);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<unknown>(null);
     const [lastDiff, setLastDiff] = useState<string[]>([]);
@@ -89,9 +73,6 @@ export default function ModSelectorPage() {
         staleTime: 30000,
         retry: false,
     });
-    const worlds = worldsQuery.data ?? [];
-    const selectedWorld = worlds.find((item) => item.uuid === selectedUuid) ?? worlds[0] ?? null;
-    const uuid = selectedWorld?.uuid ?? '';
     const configQuery = useQuery({
         queryKey: worldKeys.config(uuid),
         queryFn: () => fetchWorldConfig(uuid),
@@ -101,101 +82,47 @@ export default function ModSelectorPage() {
     });
     useEffect(() => {
         const data = configQuery.data;
-        if (!data || !uuid)
+        if (!data)
             return;
-        // Sync the editor baseline/conflict state with the selected world's config.
+        // Preserve unsaved edits when another client has changed the same world.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setState((prev) => {
-            if (prev.uuid !== uuid || !prev.base) {
-                return {
-                    uuid,
-                    base: data,
-                    draft: draftFromConfig(data),
-                    appliedEtag: normalizeEtag(data.etag),
-                    conflict: null,
-                };
-            }
-            if (!hasEtagChanged(prev.appliedEtag, data.etag)) {
-                return prev;
-            }
-            if (hasConfigChanges(prev.base, prev.draft)) {
-                return {
-                    ...prev,
-                    conflict: { etag: data.etag, config: data },
-                };
-            }
-            return {
-                uuid,
-                base: data,
-                draft: draftFromConfig(data),
-                appliedEtag: normalizeEtag(data.etag),
-                conflict: null,
-            };
+            if (!prev)
+                return editorState(data);
+            if (!hasEtagChanged(prev.base.etag, data.etag))
+                return prev.conflict ? { ...prev, conflict: null } : prev;
+            if (hasConfigChanges(prev.base, prev.draft))
+                return { ...prev, conflict: data };
+            return editorState(data);
         });
-    }, [configQuery.data, uuid]);
-    const activeState = state.uuid === uuid ? state : EMPTY_STATE;
-    const base = activeState.base;
-    const baseDraft = base ? draftFromConfig(base) : null;
-    const dirtyFields = base && baseDraft ? changedConfigFields(baseDraft, activeState.draft) : [];
+    }, [configQuery.data]);
+    const dirtyFields = activeState ? changedConfigFields(activeState.base, activeState.draft) : [];
     const dirty = dirtyFields.length > 0;
+    useDialogDraft(dirty, saving);
     const validationFieldName = validationField(saveError);
     const updateDraft = (field: TabKey, value: string) => {
-        setState((prev) => {
-            if (prev.uuid !== uuid || !prev.base)
-                return prev;
-            return {
-                ...prev,
-                draft: { ...prev.draft, [field]: value },
-            };
-        });
+        setState((prev) => prev && { ...prev, draft: { ...prev.draft, [field]: value } });
     };
     const resetDraft = () => {
-        if (!base)
-            return;
-        setState((prev) => {
-            if (prev.uuid !== uuid || !prev.base)
-                return prev;
-            return {
-                ...prev,
-                draft: draftFromConfig(prev.base),
-            };
-        });
+        if (activeState)
+            setState(editorState(activeState.conflict ?? activeState.base));
         setSaveError(null);
         setLastDiff([]);
     };
-    const applyServerConfig = (configUuid: string, config: WorldConfigDTO) => {
-        setState({
-            uuid: configUuid,
-            base: config,
-            draft: draftFromConfig(config),
-            appliedEtag: normalizeEtag(config.etag),
-            conflict: null,
-        });
-        setSaveError(null);
-    };
     const reloadFromServer = async () => {
-        setSaveError(null);
         const result = await configQuery.refetch();
-        const latest = result.data ?? activeState.conflict?.config;
-        if (latest) {
-            applyServerConfig(uuid, latest);
-            setLastDiff([]);
-            queryClient.setQueryData(worldKeys.config(uuid), latest);
+        if (result.isError || !result.data) {
+            message.error(tr("重新加载世界配置失败"));
+            return;
         }
-        else {
-            message.error(tr("\u91CD\u65B0\u52A0\u8F7D\u4E16\u754C\u914D\u7F6E\u5931\u8D25"));
-        }
-    };
-    const handleWorldChange = (nextUuid: string) => {
-        setSelectedUuid(nextUuid);
-        setState(EMPTY_STATE);
+        setState(editorState(result.data));
         setSaveError(null);
         setLastDiff([]);
     };
     const handleSave = async () => {
-        if (!base || !baseDraft || saving)
+        if (!activeState || saving || activeState.conflict)
             return;
-        const fullDiff = diffConfigFields(baseDraft, activeState.draft);
+        const fullDiff = diffConfigFields(activeState.base, activeState.draft);
         const payload: Partial<Pick<WorldConfigDTO, TabKey>> = {};
         if (fullDiff.modOverrides !== undefined)
             payload.modOverrides = fullDiff.modOverrides;
@@ -211,15 +138,17 @@ export default function ModSelectorPage() {
         setLastDiff([]);
         try {
             const result = await saveWorldConfig(uuid, {
-                etag: base.etag,
+                etag: activeState.base.etag,
                 payload,
             });
             const nextConfig = result.config;
-            applyServerConfig(uuid, nextConfig);
+            setState(editorState(nextConfig));
             setLastDiff(result.diff.length > 0 ? result.diff : Object.keys(payload));
             queryClient.setQueryData(worldKeys.config(uuid), nextConfig);
             message.success(tr("\u914D\u7F6E\u5DF2\u4FDD\u5B58"));
             void queryClient.invalidateQueries({ queryKey: worldKeys.detail(uuid) });
+            if (payload.modOverrides !== undefined)
+                void queryClient.invalidateQueries({ queryKey: modKeys.diagnostics(uuid) });
         }
         catch (error) {
             setSaveError(error);
@@ -232,26 +161,22 @@ export default function ModSelectorPage() {
             setSaving(false);
         }
     };
-    const worldOptions = worlds.map((world) => ({
-        value: world.uuid,
-        label: <WorldOptionLabel world={world}/>,
-    }));
     const renderConfigContent = () => {
-        if (configQuery.isLoading && !base) {
+        if (configQuery.isLoading && !activeState) {
             return <StateView status="loading" rows={10}/>;
         }
-        if (configQuery.isError && !base) {
+        if (configQuery.isError && !activeState) {
             return (<StateView status="error" title={tr("\u52A0\u8F7D\u4E16\u754C\u914D\u7F6E\u5931\u8D25")} description={errorText(configQuery.error, tr("\u52A0\u8F7D\u4E16\u754C\u914D\u7F6E\u5931\u8D25"))} requestId={errorRequestId(configQuery.error)} onRetry={() => void configQuery.refetch()}/>);
         }
-        if (!base || !baseDraft) {
-            return <StateView status="empty" title={tr("\u6682\u65E0\u914D\u7F6E\u5185\u5BB9")}/>;
+        if (!activeState) {
+            return <StateView status="empty" title={uuid ? tr("暂无配置内容") : tr("请选择世界")}/>;
         }
+        const { base } = activeState;
         const errorFieldLabel = validationFieldName
             ? configFieldLabel(validationFieldName)
             : null;
         return (<div className={styles.stack}>
-                {selectedWorld?.running ? (<Alert type="warning" showIcon title={tr("\u4E16\u754C\u6B63\u5728\u8FD0\u884C")} description={<span>{tr("\u4FDD\u5B58\u914D\u7F6E\u540E\u9700\u8981\u91CD\u542F\u8BE5\u4E16\u754C\u624D\u4F1A\u751F\u6548\u3002")}<Link to={`/worlds/${encodeURIComponent(uuid)}`}>{tr("\u524D\u5F80\u4E16\u754C\u8BE6\u60C5")}</Link>
-                            </span>}/>) : null}
+                {selectedWorld?.running ? <Alert type="warning" showIcon title={tr("世界正在运行")} description={tr("保存配置后需要重启该世界才会生效。")}/> : null}
 
                 <Card size="small">
                     <div className={styles.toolbar}>
@@ -265,9 +190,9 @@ export default function ModSelectorPage() {
                                 </Typography.Text>) : null}
                         </div>
                         <Space wrap>
-                            <Button icon={<ReloadOutlined />} loading={configQuery.isFetching} onClick={() => void configQuery.refetch()}>{tr("\u5237\u65B0\u914D\u7F6E")}</Button>
+                            <Button icon={<ReloadOutlined />} disabled={saving} loading={configQuery.isFetching} onClick={() => void configQuery.refetch()}>{tr("\u5237\u65B0\u914D\u7F6E")}</Button>
                             <Button icon={<UndoOutlined />} onClick={resetDraft} disabled={!dirty || saving}>{tr("\u91CD\u7F6E\u4FEE\u6539")}</Button>
-                            <Button icon={<SaveOutlined />} type="primary" onClick={() => void handleSave()} loading={saving} disabled={!dirty}>{tr("\u4FDD\u5B58\u914D\u7F6E")}</Button>
+                            <Button icon={<SaveOutlined />} type="primary" onClick={() => void handleSave()} loading={saving} disabled={!dirty || Boolean(activeState.conflict) || configQuery.isFetching}>{tr("\u4FDD\u5B58\u914D\u7F6E")}</Button>
                         </Space>
                     </div>
                 </Card>
@@ -308,7 +233,7 @@ export default function ModSelectorPage() {
                     children: (<div className={styles.editorPane}>
                                         <Typography.Text type="secondary">{tr("\u4E16\u754C\u6A21\u7EC4\u8986\u76D6\u914D\u7F6E\uFF08Lua \u683C\u5F0F\uFF09\uFF0C\u4FDD\u5B58\u65F6\u4EC5\u63D0\u4EA4\u5DF2\u53D8\u66F4\u5B57\u6BB5\u3002")}</Typography.Text>
                                         <Suspense fallback={<StateView status="loading" rows={10} compact/>}>
-                                            <LazyCodeEditor value={activeState.draft.modOverrides} language="lua" height={480} onChange={(value) => updateDraft('modOverrides', value)} ariaLabel={tr("modoverrides.lua \u914D\u7F6E")}/>
+                                            <LazyCodeEditor value={activeState.draft.modOverrides} readOnly={saving} language="lua" height="clamp(240px, 40vh, 480px)" onChange={(value) => updateDraft('modOverrides', value)} ariaLabel={tr("modoverrides.lua \u914D\u7F6E")}/>
                                         </Suspense>
                                     </div>),
                 },
@@ -318,7 +243,7 @@ export default function ModSelectorPage() {
                     children: (<div className={styles.editorPane}>
                                         <Typography.Text type="secondary">{tr("\u4E16\u754C\u751F\u6210\u4E0E\u8D44\u6E90\u8986\u76D6\u914D\u7F6E\uFF08Lua \u683C\u5F0F\uFF09\uFF0C\u4FDD\u5B58\u65F6\u4EC5\u63D0\u4EA4\u5DF2\u53D8\u66F4\u5B57\u6BB5\u3002")}</Typography.Text>
                                         <Suspense fallback={<StateView status="loading" rows={10} compact/>}>
-                                            <LazyCodeEditor value={activeState.draft.levelDataOverride} language="lua" height={480} onChange={(value) => updateDraft('levelDataOverride', value)} ariaLabel={tr("leveldataoverride.lua \u914D\u7F6E")}/>
+                                            <LazyCodeEditor value={activeState.draft.levelDataOverride} readOnly={saving} language="lua" height="clamp(240px, 40vh, 480px)" onChange={(value) => updateDraft('levelDataOverride', value)} ariaLabel={tr("leveldataoverride.lua \u914D\u7F6E")}/>
                                         </Suspense>
                                     </div>),
                 },
@@ -327,31 +252,25 @@ export default function ModSelectorPage() {
             </div>);
     };
     return (<div className={styles.page}>
-            <PageHeader title={tr("\u8DE8\u4E16\u754C\u6A21\u7EC4/\u4E16\u754C\u914D\u7F6E\u9009\u62E9\u5668")} description={tr("\u6309\u4E16\u754C\u9009\u62E9\u5E76\u7F16\u8F91 modoverrides.lua \u4E0E leveldataoverride.lua\uFF0C\u4FDD\u5B58\u65F6\u5E26\u7248\u672C\u6821\u9A8C\uFF0C\u51B2\u7A81\u65F6\u4FDD\u7559\u8349\u7A3F\u5E76\u63D0\u793A\u91CD\u65B0\u52A0\u8F7D\u3002")} actions={<Space wrap size={8}>
-                        <Button icon={<ReloadOutlined />} loading={worldsQuery.isFetching} onClick={() => void worldsQuery.refetch()}>{tr("\u5237\u65B0\u4E16\u754C\u5217\u8868")}</Button>
-                        <Link to="/mods">
-                            <Button type="primary">{tr("\u6A21\u7EC4\u7BA1\u7406")}</Button>
-                        </Link>
-                    </Space>}/>
-
-            {worldsQuery.isLoading ? (<StateView status="loading" rows={6}/>) : worldsQuery.isError ? (<StateView status="error" title={tr("\u52A0\u8F7D\u4E16\u754C\u5217\u8868\u5931\u8D25")} description={errorText(worldsQuery.error, tr("\u52A0\u8F7D\u4E16\u754C\u5217\u8868\u5931\u8D25"))} requestId={errorRequestId(worldsQuery.error)} onRetry={() => void worldsQuery.refetch()}/>) : worlds.length === 0 ? (<StateView status="empty" title={tr("\u6682\u65E0\u4E16\u754C")} description={tr("\u5F53\u524D\u6CA1\u6709\u53EF\u914D\u7F6E\u7684\u4E16\u754C\uFF0C\u8BF7\u5148\u521B\u5EFA\u4E16\u754C\u3002")} action={<Link to="/worlds">
-                            <Button type="primary">{tr("\u524D\u5F80\u4E16\u754C\u7BA1\u7406")}</Button>
-                        </Link>}/>) : (<>
-                    <Card size="small">
-                        <div className={styles.selectorBar}>
-                            <div className={styles.toolbarGroup}>
-                                <Typography.Text strong>{tr("\u9009\u62E9\u4E16\u754C")}</Typography.Text>
-                                <Select className={styles.worldSelect} value={uuid || undefined} onChange={handleWorldChange} options={worldOptions} optionLabelProp="label" placeholder={tr("\u8BF7\u9009\u62E9\u4E16\u754C")} aria-label={tr("\u9009\u62E9\u4E16\u754C")}/>
-                                {selectedWorld ? (<StatusPill status={worldStatusTone(selectedWorld)}>
-                                        {selectedWorld.running ? tr("\u8FD0\u884C\u4E2D") : tr("\u5DF2\u505C\u6B62")}
-                                    </StatusPill>) : null}
-                            </div>
-                            {selectedWorld ? (<Typography.Text type="secondary">{tr("\u5F53\u524D\u4E16\u754C\uFF1A")}{selectedWorld.name || selectedWorld.uuid}
-                                    {selectedWorld.isMaster ? tr("\uFF08\u68EE\u6797\uFF09") : ''}
-                                </Typography.Text>) : null}
-                        </div>
-                    </Card>
-                    {renderConfigContent()}
-                </>)}
+            <div className={styles.selectorBar}>
+                <div className={styles.toolbarGroup}>
+                    {selectedWorld && <>
+                        <Tag color={selectedWorld.isMaster ? 'blue' : 'default'}>{WORLD_TYPE_LABELS[worldTypeOf(selectedWorld)]}</Tag>
+                        <Tag color={selectedWorld.running ? 'green' : 'default'}>{selectedWorld.running ? tr('运行中') : tr('已停止')}</Tag>
+                    </>}
+                    <Button icon={<ReloadOutlined />} loading={worldsQuery.isFetching} onClick={() => void worldsQuery.refetch()}>{tr("刷新世界列表")}</Button>
+                </div>
+                <Space wrap>
+                    {uuid && <Button disabled={dirty || saving} onClick={() => navigate(workspaceLinks.world(uuid))}>{tr("世界详情")}</Button>}
+                    <Button disabled={dirty || saving} onClick={() => navigate(listLink('subscribed'))}>{tr("模组库")}</Button>
+                    {uuid && <Button disabled={dirty || saving} onClick={() => navigate(listLink('diagnostics'))}>{tr("配置诊断")}</Button>}
+                </Space>
+            </div>
+            {worldsQuery.isLoading ? <StateView status="loading" rows={6}/> : worldsQuery.isError && !worlds.length ? (
+                <StateView status="error" title={tr("加载世界列表失败")} description={errorText(worldsQuery.error, tr("加载世界列表失败"))} requestId={errorRequestId(worldsQuery.error)} onRetry={() => void worldsQuery.refetch()}/>
+            ) : !worlds.length ? (
+                <StateView status="empty" title={tr("暂无世界")} description={tr("当前没有可配置的世界，请先创建世界。")}
+                    action={<Link to={workspaceLinks.worlds()}><Button type="primary">{tr("前往世界管理")}</Button></Link>}/>
+            ) : renderConfigContent()}
         </div>);
 }

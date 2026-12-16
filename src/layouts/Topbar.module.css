@@ -19,8 +19,10 @@
 }
 
 .left {
+    flex: 1;
     display: flex;
     align-items: center;
+    gap: var(--space-2);
 }
 
 .right {
@@ -86,5 +88,26 @@
     .userName,
     .connection {
         display: none;
+    }
+}
+
+@media (max-width: 620px) {
+    .topbar {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        height: auto;
+        padding: 6px var(--space-3);
+        gap: 4px;
+    }
+
+    .right {
+        align-self: flex-end;
+        min-height: 34px;
+    }
+
+    .mobileMenuBtn {
+        position: absolute;
+        top: 7px;
+        left: var(--space-3);
     }
 }

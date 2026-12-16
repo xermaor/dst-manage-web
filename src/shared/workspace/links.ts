@@ -1,9 +1,11 @@
 export const workspaceLinks = {
     dashboard: () => '/dashboard',
-    room: (tab?: 'runtime' | 'config' | 'access' | 'health' | 'join') => {
-        if (!tab || tab === 'runtime')
-            return '/room';
-        return `/room?tab=${tab}`;
+    room: (tab?: 'runtime' | 'config' | 'access' | 'health' | 'join', worldUuid?: string) => {
+        const query = new URLSearchParams();
+        if (tab && tab !== 'runtime' && tab !== 'access') query.set('tab', tab);
+        if (worldUuid) query.set('world', worldUuid);
+        const path = tab === 'access' ? '/room/access' : '/room';
+        return query.size ? `${path}?${query}` : path;
     },
     roomAccess: (list?: 'admins' | 'whitelist' | 'blacklist') =>
         list ? `/room/access?tab=${list}` : '/room/access',
@@ -34,8 +36,8 @@ export const workspaceLinks = {
     monitor: (tab?: 'worlds' | 'events' | 'alerts') =>
         tab && tab !== 'worlds' ? `/monitor?tab=${tab}` : '/monitor',
     monitorPlayers: () => '/monitor/players',
-    mods: (levelName?: string) =>
-        levelName ? `/mods?level=${encodeURIComponent(levelName)}` : '/mods',
+    mods: (worldUuid?: string) =>
+        worldUuid ? `/mods?world=${encodeURIComponent(worldUuid)}` : '/mods',
     modSelector: (worldUuid?: string) =>
         worldUuid ? `/tools/mod-selector?world=${encodeURIComponent(worldUuid)}` : '/tools/mod-selector',
     backups: () => '/backups',

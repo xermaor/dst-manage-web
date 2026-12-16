@@ -8,7 +8,8 @@ import AppRouter from './app/router';
 export default function App() {
     return (
         <ThemeProvider>
-            <HashRouter>
+            {/* A second action must use the route and world just selected, not a pending transition's old view. */}
+            <HashRouter useTransitions={false}>
                 <AppProviders>
                     <VersionNotice />
                     <ErrorBoundary>

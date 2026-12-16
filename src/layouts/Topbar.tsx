@@ -1,18 +1,17 @@
 import { tr } from "../shared/i18n/tr.ts";
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { Avatar, Badge, Button, Dropdown, Space, Tooltip, Typography } from 'antd';
 import { LogoutOutlined, MenuOutlined, ScheduleOutlined, SearchOutlined, UserOutlined, } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import WorkspaceBar from './WorkspaceBar';
 import ToggleTheme from '../layout/ToggleTheme';
 import { ToggleLanguage } from '../layout/Language';
 import ConnectionIndicator from '../shared/ui/ConnectionIndicator';
 const JobProgressDrawer = lazy(() => import('../shared/ui/JobProgressDrawer'));
 import { api } from '../shared/api/http';
-import { useRealtime } from '../app/providers/RealtimeProvider';
 import { countActiveJobs } from '../entities/jobs/helpers';
-import { jobsQueryKey, useJobsQuery } from '../entities/jobs/queries';
+import { useJobsQuery } from '../entities/jobs/queries';
 import { useUserStore } from '../store/useUserStore';
 import styles from './Topbar.module.css';
 export interface TopbarProps {
@@ -22,17 +21,12 @@ export interface TopbarProps {
 export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: TopbarProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
-    const { subscribe } = useRealtime();
     const user = useUserStore((state) => state.user);
     const clearUser = useUserStore((state) => state.clearUser);
     const [loggingOut, setLoggingOut] = useState(false);
     const [jobsOpen, setJobsOpen] = useState(false);
     const jobsQuery = useJobsQuery({ enabled: Boolean(user) });
     const activeJobCount = countActiveJobs(jobsQuery.data?.items ?? []);
-    useEffect(() => subscribe('job', () => {
-        void queryClient.invalidateQueries({ queryKey: jobsQueryKey });
-    }), [queryClient, subscribe]);
     const handleLogout = useCallback(async () => {
         if (loggingOut)
             return;
@@ -55,9 +49,10 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
     const avatarLetter = displayName[0] || 'U';
     return (<>
             <header className={styles.topbar}>
-                <Space size={8} className={styles.left}>
+                <div className={styles.left}>
                     <Button type="text" className={styles.mobileMenuBtn} aria-label={t('nav.openMenu')} icon={<MenuOutlined />} onClick={onOpenMobileNav}/>
-                </Space>
+                    <WorkspaceBar />
+                </div>
 
                 <Space size={4} className={styles.right}>
                     <Tooltip title={`${t('nav.commandPalette')} (Ctrl/Cmd+K)`}>

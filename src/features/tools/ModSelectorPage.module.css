@@ -36,11 +36,6 @@
     min-width: 0;
 }
 
-.worldSelect {
-    width: 340px;
-    max-width: 100%;
-}
-
 .tabLabel {
     display: inline-flex;
     align-items: center;

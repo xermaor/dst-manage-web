@@ -13,13 +13,14 @@ import { api } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
 import { formatDateTime, operationStatusLabel, operationStatusTone, parseJsonValue, summarizeResults, } from '../../entities/player/helpers';
 import { operationResponseSchema, type OperationHistoryItem, type OperationResponse, } from '../../entities/player/schemas';
-import { fetchWorlds, worldKeys } from '../../entities/world/queries';
-import { fetchOnlinePlayers, fetchPlayerActions, fetchPlayerOperations, playerKeys, } from '../players/api';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { playerLink, usePlayerScope, type PlayerScope } from '../players/usePlayerScope';
+import { useOnlineTargets } from '../players/useOnlineTargets';
+import { fetchPlayerActions, fetchPlayerOperations, playerKeys, } from '../players/api';
 import { describePlayerError } from '../players/errors';
 import OperationResultView from '../players/OperationResultView';
 import styles from './tools.module.css';
 interface GiveItemFormValues {
-    kuId?: string;
     prefab?: string;
     amount?: number;
 }
@@ -44,9 +45,17 @@ function parseGiveItemRequest(raw: unknown): OperationResponse {
     return operationResponseSchema.parse(raw);
 }
 export default function TooManyItemsPage() {
+    const scope = usePlayerScope();
+    if (scope.pending)
+        return <StateView status="loading" rows={6}/>;
+    return <GiveItem key={`${scope.worldFilter}:${scope.kuId}`} scope={scope}/>;
+}
+function GiveItem({ scope }: { scope: PlayerScope }) {
     const queryClient = useQueryClient();
-    const [form] = Form.useForm<GiveItemFormValues>();
-    const [worldFilter, setWorldFilter] = useState('all');
+    const { worldFilter, kuId, worlds, loading, setTarget } = scope;
+    const { onlineQuery, playerOptions, target } = useOnlineTargets(worldFilter, kuId);
+    const selectedPlayer = target?.player;
+    const playerCenter = playerLink(workspaceLinks.players(undefined, kuId), selectedPlayer?.worldUuid || worldFilter);
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<OperationResponse | null>(null);
     const [submitError, setSubmitError] = useState<{
@@ -54,18 +63,6 @@ export default function TooManyItemsPage() {
         requestId?: string;
         status?: number;
     } | null>(null);
-    const worldsQuery = useQuery({
-        queryKey: worldKeys.list(),
-        queryFn: fetchWorlds,
-        staleTime: 30000,
-        retry: false,
-    });
-    const onlineQuery = useQuery({
-        queryKey: playerKeys.online(worldFilter),
-        queryFn: ({ signal }) => fetchOnlinePlayers(worldFilter, signal),
-        staleTime: 2000,
-        retry: false,
-    });
     const actionsQuery = useQuery({
         queryKey: playerKeys.actions,
         queryFn: ({ signal }) => fetchPlayerActions(signal),
@@ -73,29 +70,16 @@ export default function TooManyItemsPage() {
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
     });
-    const historyFilter = useMemo(() => ({ action: 'give_item', page: 1, pageSize: 10 }), []);
+    const historyFilter = { action: 'give_item', world: worldFilter, kuId, page: 1, pageSize: 10 };
     const historyQuery = useQuery({
         queryKey: playerKeys.operations(historyFilter),
         queryFn: ({ signal }) => fetchPlayerOperations(historyFilter, signal),
         staleTime: 5000,
         retry: false,
     });
-    const onlinePlayers = useMemo(() => {
-        const worlds = onlineQuery.data?.worlds ?? [];
-        const players = [];
-        for (const world of worlds) {
-            for (const player of world.players) {
-                players.push({
-                    ...player,
-                    worldUuid: player.worldUuid || world.worldUuid,
-                });
-            }
-        }
-        return players;
-    }, [onlineQuery.data]);
     const worldOptions = useMemo(() => {
         const map = new Map<string, string>();
-        for (const world of worldsQuery.data ?? []) {
+        for (const world of worlds) {
             map.set(world.uuid, world.name ? `${world.name} (${world.uuid})` : world.uuid);
         }
         for (const world of onlineQuery.data?.worlds ?? []) {
@@ -111,15 +95,7 @@ export default function TooManyItemsPage() {
             options.push({ value: worldFilter, label: worldFilter });
         }
         return options;
-    }, [worldsQuery.data, onlineQuery.data, worldFilter]);
-    const playerOptions = useMemo(() => onlinePlayers
-        .filter((player) => player.kuId)
-        .map((player) => ({
-        value: player.kuId,
-        label: `${player.name || tr("\u672A\u77E5\u73A9\u5BB6")} (${player.kuId})${player.worldUuid ? ` · ${player.worldUuid}` : ''}`,
-    })), [onlinePlayers]);
-    const selectedKuId = Form.useWatch('kuId', form);
-    const selectedPlayer = onlinePlayers.find((player) => player.kuId === selectedKuId);
+    }, [worlds, onlineQuery.data, worldFilter]);
     const selectedActions = actionsQuery.data ?? [];
     const giveItemMeta = selectedActions.find((meta) => meta.id === 'give_item');
     const giveItemsMeta = selectedActions.find((meta) => meta.id === 'give_items');
@@ -140,28 +116,19 @@ export default function TooManyItemsPage() {
         actionsQuery.isLoading ||
         actionsQuery.isError ||
         actionUnavailable ||
-        onlinePlayers.length === 0;
-    const handleWorldChange = (value: string) => {
-        setWorldFilter(value);
-        form.setFieldValue('kuId', undefined);
-        setSubmitError(null);
+        !selectedPlayer || onlineQuery.isError || onlineQuery.isFetching;
+    const handleSelectPlayer = (value: string | undefined) => {
+        const player = playerOptions.find((option) => option.value === value)?.player;
+        setTarget(player?.worldUuid || worldFilter, player?.kuId);
     };
-    const handleSubmit = async () => {
-        let values: GiveItemFormValues;
-        try {
-            values = await form.validateFields();
-        }
-        catch {
-            return;
-        }
+    const handleSubmit = async (values: GiveItemFormValues) => {
         if (actionUnavailable || actionsQuery.isError) {
             message.error(tr("\u7ED9\u4E88\u7269\u54C1\u52A8\u4F5C\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u52A8\u4F5C\u76EE\u5F55\u72B6\u6001"));
             return;
         }
-        const kuId = (values.kuId ?? '').trim();
         const prefab = (values.prefab ?? '').trim();
-        const amount = Math.trunc(Number(values.amount ?? 1));
-        if (!kuId) {
+        const amount = Number(values.amount ?? 1);
+        if (submitDisabled || !selectedPlayer) {
             message.error(tr("\u8BF7\u9009\u62E9\u5728\u7EBF\u73A9\u5BB6"));
             return;
         }
@@ -173,16 +140,7 @@ export default function TooManyItemsPage() {
             message.error(tr("\u6570\u91CF\u5FC5\u987B\u662F 1-100 \u7684\u6574\u6570"));
             return;
         }
-        const player = onlinePlayers.find((item) => item.kuId === kuId);
-        const worldUuid = worldFilter !== 'all'
-            ? worldFilter
-            : player?.worldUuid ?? '';
-        if (!worldUuid) {
-            setSubmitError({
-                message: tr("\u65E0\u6CD5\u786E\u5B9A\u73A9\u5BB6\u6240\u5728\u4E16\u754C\uFF0C\u8BF7\u9009\u62E9\u5177\u4F53\u4E16\u754C\u540E\u91CD\u8BD5\uFF0C\u6216\u5728\u73A9\u5BB6\u4E2D\u5FC3\u786E\u8BA4\u8BE5\u73A9\u5BB6\u5728\u7EBF\u4E8E\u54EA\u4E2A\u4E16\u754C"),
-            });
-            return;
-        }
+        const { worldUuid } = selectedPlayer;
         const requestBody = useGiveItemsFallback
             ? {
                 worldUuid,
@@ -213,7 +171,7 @@ export default function TooManyItemsPage() {
                 message.warning(tr("\u64CD\u4F5C\u5DF2\u63D0\u4EA4\uFF0C\u4F46\u5B58\u5728\u672A\u786E\u8BA4\u6216\u5931\u8D25\u7684\u7ED3\u679C\uFF0C\u8BF7\u67E5\u770B\u4E0B\u65B9\u660E\u7EC6"));
             }
             else {
-                message.success(trTpl("\u5DF2\u5411 {0} \u63D0\u4EA4\u7ED9\u4E88\u7269\u54C1\u64CD\u4F5C", player?.name || kuId));
+                message.success(trTpl("\u5DF2\u5411 {0} \u63D0\u4EA4\u7ED9\u4E88\u7269\u54C1\u64CD\u4F5C", selectedPlayer.name || kuId));
             }
             await queryClient.invalidateQueries({ queryKey: playerKeys.operationsAll });
         }
@@ -284,7 +242,8 @@ export default function TooManyItemsPage() {
     return (<div className={styles.page}>
             <PageHeader title={tr("\u7269\u54C1\u7ED9\u4E88\uFF08TooManyItems\uFF09")} description={tr("\u4F7F\u7528\u670D\u52A1\u7AEF\u7C7B\u578B\u5316\u52A8\u4F5C give_item \u5411\u5728\u7EBF\u73A9\u5BB6\u7ED9\u4E88\u6307\u5B9A prefab \u7684\u7269\u54C1\uFF0C\u64CD\u4F5C\u4F1A\u8BB0\u5F55\u5BA1\u8BA1\u4E0E\u5386\u53F2\u3002")} actions={<Space wrap size={8}>
                         <Button icon={<ReloadOutlined />} loading={onlineQuery.isFetching} onClick={() => void onlineQuery.refetch()}>{tr("\u5237\u65B0\u5728\u7EBF\u73A9\u5BB6")}</Button>
-                        <Link to="/players">
+                        {selectedPlayer ? <Link to={workspaceLinks.inventory(selectedPlayer.worldUuid, kuId)}><Button>{tr('背包快照')}</Button></Link> : null}
+                        <Link to={playerCenter}>
                             <Button type="primary">{tr("\u524D\u5F80\u73A9\u5BB6\u4E2D\u5FC3")}</Button>
                         </Link>
                     </Space>}/>
@@ -310,15 +269,15 @@ export default function TooManyItemsPage() {
             </Card>
 
             <Card size="small" title={tr("\u7ED9\u4E88\u7269\u54C1")}>
-                <Form<GiveItemFormValues> form={form} layout="vertical" initialValues={{ amount: 1 }} onFinish={() => void handleSubmit()} disabled={actionUnavailable || actionsQuery.isError}>
+                <Form<GiveItemFormValues> layout="vertical" initialValues={{ amount: 1 }} onFinish={handleSubmit} disabled={submitting || actionUnavailable || actionsQuery.isError}>
                     <div className={styles.formGrid}>
                         <Form.Item label={tr("\u4E16\u754C")}>
-                            <Select value={worldFilter} loading={worldsQuery.isLoading} options={worldOptions} onChange={handleWorldChange} aria-label={tr("\u9009\u62E9\u4E16\u754C")}/>
+                            <Select value={worldFilter} loading={loading} options={worldOptions} onChange={(value) => setTarget(value)} aria-label={tr("\u9009\u62E9\u4E16\u754C")}/>
                         </Form.Item>
-                        <Form.Item label={tr("\u5728\u7EBF\u73A9\u5BB6")} name="kuId" rules={[{ required: true, message: tr("\u8BF7\u9009\u62E9\u4E00\u540D\u5728\u7EBF\u73A9\u5BB6") }]} extra={onlineError
+                        <Form.Item label={tr("\u5728\u7EBF\u73A9\u5BB6")} required extra={onlineError
             ? trTpl("\u5728\u7EBF\u73A9\u5BB6\u52A0\u8F7D\u5931\u8D25\uFF1A{0}", onlineError.message) : tr("\u4EC5\u5217\u51FA\u5F53\u524D\u4E16\u754C\u7B5B\u9009\u8303\u56F4\u5185\u7684\u5728\u7EBF\u73A9\u5BB6\uFF1B\u8BE5\u52A8\u4F5C\u8981\u6C42\u73A9\u5BB6\u5728\u7EBF\u3002")}>
-                            <Select showSearch optionFilterProp="label" allowClear loading={onlineQuery.isFetching} options={playerOptions} placeholder={onlineQuery.isFetching
-            ? tr("\u52A0\u8F7D\u5728\u7EBF\u73A9\u5BB6\u2026") : onlinePlayers.length === 0
+                            <Select aria-label={tr('选择在线玩家')} showSearch optionFilterProp="label" allowClear value={target?.value || kuId || undefined} onChange={handleSelectPlayer} loading={onlineQuery.isFetching} options={playerOptions} placeholder={onlineQuery.isFetching
+            ? tr("\u52A0\u8F7D\u5728\u7EBF\u73A9\u5BB6\u2026") : playerOptions.length === 0
             ? tr("\u5F53\u524D\u4E16\u754C\u6682\u65E0\u5728\u7EBF\u73A9\u5BB6") : tr("\u9009\u62E9\u5728\u7EBF\u73A9\u5BB6\uFF08\u652F\u6301\u641C\u7D22\u540D\u79F0\u6216 KuID\uFF09")} notFoundContent={onlineError?.message ?? tr("\u5F53\u524D\u4E16\u754C\u6682\u65E0\u5728\u7EBF\u73A9\u5BB6\uFF0C\u8BF7\u5207\u6362\u4E16\u754C\u6216\u5237\u65B0\u540E\u91CD\u8BD5")}/>
                         </Form.Item>
                         <Form.Item label={tr("\u7269\u54C1 Prefab")} name="prefab" rules={[
@@ -343,6 +302,9 @@ export default function TooManyItemsPage() {
                         </Form.Item>
                     </div>
 
+                    {kuId && !target && onlineQuery.isSuccess && !onlineQuery.isFetching ? (
+                        <Alert type="warning" showIcon title={tr('无法确认该玩家在当前世界在线，请重新选择在线玩家。')}/>
+                    ) : null}
                     <div className={styles.toolbar}>
                         <Space wrap size={8}>
                             {selectedPlayer ? (<Tag color="blue">{tr("\u76EE\u6807\uFF1A")}{selectedPlayer.name || selectedPlayer.kuId}（{selectedPlayer.worldUuid || tr("\u672A\u77E5\u4E16\u754C")}）
@@ -362,7 +324,7 @@ export default function TooManyItemsPage() {
                                 </Typography.Text>) : null}
                         </Space>}/>) : null}
 
-            {result ? (<Card size="small" title={tr("\u6267\u884C\u7ED3\u679C")} extra={<Link to="/players">
+            {result ? (<Card size="small" title={tr("\u6267\u884C\u7ED3\u679C")} extra={<Link to={playerCenter}>
                             <Button type="link" size="small">{tr("\u524D\u5F80\u73A9\u5BB6\u4E2D\u5FC3\u67E5\u770B\u8BE6\u60C5")}</Button>
                         </Link>}>
                     <OperationResultView response={result} targetNames={selectedPlayer
@@ -372,7 +334,7 @@ export default function TooManyItemsPage() {
 
             <Card size="small" title={tr("\u6700\u8FD1\u7ED9\u4E88\u8BB0\u5F55\uFF08give_item\uFF09")} extra={<Space wrap size={8}>
                         <Button size="small" icon={<ReloadOutlined />} loading={historyQuery.isFetching} onClick={() => void historyQuery.refetch()}>{tr("\u5237\u65B0")}</Button>
-                        <Link to="/players">
+                        <Link to={`${playerLink(workspaceLinks.players(), worldFilter)}&tab=operations`}>
                             <Button type="link" size="small">{tr("\u5728\u73A9\u5BB6\u4E2D\u5FC3\u67E5\u770B\u5B8C\u6574\u5386\u53F2")}</Button>
                         </Link>
                     </Space>}>

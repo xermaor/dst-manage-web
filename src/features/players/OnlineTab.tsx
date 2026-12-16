@@ -2,7 +2,8 @@ import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useMemo, type Key, type MouseEvent } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Space, Tag, Tooltip, Typography, type TableColumnsType, } from 'antd';
-import { CopyOutlined } from '@ant-design/icons';
+import { Link } from 'react-router-dom';
+import { workspaceLinks } from '../../shared/workspace/links';
 import DataTable from '../../shared/ui/DataTable';
 import StateView from '../../shared/ui/StateView';
 import { actionLabel, flattenOnlinePlayers, getQuickActions, isValidKuId, playerRowKey, vitalPercent, vitalTone, type OnlinePlayer, } from '../../entities/player/helpers';
@@ -46,6 +47,14 @@ function CompactVitals({ snapshot }: {
                     </div>);
         })}
         </div>);
+}
+function PlayerTools({ player }: { player: OnlinePlayer }) {
+    if (!player.worldUuid || !isValidKuId(player.kuId))
+        return null;
+    return (<Space size={8}>
+        <Link to={workspaceLinks.inventory(player.worldUuid, player.kuId)}>{tr('背包快照')}</Link>
+        <Link to={workspaceLinks.tooManyItems(player.worldUuid, player.kuId)}>{tr('物品助手')}</Link>
+    </Space>);
 }
 function stopRowClick(event: MouseEvent<HTMLElement>) {
     event.stopPropagation();
@@ -165,11 +174,12 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
                                     {QUICK_LABELS[meta.id] ?? actionLabel(meta)}
                                 </Button>
                             </Tooltip>)))}
-                    <Button size="small" type="link" icon={<CopyOutlined />} disabled={!kuId} onClick={(event) => {
+                    <Button size="small" type="link" disabled={!kuId} onClick={(event) => {
                     event.stopPropagation();
                     if (kuId)
                         onOpenPlayer(kuId, record.worldUuid);
                 }}>{tr("\u8BE6\u60C5")}</Button>
+                    <PlayerTools player={record}/>
                 </Space>);
             },
         },
@@ -226,6 +236,7 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
                     }}>
                                         {QUICK_LABELS[meta.id] ?? actionLabel(meta)}
                                     </Button>))}
+                                <PlayerTools player={record}/>
                             </Space>
                         </div>);
         }}/>

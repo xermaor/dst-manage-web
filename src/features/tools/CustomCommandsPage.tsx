@@ -10,6 +10,7 @@ import { isRecord } from '../../shared/lib/guards';
 import { describeSystemError } from '../../entities/system/helpers';
 import { formatJson } from '../../entities/player/helpers';
 import { fetchKv, saveKv, systemKeys } from '../../entities/system/api';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import styles from './tools.module.css';
 const KV_KEY = 'custom-commands';
 interface CommandItemDraft {
@@ -173,6 +174,7 @@ export default function CustomCommandsPage() {
     }, [kvQuery.data, baseline, applyRawValue]);
     const serialized = draft ? serializeCommands(draft) : '';
     const dirty = baseline !== null && draft !== null && serialized !== baseline;
+    useDialogDraft(dirty, saving);
     const clearDraftErrors = () => {
         if (saveErrors.length > 0)
             setSaveErrors([]);

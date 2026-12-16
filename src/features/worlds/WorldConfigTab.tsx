@@ -11,6 +11,7 @@ import { fetchWorldConfig, saveWorldConfig, worldKeys } from '../../entities/wor
 import type { WorldConfig as WorldConfigDTO } from '../../entities/world/schemas';
 import { ApiError } from '../../shared/api/http';
 import { errorRequestId, errorText, isValidationError, isVersionConflict, validationField, } from './errors';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import styles from './worlds.module.css';
 function draftFromConfig(config: WorldConfigDTO): ConfigDraft {
     return {
@@ -102,6 +103,7 @@ export default function WorldConfigTab({ uuid, active, }: {
     const baseDraft = state.base ? draftFromConfig(state.base) : null;
     const dirtyFields = state.base ? changedConfigFields(baseDraft, state.draft) : [];
     const dirty = dirtyFields.length > 0;
+    useDialogDraft(dirty, saving);
     const validationFieldName = validationField(saveError);
     const updateDraft = (field: keyof ConfigDraft, value: string) => {
         setState((prev) => ({ ...prev, draft: { ...prev.draft, [field]: value } }));

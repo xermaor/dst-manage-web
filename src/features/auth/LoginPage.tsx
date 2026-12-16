@@ -39,7 +39,7 @@ function describeError(error: unknown, fallback: string): string {
 function safeTarget(from: unknown, returnTo: string | null): string {
     if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) return from;
     if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) return returnTo;
-    return '/dashboard';
+    return '/room';
 }
 
 export default function LoginPage() {

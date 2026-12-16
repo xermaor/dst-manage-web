@@ -1,5 +1,8 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { workspaceLinks } from '../../shared/workspace/links';
+import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import { Alert, Button, Card, Checkbox, Input, Modal, Space, Tag, Typography } from 'antd';
 import { ClearOutlined, SendOutlined } from '@ant-design/icons';
 import StateView from '../../shared/ui/StateView';
@@ -40,6 +43,7 @@ export default function WorldConsoleTab({ uuid, world, }: {
     };
     const running = world.running;
     const trimmedCommand = command.trim();
+    useDialogDraft(!!trimmedCommand, submitting);
     const openConfirm = () => {
         if (!running) {
             message.warning(tr("\u4E16\u754C\u672A\u8FD0\u884C\uFF0C\u65E0\u6CD5\u53D1\u9001\u63A7\u5236\u53F0\u547D\u4EE4"));
@@ -111,12 +115,13 @@ export default function WorldConsoleTab({ uuid, world, }: {
     return (<div className={styles.tabContent}>
             <Alert type="warning" showIcon title={tr("\u539F\u59CB Lua \u547D\u4EE4\u53EF\u7834\u574F\u5B58\u6863")} description={tr("\u63A7\u5236\u53F0\u547D\u4EE4\u4F1A\u76F4\u63A5\u53D1\u9001\u5230\u4E16\u754C\u8FDB\u7A0B\u6267\u884C\u3002\u9519\u8BEF\u7684\u547D\u4EE4\u53EF\u80FD\u5BFC\u81F4\u5D29\u6E83\u3001\u6570\u636E\u635F\u574F\u6216\u5B58\u6863\u4E22\u5931\uFF0C\u8BF7\u786E\u8BA4\u547D\u4EE4\u6765\u6E90\u53EF\u9760\u540E\u518D\u6267\u884C\u3002")}/>
 
-            {!running ? (<Alert type="info" showIcon title={tr("\u4E16\u754C\u672A\u8FD0\u884C")} description={tr("\u53EA\u6709\u8FD0\u884C\u4E2D\u7684\u4E16\u754C\u624D\u80FD\u63A5\u6536\u63A7\u5236\u53F0\u547D\u4EE4\u3002\u8BF7\u5148\u5728\u9875\u9762\u9876\u90E8\u542F\u52A8\u4E16\u754C\u3002")}/>) : null}
+            {!running && <Alert type="info" showIcon title={tr('世界未运行，无法发送控制台命令')}
+                action={<Link to={workspaceLinks.room('runtime', uuid)}>{tr('世界工作台')}</Link>} />}
 
             <Card className={styles.sectionCard} size="small" title={tr("\u53D1\u9001\u547D\u4EE4")}>
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                     <div className={styles.consoleInputRow}>
-                        <Input.TextArea className={`${styles.consoleInput} ${styles.monoTextarea}`} value={command} onChange={(event) => setCommand(event.target.value)} placeholder={tr("\u8F93\u5165 Lua \u547D\u4EE4\uFF0C\u4F8B\u5982 c_save() \u6216 c_announce(&quot;hello&quot;)")} autoSize={{ minRows: 2, maxRows: 6 }} disabled={!running || submitting} spellCheck={false} aria-label={tr("\u63A7\u5236\u53F0\u547D\u4EE4")}/>
+                        <Input.TextArea className={`${styles.consoleInput} ${styles.monoTextarea}`} value={command} onChange={(event) => setCommand(event.target.value)} placeholder={tr('输入 Lua 命令，例如 c_save() 或 c_announce("hello")')} autoSize={{ minRows: 2, maxRows: 6 }} disabled={!running || submitting} spellCheck={false} aria-label={tr("\u63A7\u5236\u53F0\u547D\u4EE4")}/>
                         <Button type="primary" danger icon={<SendOutlined />} onClick={openConfirm} disabled={!running || !trimmedCommand}>{tr("\u53D1\u9001\u547D\u4EE4")}</Button>
                     </div>
                     <Typography.Text type="secondary">{tr("\u53D1\u9001\u524D\u9700\u8981\u4E8C\u6B21\u786E\u8BA4\uFF1B\u547D\u4EE4\u4E0E\u7ED3\u679C\u4F1A\u8BB0\u5F55\u5728\u672C\u5730\u5386\u53F2\u4E2D\uFF08\u6BCF\u4E2A\u4E16\u754C\u6700\u591A\u4FDD\u7559 50 \u6761\uFF09\u3002")}</Typography.Text>
