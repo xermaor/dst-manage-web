@@ -1,13 +1,15 @@
-import { tr } from "../../shared/i18n/tr.ts";
+import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Collapse, Descriptions, Space, Switch, Tag, Typography } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import StatusPill from '../../shared/ui/StatusPill';
+import ConfirmAction from '../../shared/ui/ConfirmAction';
+import { message } from '../../lib/feedback';
 import { describeSystemError, formatDateTime, formatUptime, } from '../../entities/system/helpers';
-import { fetchDiagnostics, systemKeys } from '../../entities/system/api';
+import { fetchDiagnostics, fetchRuntimeStatus, systemKeys, triggerGameUpdate, } from '../../entities/system/api';
 import styles from './system.module.css';
 const JOB_STATUS_ORDER = ['pending', 'running', 'cancelling', 'succeeded', 'failed', 'cancelled', 'interrupted'] as const;
 const JOB_STATUS_LABELS: Record<string, string> = {
@@ -34,7 +36,9 @@ const DB_STAT_FIELDS: {
     { key: 'maxLifetimeClosed', label: tr("\u56E0\u751F\u547D\u5468\u671F\u5173\u95ED") },
 ];
 export default function SystemDiagnosticsPage() {
+    const queryClient = useQueryClient();
     const [autoRefresh, setAutoRefresh] = useState(false);
+    const [gameUpdateOpen, setGameUpdateOpen] = useState(false);
     const query = useQuery({
         queryKey: systemKeys.diagnostics,
         queryFn: fetchDiagnostics,
@@ -42,6 +46,16 @@ export default function SystemDiagnosticsPage() {
         retry: false,
         refetchInterval: autoRefresh ? 10000 : false,
     });
+    const runtimeQuery = useQuery({
+        queryKey: systemKeys.runtimeStatus,
+        queryFn: ({ signal }) => fetchRuntimeStatus(signal),
+        staleTime: 0,
+        retry: false,
+    });
+    const runtimeStatus = runtimeQuery.data;
+    const runtimeError = runtimeQuery.error
+        ? describeSystemError(runtimeQuery.error, tr("加载运行目标失败"))
+        : null;
     const data = query.data;
     const errorInfo = describeSystemError(query.error, tr("\u52A0\u8F7D\u7CFB\u7EDF\u8BCA\u65AD\u4FE1\u606F\u5931\u8D25"));
     return (<div className={styles.page}>
@@ -51,6 +65,7 @@ export default function SystemDiagnosticsPage() {
                             <Typography.Text type="secondary">{tr("10 \u79D2")}</Typography.Text>
                         </Space>
                         <Button icon={<ReloadOutlined />} loading={query.isFetching} onClick={() => void query.refetch()}>{tr("\u5237\u65B0")}</Button>
+                        <Button icon={<CloudDownloadOutlined />} onClick={() => setGameUpdateOpen(true)}>{tr("更新游戏")}</Button>
                     </>}/>
 
             {query.isLoading && !data ? (<StateView status="loading" rows={8}/>) : query.isError && !data ? (<StateView status="error" title={tr("\u52A0\u8F7D\u7CFB\u7EDF\u8BCA\u65AD\u4FE1\u606F\u5931\u8D25")} description={errorInfo.message} requestId={errorInfo.requestId} onRetry={() => void query.refetch()}/>) : data ? (<>
@@ -150,6 +165,31 @@ export default function SystemDiagnosticsPage() {
                             </Space>)}
                     </Card>
 
+                    <Card title={tr("运行目标与安装")} size="small" extra={<Button size="small" icon={<ReloadOutlined />} loading={runtimeQuery.isFetching} onClick={() => void runtimeQuery.refetch()}>{tr("刷新")}</Button>}>
+                        {runtimeQuery.isLoading && !runtimeStatus ? (<StateView status="loading" compact rows={3}/>) : runtimeQuery.isError && !runtimeStatus ? (<StateView status="error" compact title={tr("加载运行目标失败")} description={runtimeError?.message || tr("加载运行目标失败")} requestId={runtimeError?.requestId} onRetry={() => void runtimeQuery.refetch()}/>) : runtimeStatus ? (<div className={styles.stack}>
+                                <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }} items={[
+                    { key: 'cluster', label: tr("集群"), children: runtimeStatus.clusterName || '—' },
+                    { key: 'platform', label: tr("运行平台"), children: `${runtimeStatus.os || '—'} / ${runtimeStatus.arch || '—'}` },
+                    { key: 'worlds', label: tr("世界数量"), children: runtimeStatus.worlds.length },
+                ]}/>
+                                {runtimeStatus.targets.length === 0 ? (<Typography.Text type="secondary">{tr("暂无可用的运行目标")}</Typography.Text>) : runtimeStatus.targets.map((target) => (<Card key={target.id} size="small" type="inner" title={<Space wrap size={8}>
+                                                    <span>{target.name || target.id}</span>
+                                                    <StatusPill status={target.online ? 'success' : 'warning'}>{target.online ? tr("在线") : tr("离线")}</StatusPill>
+                                                    <Typography.Text type="secondary">{target.os} / {target.arch}</Typography.Text>
+                                                </Space>}>
+                                        {target.installations.length === 0 ? (<Typography.Text type="secondary">{tr("未发现 DST 安装")}</Typography.Text>) : (<Space orientation="vertical" size={6} style={{ width: '100%' }}>
+                                                {target.installations.map((installation) => (<div key={installation.id} className={styles.listItem}>
+                                                        <div className={styles.listMeta}>
+                                                            <Typography.Text strong>{installation.name || installation.id}</Typography.Text>
+                                                            <Typography.Text type="secondary" className={styles.mono}>{installation.path || '—'}</Typography.Text>
+                                                        </div>
+                                                        <StatusPill status={installation.supported ? 'success' : 'warning'}>{installation.supported ? tr("支持") : tr("不支持")}</StatusPill>
+                                                    </div>))}
+                                            </Space>)}
+                                    </Card>))}
+                            </div>) : null}
+                    </Card>
+
                     <Collapse items={[
                 {
                     key: 'json',
@@ -158,5 +198,11 @@ export default function SystemDiagnosticsPage() {
                 },
             ]}/>
                 </>) : null}
+
+            <ConfirmAction open={gameUpdateOpen} risk="high" confirmText={tr("更新")} title={tr("更新游戏服务端")} description={tr("将调用 SteamCMD 更新当前集群使用的 DST 专用服务器，更新期间请先停止所有世界。")} impact={tr("游戏更新可能覆盖启动入口，LuaJIT 或性能补丁安装后可能需要修复。")} okText={tr("确认更新")} onCancel={() => setGameUpdateOpen(false)} onConfirm={async () => {
+            const jobId = await triggerGameUpdate();
+            message.success(jobId !== null ? trTpl("已提交游戏更新任务 #{0}", jobId) : tr("已提交游戏更新任务"));
+            void queryClient.invalidateQueries({ queryKey: systemKeys.jobs });
+        }} onSuccess={() => setGameUpdateOpen(false)}/>
         </div>);
 }

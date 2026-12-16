@@ -100,7 +100,108 @@ export const systemKeys = {
     profile: ['v2', 'user'] as const,
     kv: (key: string) => ['v2', 'kv', key] as const,
     jobs: ['v2', 'jobs'] as const,
+    runtimeStatus: ['v2', 'runtime', 'status'] as const,
+    aiTools: ['v2', 'ai', 'tools'] as const,
 };
+
+export interface RuntimeInstallation {
+    id: string;
+    name: string;
+    path: string;
+    supported: boolean;
+}
+
+export interface RuntimeTarget {
+    id: string;
+    name: string;
+    online: boolean;
+    os: string;
+    arch: string;
+    installations: RuntimeInstallation[];
+}
+
+export interface RuntimeWorldStatus {
+    uuid: string;
+    name: string;
+    isMaster: boolean;
+    running: boolean;
+    status: string;
+}
+
+export interface RuntimeStatus {
+    clusterName: string;
+    os: string;
+    arch: string;
+    worlds: RuntimeWorldStatus[];
+    targets: RuntimeTarget[];
+}
+
+export interface AiTool {
+    name: string;
+    description: string;
+    inputSchema: Record<string, unknown>;
+}
+
+function parseRuntimeStatus(raw: unknown): RuntimeStatus {
+    const record = asRecord(raw);
+    const worlds = Array.isArray(record.worlds)
+        ? record.worlds.filter(isRecord).map((item) => ({
+            uuid: asString(item.uuid),
+            name: asString(item.name),
+            isMaster: item.isMaster === true,
+            running: item.running === true,
+            status: asString(item.status),
+        }))
+        : [];
+    const targets = Array.isArray(record.targets)
+        ? record.targets.filter(isRecord).map((item) => ({
+            id: asString(item.id),
+            name: asString(item.name),
+            online: item.online === true,
+            os: asString(item.os),
+            arch: asString(item.arch),
+            installations: Array.isArray(item.installations)
+                ? item.installations.filter(isRecord).map((installation) => ({
+                    id: asString(installation.id),
+                    name: asString(installation.name),
+                    path: asString(installation.path),
+                    supported: installation.supported === true,
+                }))
+                : [],
+        }))
+        : [];
+    return {
+        clusterName: asString(record.clusterName),
+        os: asString(record.os),
+        arch: asString(record.arch),
+        worlds,
+        targets,
+    };
+}
+
+export async function fetchRuntimeStatus(signal?: AbortSignal): Promise<RuntimeStatus> {
+    return parseRuntimeStatus(await api.get<unknown>(`${V2}/runtime/status`, { signal }));
+}
+
+export async function triggerGameUpdate(): Promise<number | null> {
+    const raw = asRecord(await api.post<unknown>(`${V2}/runtime/game-update`));
+    const jobId = raw.jobId;
+    return typeof jobId === 'number' && Number.isFinite(jobId) ? jobId : null;
+}
+
+export async function fetchAiTools(signal?: AbortSignal): Promise<AiTool[]> {
+    const raw = asRecord(await api.get<unknown>(`${V2}/ai/tools`, { signal }));
+    const items = Array.isArray(raw.items) ? raw.items : [];
+    return items.filter(isRecord).map((item) => ({
+        name: asString(item.name),
+        description: asString(item.description),
+        inputSchema: isRecord(item.inputSchema) ? item.inputSchema : {},
+    }));
+}
+
+export async function callAiTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+    return api.post<unknown>(`${V2}/ai/call`, { name, arguments: args });
+}
 
 export async function fetchDiagnostics(): Promise<SystemDiagnostics> {
     const raw = asRecord(await api.get<unknown>(`${V2}/system/diagnostics`));

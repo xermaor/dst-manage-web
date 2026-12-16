@@ -8,6 +8,7 @@ import {
     type CatalogResult,
     type DiagnosticReport,
     type ModInfo,
+    type UgcModItem,
     type ModSearchItem,
     type ModUpdateCheck,
     type PageResult,
@@ -23,6 +24,7 @@ export const modKeys = {
     catalog: (query: CatalogQuery) => [...modKeys.all, 'catalog', query] as const,
     updates: () => [...modKeys.all, 'updates'] as const,
     diagnostics: (levelName: string) => [...modKeys.all, 'diagnostics', levelName] as const,
+    ugc: (levelName: string) => [...modKeys.all, 'ugc', levelName] as const,
 };
 
 const BASE = '/api/v2/mods';
@@ -183,6 +185,52 @@ export async function updateAllModInfos(): Promise<void> {
 
 export async function addModInfoFile(workshopId: string, modinfo: string): Promise<void> {
     await api.post<unknown>(`${BASE}/modinfo/file`, { workshopId, modinfo });
+}
+
+export async function fetchUgcMods(levelName: string, signal?: AbortSignal): Promise<UgcModItem[]> {
+    const raw = await api.get<unknown>(`${BASE}/ugc/acf`, {
+        query: { levelName },
+        signal,
+    });
+    const record = isRecord(raw) ? raw : {};
+    const items = Array.isArray(record.items) ? record.items : [];
+    return items.filter(isRecord).map((item) => ({
+        workshopId: str(item.workshopId),
+        name: str(item.name),
+        timeUpdated: num(item.timeupdated),
+        timeLast: num(item.timelast),
+        img: str(item.img),
+    }));
+}
+
+export async function deleteUgcMod(levelName: string, workshopId: string): Promise<void> {
+    await api.del<unknown>(`${BASE}/ugc`, {
+        query: { levelName, workshopId },
+    });
+}
+
+export async function deleteAllWorkshopMods(): Promise<void> {
+    await api.del<unknown>(`${BASE}/setup/workshop`);
+}
+
+export interface SaveModInfoInput {
+    modId: string;
+    name: string;
+    auth: string;
+    consumerAppid: number;
+    creatorAppid: number;
+    description: string;
+    fileUrl: string;
+    img: string;
+    lastTime: number;
+    version: string;
+    modConfig: Record<string, unknown>;
+    update: boolean;
+}
+
+export async function saveModInfo(input: SaveModInfoInput): Promise<ModInfo> {
+    const raw = await api.post<unknown>(`${BASE}/modinfo`, input);
+    return parseModInfo(raw);
 }
 
 export async function repairModDownload(): Promise<void> {

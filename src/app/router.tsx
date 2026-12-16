@@ -28,6 +28,7 @@ const ModDetailPage = lazy(() => import('../features/mods/ModDetailPage.tsx'));
 const BackupsPage = lazy(() => import('../features/backups/BackupsPage.tsx'));
 const PlayerLogsPage = lazy(() => import('../features/player-logs/PlayerLogsPage.tsx'));
 const SystemDiagnosticsPage = lazy(() => import('../features/system/SystemDiagnosticsPage.tsx'));
+const AiToolsPage = lazy(() => import('../features/system/AiToolsPage.tsx'));
 const ContainerPage = lazy(() => import('../features/system/ContainerPage.tsx'));
 const AutomationPage = lazy(() => import('../features/system/AutomationPage.tsx'));
 const FlPatchPage = lazy(() => import('../features/system/FlPatchPage.tsx'));
@@ -67,7 +68,7 @@ const AVAILABLE_NEW_TARGETS: RegExp[] = [
     /^\/worlds$/,
     /^\/world\/map$/,
     /^\/worlds\/[^/]+(\/[^/]+)?$/,
-    /^\/system\/(luajit|diagnostics|container|automation|fl-patch|fleet|links|about|help|profile|jobs|kv|tasks|theme|config)$/,
+    /^\/system\/(luajit|diagnostics|container|automation|fl-patch|fleet|links|about|help|profile|jobs|kv|tasks|theme|config|ai-tools)$/,
     /^\/players$/,
     /^\/players\/logs$/,
     /^\/players\/inventory$/,
@@ -172,6 +173,7 @@ const appRoutes: RouteObject[] = [
             { path: 'system/tasks', element: <Navigate to="/system/automation" replace /> },
             { path: 'system/theme', element: <Navigate to="/system/profile" replace /> },
             { path: 'system/kv', element: lazyElement(<KvPage />) },
+            { path: 'system/ai-tools', element: lazyElement(<AiToolsPage />) },
             { path: 'system/config', element: lazyElement(<SystemConfigPage />) },
             { path: 'players/inventory', element: lazyElement(<InventoryPage />) },
             { path: 'tools/preinstall', element: lazyElement(<PreinstallPage />) },

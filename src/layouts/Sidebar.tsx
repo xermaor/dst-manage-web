@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Button, Tag, Tooltip, Typography } from 'antd';
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+import { DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { NAV_GROUPS, resolveActiveNavKey, type NavEntry } from './navigation';
+import { entryContainsKey, NAV_GROUPS, resolveActiveNavKey, type NavEntry, } from './navigation';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -22,10 +23,60 @@ export default function Sidebar({
     const location = useLocation();
     const navigate = useNavigate();
     const activeKey = resolveActiveNavKey(location.pathname);
+    const [expandedBranches, setExpandedBranches] = useState<Record<string, boolean>>({});
 
     const go = (entry: NavEntry) => {
-        navigate(entry.path);
+        const target = entry.path ?? entry.children?.[0]?.path;
+        if (!target)
+            return;
+        navigate(target);
         onNavigate?.();
+    };
+
+    const toggleBranch = (key: string, open: boolean) => {
+        setExpandedBranches((current) => ({ ...current, [key]: !open }));
+    };
+
+    const renderEntry = (entry: NavEntry, depth = 0) => {
+        const label = t(entry.labelKey);
+        const hasChildren = Boolean(entry.children && entry.children.length > 0);
+        const active = activeKey === entry.key && !hasChildren;
+        const containsActive = hasChildren && entryContainsKey(entry, activeKey);
+        const open = containsActive || expandedBranches[entry.key] === true;
+        if (hasChildren && !collapsed) {
+            return (<div key={entry.key} className={styles.branch}>
+                    <button
+                        type="button"
+                        className={`${styles.item} ${containsActive ? styles.itemBranchActive : ''}`}
+                        style={{ paddingLeft: 12 + depth * 16 }}
+                        aria-expanded={open}
+                        aria-label={label}
+                        onClick={() => toggleBranch(entry.key, open)}
+                    >
+                        <span className={styles.itemIcon} aria-hidden="true">{entry.icon}</span>
+                        <span className={styles.itemLabel}>{label}</span>
+                        <DownOutlined className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true"/>
+                    </button>
+                    {open ? (<div className={styles.children}>
+                            {entry.children?.map((child) => renderEntry(child, depth + 1))}
+                        </div>) : null}
+                </div>);
+        }
+        const button = (<button
+                key={entry.key}
+                type="button"
+                className={`${styles.item} ${active ? styles.itemActive : ''}`}
+                style={!collapsed && depth > 0 ? { paddingLeft: 12 + depth * 16 } : undefined}
+                aria-current={active ? 'page' : undefined}
+                aria-label={label}
+                onClick={() => go(entry)}
+            >
+                <span className={styles.itemIcon} aria-hidden="true">{entry.icon}</span>
+                {!collapsed ? <span className={styles.itemLabel}>{label}</span> : null}
+            </button>);
+        return collapsed ? (<Tooltip key={entry.key} title={label} placement="right">
+                {button}
+            </Tooltip>) : button;
     };
 
     return (
@@ -51,32 +102,7 @@ export default function Sidebar({
                         {!collapsed ? (
                             <div className={styles.groupTitle}>{t(group.labelKey)}</div>
                         ) : null}
-                        {group.items.map((item) => {
-                            const active = activeKey === item.key;
-                            const label = t(item.labelKey);
-                            const button = (
-                                <button
-                                    key={item.key}
-                                    type="button"
-                                    className={`${styles.item} ${active ? styles.itemActive : ''}`}
-                                    aria-current={active ? 'page' : undefined}
-                                    aria-label={label}
-                                    onClick={() => go(item)}
-                                >
-                                    <span className={styles.itemIcon} aria-hidden="true">
-                                        {item.icon}
-                                    </span>
-                                    {!collapsed ? <span className={styles.itemLabel}>{label}</span> : null}
-                                </button>
-                            );
-                            return collapsed ? (
-                                <Tooltip key={item.key} title={label} placement="right">
-                                    {button}
-                                </Tooltip>
-                            ) : (
-                                button
-                            );
-                        })}
+                        {group.items.map((item) => renderEntry(item))}
                     </div>
                 ))}
             </nav>

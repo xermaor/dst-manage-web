@@ -2,7 +2,7 @@ import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, Card, Descriptions, Space, Tag, Typography, } from 'antd';
+import { Alert, Button, Card, Descriptions, Form, Input, InputNumber, Modal, Space, Switch, Tag, Typography, } from 'antd';
 import { CloudDownloadOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
@@ -11,8 +11,20 @@ import ConfirmAction from '../../shared/ui/ConfirmAction';
 import { ApiError } from '../../shared/api/http';
 import { message } from '../../lib/feedback';
 import { formatModTime, modStatusMeta } from '../../entities/mod/helpers';
-import { fetchModDetail, installWorkshopMod, modKeys, removeMod, updateMod, } from '../../entities/mod/queries';
+import { fetchModDetail, installWorkshopMod, modKeys, removeMod, saveModInfo, updateMod, } from '../../entities/mod/queries';
 import styles from './mods.module.css';
+interface MetadataFormValues {
+    name: string;
+    auth: string;
+    version: string;
+    description: string;
+    img: string;
+    fileUrl: string;
+    consumerAppid: number;
+    creatorAppid: number;
+    lastTime: number;
+    update: boolean;
+}
 function errorText(error: unknown, fallback: string): string {
     if (error instanceof ApiError) {
         const base = error.message || fallback;
@@ -40,6 +52,10 @@ export default function ModDetailPage() {
     const modId = (params.modId ?? '').trim();
     const [busy, setBusy] = useState<'install' | 'update' | 'remove' | null>(null);
     const [removeOpen, setRemoveOpen] = useState(false);
+    const [metadataOpen, setMetadataOpen] = useState(false);
+    const [savingMeta, setSavingMeta] = useState(false);
+    const [metadataError, setMetadataError] = useState<string | null>(null);
+    const [metadataForm] = Form.useForm<MetadataFormValues>();
     const detailQuery = useQuery({
         queryKey: modKeys.detail(modId),
         queryFn: ({ signal }) => fetchModDetail(modId, signal),
@@ -79,6 +95,65 @@ export default function ModDetailPage() {
             setBusy(null);
         }
     };
+    const openMetadata = () => {
+        if (!mod)
+            return;
+        setMetadataError(null);
+        metadataForm.setFieldsValue({
+            name: mod.name,
+            auth: mod.auth,
+            version: mod.version,
+            description: mod.description,
+            img: mod.img,
+            fileUrl: mod.fileUrl,
+            consumerAppid: mod.consumerAppid,
+            creatorAppid: mod.creatorAppid,
+            lastTime: mod.lastTime,
+            update: mod.update,
+        });
+        setMetadataOpen(true);
+    };
+    const handleSaveMetadata = async () => {
+        if (!mod)
+            return;
+        let values: MetadataFormValues;
+        try {
+            values = await metadataForm.validateFields();
+        }
+        catch {
+            return;
+        }
+        setSavingMeta(true);
+        setMetadataError(null);
+        try {
+            await saveModInfo({
+                modId: mod.modId,
+                name: values.name ?? '',
+                auth: values.auth ?? '',
+                version: values.version ?? '',
+                description: values.description ?? '',
+                img: values.img ?? '',
+                fileUrl: values.fileUrl ?? '',
+                consumerAppid: Number(values.consumerAppid ?? 0),
+                creatorAppid: Number(values.creatorAppid ?? 0),
+                lastTime: Number(values.lastTime ?? 0),
+                update: Boolean(values.update),
+                modConfig: mod.modConfig ?? {},
+            });
+            message.success(tr("模组元数据已保存"));
+            invalidate();
+            await detailQuery.refetch();
+            setMetadataOpen(false);
+        }
+        catch (error) {
+            const text = errorText(error, tr("保存模组元数据失败"));
+            setMetadataError(text);
+            message.error(text);
+        }
+        finally {
+            setSavingMeta(false);
+        }
+    };
     const handleRemove = async () => {
         try {
             await removeMod(modId);
@@ -102,6 +177,7 @@ export default function ModDetailPage() {
                             <Button>{tr("\u8FD4\u56DE\u5217\u8868")}</Button>
                         </Link>
                         {mod ? (<>
+                                <Button onClick={openMetadata}>{tr("编辑元数据")}</Button>
                                 <Button icon={<ReloadOutlined />} loading={busy === 'update'} onClick={() => void handleUpdate()}>{tr("\u66F4\u65B0/\u4E0B\u8F7D")}</Button>
                                 <Button danger icon={<DeleteOutlined />} onClick={() => setRemoveOpen(true)}>{tr("\u79FB\u9664\u6A21\u7EC4")}</Button>
                             </>) : (<Button type="primary" icon={<CloudDownloadOutlined />} loading={busy === 'install'} disabled={!modId} onClick={() => void handleInstall()}>{tr("\u5B89\u88C5\u6A21\u7EC4")}</Button>)}
@@ -143,6 +219,28 @@ export default function ModDetailPage() {
                     </Space>
                 </Card>) : null}
 
+            <Modal open={metadataOpen} title={trTpl("编辑模组元数据：{0}", modId)} okText={tr("保存")} cancelText={tr("取消")} confirmLoading={savingMeta} onOk={() => void handleSaveMetadata()} onCancel={() => {
+            if (!savingMeta)
+                setMetadataOpen(false);
+        }} width={720} destroyOnHidden>
+                <Form form={metadataForm} layout="vertical" disabled={savingMeta}>
+                    {metadataError ? (<Alert type="error" showIcon title={metadataError} style={{ marginBottom: 12 }} />) : null}
+                    <Form.Item name="name" label={tr("名称")}><Input maxLength={200} /></Form.Item>
+                    <Form.Item name="auth" label={tr("作者")}><Input maxLength={200} /></Form.Item>
+                    <Space size={12} wrap>
+                        <Form.Item name="version" label={tr("版本")}><Input maxLength={64} style={{ width: 200 }} /></Form.Item>
+                        <Form.Item name="consumerAppid" label={tr("游戏")}><InputNumber min={0} /></Form.Item>
+                        <Form.Item name="creatorAppid" label={tr("创建者 AppID")}><InputNumber min={0} /></Form.Item>
+                    </Space>
+                    <Form.Item name="img" label={tr("图片地址")}><Input maxLength={2048} /></Form.Item>
+                    <Form.Item name="fileUrl" label={tr("文件地址")}><Input maxLength={2048} /></Form.Item>
+                    <Form.Item name="description" label={tr("简介")}><Input.TextArea rows={4} maxLength={4000} /></Form.Item>
+                    <Space size={12} wrap>
+                        <Form.Item name="lastTime" label={tr("更新时间戳")}><InputNumber min={0} /></Form.Item>
+                        <Form.Item name="update" label={tr("标记为可更新")} valuePropName="checked"><Switch /></Form.Item>
+                    </Space>
+                </Form>
+            </Modal>
             <ConfirmAction open={removeOpen} risk="medium" title={tr("\u79FB\u9664\u6A21\u7EC4")} description={trTpl("\u5C06\u79FB\u9664\u6A21\u7EC4 {0} \u7684\u672C\u5730\u8BB0\u5F55\u4E0E\u6587\u4EF6\u3002", mod?.name || modId)} impact={tr("\u5DF2\u542F\u7528\u8BE5\u6A21\u7EC4\u7684\u4E16\u754C\u53EF\u80FD\u9700\u8981\u5728 modoverrides.lua \u4E2D\u540C\u6B65\u8C03\u6574\u3002")} okText={tr("\u786E\u8BA4\u79FB\u9664")} onCancel={() => setRemoveOpen(false)} onConfirm={handleRemove} onSuccess={() => setRemoveOpen(false)}/>
         </div>);
 }

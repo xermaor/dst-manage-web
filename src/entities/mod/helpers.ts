@@ -82,6 +82,14 @@ export interface DiagnosticReport {
     issues: DiagnosticIssue[];
     healthy: boolean;
 }
+export interface UgcModItem {
+    workshopId: string;
+    name: string;
+    timeUpdated: number;
+    timeLast: number;
+    img: string;
+}
+
 export interface PageResult<T> {
     items: T[];
     total: number;

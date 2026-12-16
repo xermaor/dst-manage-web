@@ -3,7 +3,7 @@ import { Input, List, Modal, Typography } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { NAV_ENTRIES, type NavEntry } from './navigation';
+import { NAV_ENTRIES, type NavLeaf } from './navigation';
 import styles from './CommandPalette.module.css';
 
 export interface CommandPaletteProps {
@@ -29,7 +29,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         });
     }, [query, t]);
 
-    const select = (entry: NavEntry) => {
+    const select = (entry: NavLeaf) => {
         navigate(entry.path);
         setQuery('');
         onClose();
