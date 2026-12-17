@@ -1,0 +1,1083 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 65%, var(--game-gold));
+    border-radius: var(--radius-lg);
+    background:
+        radial-gradient(circle at 6% 20%, color-mix(in srgb, var(--game-gold) 24%, transparent), transparent 34%),
+        radial-gradient(circle at 96% 90%, color-mix(in srgb, var(--game-moss) 16%, transparent), transparent 38%),
+        linear-gradient(135deg, color-mix(in srgb, var(--game-parchment) 62%, var(--surface-1)), var(--surface-1) 62%);
+    box-shadow: var(--shadow-sm);
+}
+
+.heroBrand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.emblem {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 15px;
+    color: #fff8e7;
+    background: linear-gradient(145deg, var(--game-ember), var(--game-gold));
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--game-ember) 34%, transparent);
+}
+
+.heroCopy {
+    min-width: 0;
+}
+
+.heroCopy h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+.heroCopy p {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.heroActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.heroActions :global(.ant-tag) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-end: 0;
+}
+
+.targetBar {
+    display: grid;
+    grid-template-columns: minmax(160px, 0.9fr) minmax(170px, 1fr) minmax(210px, 1.2fr) minmax(220px, 1.4fr) auto;
+    align-items: end;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 75%, var(--game-gold));
+    border-radius: var(--radius-md);
+    background:
+        linear-gradient(120deg, color-mix(in srgb, var(--game-parchment) 48%, var(--surface-1)), var(--surface-1));
+    box-shadow: var(--shadow-sm);
+    position: relative;
+}
+
+.targetRoom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--game-gold) 10%, var(--surface-1));
+    border: 1px solid color-mix(in srgb, var(--game-gold) 28%, var(--border-subtle));
+}
+
+.roomGlyph {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 14%, var(--surface-1));
+    flex: none;
+}
+
+.roomCopy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.roomCopy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: 14px;
+}
+
+.targetField {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.targetLabel,
+.fieldLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+.targetSelect {
+    width: 100%;
+}
+
+.targetSummary {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 3px 6px;
+    border: 1px dashed color-mix(in srgb, var(--border-strong) 65%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-1) 78%, var(--game-parchment));
+    min-width: 0;
+    overflow: hidden;
+}
+
+.targetSummary :global(.ant-tag) {
+    margin-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.refreshTarget {
+    align-self: end;
+    height: 32px;
+}
+
+.currentWorldHint {
+    position: absolute;
+    right: 16px;
+    top: -9px;
+    padding: 0 7px;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface-0);
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+.sectionTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 78%, var(--game-gold));
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--game-parchment) 34%, var(--surface-1));
+}
+
+.sectionTab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-weight: 600;
+    transition: background var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard);
+}
+
+.sectionTab:hover {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+}
+
+.sectionTabActive {
+    color: var(--text-primary);
+    border-color: color-mix(in srgb, var(--game-gold) 55%, var(--border-subtle));
+    background:
+        linear-gradient(135deg, color-mix(in srgb, var(--game-gold) 20%, var(--surface-1)), var(--surface-1));
+    box-shadow: inset 0 2px 0 var(--game-gold), var(--shadow-sm);
+}
+
+.sectionTab :global(.ant-tag) {
+    margin-inline-end: 0;
+    font-size: 10px;
+    line-height: 16px;
+}
+
+.catalogCard {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 72%, var(--game-gold));
+    border-radius: var(--radius-lg);
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--game-gold) 12%, transparent), transparent 32%),
+        linear-gradient(170deg, color-mix(in srgb, var(--game-parchment) 38%, var(--surface-1)), var(--surface-1) 46%);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.catalogHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    background: linear-gradient(90deg, color-mix(in srgb, var(--game-gold) 10%, transparent), transparent 60%);
+}
+
+.catalogTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.catalogTitle svg {
+    color: var(--game-gold);
+    flex: none;
+}
+
+.catalogTitle strong {
+    font-family: var(--font-display);
+    font-size: 16px;
+}
+
+.catalogTitle :global(.ant-tag) {
+    margin-inline-end: 0;
+}
+
+.modeSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.modeButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.modeButton:hover {
+    color: var(--text-primary);
+}
+
+.modeButtonActive {
+    color: var(--text-primary);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-sm);
+    font-weight: 600;
+}
+
+.modeButton :global(.ant-tag) {
+    margin-inline-end: 0;
+    font-size: 10px;
+    line-height: 16px;
+}
+
+.pickerArea {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    min-width: 0;
+}
+
+.pickerToolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: var(--space-2);
+}
+
+.searchInput {
+    min-width: 0;
+}
+
+.sortSelect {
+    width: 100%;
+}
+
+.categoryRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.categoryChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 90%, var(--game-gold));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-1) 75%, var(--game-parchment));
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 12px;
+    transition: background var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard);
+}
+
+.categoryChip:hover {
+    color: var(--text-primary);
+    border-color: var(--game-gold);
+}
+
+.categoryChipActive {
+    color: var(--text-primary);
+    font-weight: 600;
+    border-color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 20%, var(--surface-1));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--game-gold) 30%, transparent);
+}
+
+.categoryCount {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.favoritesRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px dashed color-mix(in srgb, var(--game-gold) 38%, var(--border-subtle));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--game-gold) 6%, transparent);
+}
+
+.favoritesRow .fieldLabel {
+    color: var(--game-gold);
+}
+
+.favChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px 2px 4px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 80%, var(--game-gold));
+    border-radius: 999px;
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.favChip:hover {
+    color: var(--text-primary);
+    border-color: var(--game-gold);
+}
+
+.pickerMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.packInfo {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+    gap: 8px;
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 2px;
+    overscroll-behavior: contain;
+}
+
+.itemTile {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 88%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-1) 82%, var(--game-parchment));
+    transition: border-color var(--motion-fast) var(--ease-standard),
+        background var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.itemTile:hover {
+    border-color: color-mix(in srgb, var(--game-gold) 68%, var(--border-strong));
+    background: var(--surface-1);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--game-gold) 14%, transparent);
+}
+
+.itemTileSelected {
+    border-color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 14%, var(--surface-1));
+    box-shadow: inset 3px 0 0 var(--game-gold);
+}
+
+.itemSelect {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.itemArt {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 7px;
+    background:
+        radial-gradient(circle at 35% 25%, color-mix(in srgb, #fff 22%, transparent), transparent 55%),
+        color-mix(in srgb, var(--game-parchment) 55%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 75%, var(--game-gold));
+    overflow: hidden;
+}
+
+.itemCopy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+.itemName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.itemEn {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.itemFooterLine {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 2px;
+}
+
+.itemCode {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.itemType {
+    flex: none;
+    font-size: 10px;
+    color: var(--game-gold);
+}
+
+.itemFavorite {
+    color: var(--game-gold);
+    font-size: 13px;
+    flex: none;
+}
+
+.itemMore {
+    align-self: flex-start;
+    margin: 4px 4px 0 0;
+    flex: none;
+    color: var(--text-muted);
+}
+
+.manualRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border: 1px dashed color-mix(in srgb, var(--game-gold) 55%, var(--border-subtle));
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.manualRow code {
+    color: var(--game-gold);
+    font-family: var(--font-mono);
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.operationFooter {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.15fr) minmax(210px, 0.9fr);
+    gap: var(--space-4);
+    align-items: start;
+    padding: var(--space-4);
+    border-top: 1px solid color-mix(in srgb, var(--border-subtle) 78%, var(--game-gold));
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--game-parchment) 50%, var(--surface-1)), var(--surface-1) 55%);
+}
+
+.selectedSummary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.selectedArt {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--game-gold) 45%, var(--border-subtle));
+    background:
+        radial-gradient(circle at 30% 25%, color-mix(in srgb, #fff 20%, transparent), transparent 55%),
+        color-mix(in srgb, var(--game-parchment) 55%, var(--surface-2));
+    overflow: hidden;
+}
+
+.selectedCopy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.selectedCopy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.selectedCopy code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.selectedMeta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+}
+
+.selectedMeta :global(.ant-tag) {
+    margin-inline-end: 0;
+    font-size: 10px;
+    line-height: 16px;
+}
+
+.favInline {
+    padding: 0 4px;
+    height: 22px;
+    color: var(--game-gold);
+}
+
+.operationFields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.amountInput {
+    width: 120px;
+}
+
+.fieldHint {
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.fieldError {
+    color: var(--danger);
+    font-size: 11px;
+}
+
+.batchPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.batchControls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.cartList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 144px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-1) 80%, var(--game-parchment));
+}
+
+.cartRow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 3px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--surface-1) 65%, transparent);
+}
+
+.cartCopy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+.cartCopy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.cartCopy code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.cartAmount {
+    width: 82px;
+    flex: none;
+}
+
+.operationAction {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    min-width: 0;
+    text-align: right;
+}
+
+.targetLine {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: wrap;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.targetLine svg {
+    color: var(--game-moss);
+    flex: none;
+}
+
+.operationAction :global(.ant-btn-lg) {
+    min-width: 180px;
+    font-weight: 600;
+}
+
+.runResult {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-top: 1px dashed color-mix(in srgb, var(--border-subtle) 80%, var(--game-gold));
+    background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.resultTitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.resultTitle svg {
+    color: var(--game-gold);
+}
+
+.characterLayout {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.7fr) minmax(0, 2.1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+    align-items: start;
+}
+
+.characterCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 72%, var(--game-gold));
+    border-radius: var(--radius-md);
+    background:
+        radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--game-gold) 20%, transparent), transparent 55%),
+        color-mix(in srgb, var(--game-parchment) 48%, var(--surface-1));
+    text-align: center;
+}
+
+.characterArt {
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--game-gold) 55%, var(--border-subtle));
+    background: color-mix(in srgb, var(--surface-1) 75%, var(--game-parchment));
+    box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--surface-1) 65%, transparent);
+}
+
+.characterCopy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.characterCopy strong {
+    font-family: var(--font-display);
+    font-size: 17px;
+}
+
+.characterCopy :global(.ant-tag) {
+    margin-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.supplyPanel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.supplyGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 7px;
+}
+
+.supplyTile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-1) 82%, var(--game-parchment));
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+
+.supplyTile:hover {
+    border-color: var(--game-gold);
+}
+
+.supplyTileSelected {
+    border-color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 16%, var(--surface-1));
+    box-shadow: inset 3px 0 0 var(--game-gold);
+}
+
+.supplyCopy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.supplyCopy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.supplyCopy code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.characterLayout .operationFooter {
+    margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    grid-template-columns: minmax(200px, 1fr) minmax(180px, 0.8fr) minmax(200px, 0.9fr);
+}
+
+.historyTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+
+.historyToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.historyToolbar svg {
+    color: var(--game-gold);
+}
+
+.historyList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.historyCard {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-1) 80%, var(--game-parchment));
+}
+
+.historyHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.timeText {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+.historyParams {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.historyError {
+    color: var(--danger);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+.pageFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    padding: 2px 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+@media (max-width: 1199px) {
+    .targetBar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .targetRoom,
+    .refreshTarget {
+        grid-column: span 1;
+    }
+
+    .operationFooter {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .operationAction {
+        grid-column: 1 / -1;
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .targetLine {
+        justify-content: flex-start;
+    }
+
+    .characterLayout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .characterCard {
+        flex-direction: row;
+        text-align: left;
+        align-items: center;
+    }
+
+    .characterCopy {
+        align-items: flex-start;
+    }
+
+    .characterLayout .operationFooter {
+        margin: var(--space-3) 0 0;
+        border-radius: var(--radius-sm);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .hero {
+        padding: var(--space-3);
+    }
+
+    .heroCopy h1 {
+        font-size: 20px;
+    }
+
+    .targetBar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sectionTabs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pickerToolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+        max-height: 360px;
+    }
+
+    .operationFooter,
+    .characterLayout .operationFooter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .operationAction :global(.ant-btn-lg) {
+        width: 100%;
+    }
+
+    .characterLayout {
+        padding: var(--space-3);
+    }
+
+    .characterCard {
+        flex-direction: column;
+        text-align: center;
+        align-items: center;
+    }
+
+    .characterCopy {
+        align-items: center;
+    }
+
+    .supplyGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
