@@ -9,6 +9,7 @@ import { ApiError, api } from '../../shared/api/http';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import AreaTabs from '../../shared/ui/AreaTabs';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { playerAreaItems, playerLink, usePlayerScope } from '../players/usePlayerScope';
@@ -76,7 +77,7 @@ const PlayerCard = memo(function PlayerCard({ player, worldName, snapshotTs, onO
             </div>
 
             <div className={styles.roleRow}>
-                {player.prefab ? <Tag color="blue">{tr("\u89D2\u8272\uFF1A")}{player.prefab}</Tag> : null}
+                {player.prefab ? <PrefabTag prefab={player.prefab} prefix={tr("\u89D2\u8272\uFF1A")} color="blue"/> : null}
                 {player.roles.map((role) => (<Tag key={role}>{role}</Tag>))}
             </div>
 

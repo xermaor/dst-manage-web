@@ -1,10 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { AutoComplete, Spin, Typography, type AutoCompleteProps } from 'antd';
-import { fetchWorkbenchCatalog, workbenchArtworkUrl, workbenchKeys } from '../../entities/workbench/api';
 import { filterPrefabs, prefabDisplayName, prefabTypeLabel } from '../../entities/workbench/helpers';
+import { useWorkbenchCatalogQuery } from '../../entities/workbench/hooks';
 import type { WorkbenchPrefab } from '../../entities/workbench/schemas';
 import { tr } from '../i18n/tr';
+import PrefabIcon from './PrefabIcon';
 import styles from './PrefabPicker.module.css';
 
 interface PrefabOption {
@@ -25,23 +25,13 @@ export interface PrefabPickerProps {
     types?: readonly string[];
 }
 
-function PrefabIcon({ item, size = 28 }: { item: WorkbenchPrefab; size?: number }) {
-    const url = workbenchArtworkUrl(item);
-    const initial = (item.nameZhCN || item.nameEn || item.id).slice(0, 1).toUpperCase();
-    return (
-        <span className={styles.icon} style={{ width: size, height: size }}>
-            {url ? <img src={url} alt="" loading="lazy" /> : initial}
-        </span>
-    );
-}
-
 function renderOption(item: WorkbenchPrefab): ReactNode {
     const zh = item.nameZhCN.trim() || item.nameEn.trim() || item.id;
     const en = item.nameEn.trim() && item.nameEn.trim().toLowerCase() !== zh.toLowerCase() ? item.nameEn.trim() : '';
     const typeLabel = prefabTypeLabel(item.type);
     return (
         <div className={styles.option}>
-            <PrefabIcon item={item} />
+            <PrefabIcon prefab={item.id} size={28} />
             <span className={styles.names}>
                 <span className={styles.nameLine}>
                     <span className={styles.zh}>{zh}</span>
@@ -66,12 +56,7 @@ export default function PrefabPicker({
     types,
 }: PrefabPickerProps) {
     const [search, setSearch] = useState('');
-    const catalogQuery = useQuery({
-        queryKey: workbenchKeys.catalog,
-        queryFn: ({ signal }) => fetchWorkbenchCatalog(signal),
-        staleTime: Infinity,
-        retry: false,
-    });
+    const catalogQuery = useWorkbenchCatalogQuery();
     const items = useMemo(() => catalogQuery.data?.items ?? [], [catalogQuery.data]);
     const current = (value ?? '').trim();
     const typesKey = types ? types.join(',') : '';
@@ -119,7 +104,7 @@ export default function PrefabPicker({
             />
             {selected ? (
                 <div className={styles.selected}>
-                    <PrefabIcon item={selected} size={24} />
+                    <PrefabIcon prefab={selected.id} size={24} />
                     <span className={styles.selectedText}>
                         <span className={styles.selectedName}>{prefabDisplayName(selected)}</span>
                         <span className={styles.selectedMeta}>

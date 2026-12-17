@@ -5,6 +5,7 @@ import { Alert, Avatar, Button, Card, Descriptions, Drawer, Space, Tabs, Tag, Ty
 import { ReloadOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import StateView from '../../shared/ui/StateView';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { playerLink } from './usePlayerScope';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
@@ -95,7 +96,13 @@ function OverviewTab({ detail, worldNames, }: {
             label: 'SteamID',
             children: identity.steamId ? (<Typography.Text code copyable={{ text: identity.steamId }}>{identity.steamId}</Typography.Text>) : '—',
         },
-        { key: 'prefab', label: tr("\u89D2\u8272"), children: identity.prefab || snapshot?.prefab || '—' },
+        {
+            key: 'prefab',
+            label: tr("\u89D2\u8272"),
+            children: identity.prefab || snapshot?.prefab
+                ? <PrefabTag prefab={identity.prefab || snapshot?.prefab} color="geekblue"/>
+                : '—',
+        },
         {
             key: 'roles',
             label: tr("\u8EAB\u4EFD"),
@@ -298,7 +305,7 @@ function DrawerBody({ target, detailQuery, worldNames, actions, actionsLoading, 
                             </span>) : null}
                     </Space>
                     <Space size={6} wrap>
-                        {prefab ? <Tag color="geekblue">{tr("\u89D2\u8272\uFF1A")}{prefab}</Tag> : null}
+                        {prefab ? <PrefabTag prefab={prefab} prefix={tr("\u89D2\u8272\uFF1A")} color="geekblue"/> : null}
                         <Tag color="blue">{tr("\u4E16\u754C\uFF1A")}{worldDisplay(worldUuid, worldNames)}</Tag>
                         <Tag>{tr("\u5929\u6570\uFF1A")}{snapshot ? Math.floor(snapshot.day) : '—'}</Tag>
                         {identity.ip ? <Tag>IP：{identity.ip}</Tag> : null}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    extractQuotedPrefabIds,
     filterPrefabs,
     matchesPrefab,
     prefabDisplayName,
@@ -40,6 +41,12 @@ test('filterPrefabs can restrict entity types for item pickers', () => {
     const giveable = filterPrefabs(items, '', ['item', 'equipment', 'food', 'other']);
     assert.deepEqual(giveable.map((item) => item.id), ['twigs', 'axe', 'meatballs', 'log']);
     assert.equal(giveable.some((item) => item.id === 'spider'), false);
+});
+
+test('extractQuotedPrefabIds finds quoted Lua prefab arguments without duplicates', () => {
+    const text = `c_give("twigs", 2); c_spawn('spider'); c_give("twigs")`;
+    assert.deepEqual(extractQuotedPrefabIds(text), ['twigs', 'spider']);
+    assert.deepEqual(extractQuotedPrefabIds('c_save()'), []);
 });
 
 test('prefabDisplayName and prefabTypeLabel provide readable labels', () => {

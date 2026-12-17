@@ -6,6 +6,7 @@ import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import DataTable from '../../shared/ui/DataTable';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { api } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
 import { describeSystemError, formatDateTime } from '../../entities/system/helpers';
@@ -488,7 +489,7 @@ export default function LobbyPage() {
             title: tr("\u89D2\u8272"),
             dataIndex: 'prefab',
             key: 'prefab',
-            render: (value: string) => value || '—',
+            render: (value: string) => (value ? <PrefabTag prefab={value}/> : '—'),
         },
         {
             title: 'NetId',

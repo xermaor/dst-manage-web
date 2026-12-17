@@ -36,6 +36,20 @@ export function matchesPrefab(item: Pick<WorkbenchPrefab, 'id' | 'nameZhCN' | 'n
     return prefabSearchText(item).includes(term);
 }
 
+const QUOTED_PREFAB_RE = /["']([a-z0-9_]{1,64})["']/g;
+
+export function extractQuotedPrefabIds(text: string): string[] {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const match of text.matchAll(QUOTED_PREFAB_RE)) {
+        const id = match[1];
+        if (seen.has(id)) continue;
+        seen.add(id);
+        ids.push(id);
+    }
+    return ids;
+}
+
 export function filterPrefabs(
     items: readonly WorkbenchPrefab[],
     query: string,

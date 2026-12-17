@@ -8,6 +8,7 @@ import StateView from '../../shared/ui/StateView';
 import StatusPill from '../../shared/ui/StatusPill';
 import ConfirmAction from '../../shared/ui/ConfirmAction';
 import DataTable from '../../shared/ui/DataTable';
+import PrefabReferences from '../../shared/ui/PrefabReferences';
 import { message } from '../../lib/feedback';
 import { agentStatusLabel, agentStatusTone, containsControlChars, describeSystemError, formatBytes, formatDateTime, isValidSafeName, validateFleetAgentInput, type FleetAgent, } from '../../entities/system/helpers';
 import { checkAgent, createAgent, createAgentBackup, deleteAgent, fetchAgentBackups, fetchAgentStatus, fetchAgents, restoreAgentBackup, runAgentGameAction, sendAgentConsole, systemKeys, updateAgent, } from '../../entities/system/api';
@@ -337,6 +338,7 @@ function FleetAgentDrawer({ agent, onClose, }: {
                         <div>
                             <Typography.Text>{tr("\u63A7\u5236\u53F0\u547D\u4EE4")}</Typography.Text>
                             <Input.TextArea value={consoleCommand} onChange={(event) => setConsoleCommand(event.target.value)} rows={3} placeholder={tr("\u4F8B\u5982 c_save() \u6216 c_announce('\u63D0\u793A')")} style={{ marginTop: 4 }}/>
+                            <PrefabReferences text={consoleCommand}/>
                         </div>
                         <Space wrap>
                             <Button type="primary" loading={consoleSending} onClick={() => void submitConsole()}>{tr("\u53D1\u9001\u547D\u4EE4")}</Button>

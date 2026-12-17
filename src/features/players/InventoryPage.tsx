@@ -6,6 +6,8 @@ import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
+import PrefabIcon from '../../shared/ui/PrefabIcon';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { playerLink, usePlayerScope, type PlayerScope } from './usePlayerScope';
 import { useOnlineTargets } from './useOnlineTargets';
@@ -136,8 +138,9 @@ function InventoryItemCard({ item, depth = 0 }: {
     const metricEntries = Object.entries(item.metrics ?? {});
     return (<div className={styles.inventoryItem} data-depth={depth}>
             <div className={styles.inventoryItemHead}>
-                <Space size={6} wrap>
+                <Space size={6} wrap align="center">
                     {item.slot ? <Tag>{item.slot}</Tag> : null}
+                    <PrefabIcon prefab={item.prefab} size={28}/>
                     <Typography.Text strong>{item.prefab || tr("\u672A\u77E5\u7269\u54C1")}</Typography.Text>
                     {item.name && item.name !== item.prefab ? (<Typography.Text type="secondary">{item.name}</Typography.Text>) : null}
                     <Tag color="blue">×{item.count > 0 ? item.count : 1}</Tag>
@@ -293,7 +296,7 @@ function InventorySnapshot({ scope }: { scope: PlayerScope }) {
                 {
                     key: 'character',
                     label: tr("\u89D2\u8272"),
-                    children: snapshot.character || '—',
+                    children: snapshot.character ? <PrefabTag prefab={snapshot.character} color="blue"/> : '—',
                 },
                 {
                     key: 'world',

@@ -2,6 +2,8 @@ import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Card, Collapse, Space, Tag, Typography } from 'antd';
 import StateView from '../../shared/ui/StateView';
+import PrefabIcon from '../../shared/ui/PrefabIcon';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { formatDateTime, formatJson } from '../../entities/player/helpers';
 import { inventoryItemSchema, type InventoryItem, type PlayerSnapshot, } from '../../entities/player/schemas';
@@ -27,8 +29,9 @@ function InventoryItemCard({ item, depth = 0 }: {
         .filter((child): child is InventoryItem => child !== null);
     return (<div className={styles.inventoryItem} data-depth={depth}>
             <div className={styles.inventoryItemHead}>
-                <Space size={6} wrap>
+                <Space size={6} wrap align="center">
                     {item.slot ? <Tag>{item.slot}</Tag> : null}
+                    <PrefabIcon prefab={item.prefab} size={28}/>
                     <Typography.Text strong>{item.prefab || tr("\u672A\u77E5\u7269\u54C1")}</Typography.Text>
                     {item.name ? <Typography.Text type="secondary">{item.name}</Typography.Text> : null}
                     {item.count > 0 ? <Tag color="blue">×{item.count}</Tag> : null}
@@ -77,15 +80,24 @@ export default function PlayerInventoryTab({ kuId, world, snapshot }: PlayerInve
                         <div className={styles.equipmentGrid}>
                             <div className={styles.equipmentSlot}>
                                 <Typography.Text type="secondary">{tr("\u624B\u6301")}</Typography.Text>
-                                <Typography.Text strong>{snapshot.equipment.hand || '—'}</Typography.Text>
+                                <Space size={6} align="center">
+                                    {snapshot.equipment.hand ? <PrefabIcon prefab={snapshot.equipment.hand} size={22}/> : null}
+                                    <Typography.Text strong>{snapshot.equipment.hand || '—'}</Typography.Text>
+                                </Space>
                             </div>
                             <div className={styles.equipmentSlot}>
                                 <Typography.Text type="secondary">{tr("\u5934\u90E8")}</Typography.Text>
-                                <Typography.Text strong>{snapshot.equipment.head || '—'}</Typography.Text>
+                                <Space size={6} align="center">
+                                    {snapshot.equipment.head ? <PrefabIcon prefab={snapshot.equipment.head} size={22}/> : null}
+                                    <Typography.Text strong>{snapshot.equipment.head || '—'}</Typography.Text>
+                                </Space>
                             </div>
                             <div className={styles.equipmentSlot}>
                                 <Typography.Text type="secondary">{tr("\u8EAB\u4F53")}</Typography.Text>
-                                <Typography.Text strong>{snapshot.equipment.body || '—'}</Typography.Text>
+                                <Space size={6} align="center">
+                                    {snapshot.equipment.body ? <PrefabIcon prefab={snapshot.equipment.body} size={22}/> : null}
+                                    <Typography.Text strong>{snapshot.equipment.body || '—'}</Typography.Text>
+                                </Space>
                             </div>
                         </div>
                         <Space size={8} wrap>
@@ -104,7 +116,7 @@ export default function PlayerInventoryTab({ kuId, world, snapshot }: PlayerInve
                             {data.partial ? <Tag color="orange">{tr("\u90E8\u5206\u89E3\u6790")}</Tag> : null}
                             <Tag>{tr("\u4E16\u754C\uFF1A")}{data.worldUuid || '—'}</Tag>
                             {data.levelName ? <Tag>{tr("\u5173\u5361\uFF1A")}{data.levelName}</Tag> : null}
-                            {data.character ? <Tag>{tr("\u89D2\u8272\uFF1A")}{data.character}</Tag> : null}
+                            {data.character ? <PrefabTag prefab={data.character} prefix={tr("\u89D2\u8272\uFF1A")}/> : null}
                         </Space>
                         <Typography.Text type="secondary">{tr("\u91C7\u96C6\u65F6\u95F4\uFF1A")}{formatDateTime(data.capturedAt, tr("\u672A\u77E5"))}
                             {data.fileName ? trTpl(" \u00B7 \u6587\u4EF6\uFF1A{0}", data.fileName) : ''}

@@ -23,3 +23,12 @@ export type { CodeEditorProps } from './CodeEditor';
 
 export { default as PrefabPicker } from './PrefabPicker';
 export type { PrefabPickerProps } from './PrefabPicker';
+
+export { default as PrefabIcon } from './PrefabIcon';
+export type { PrefabIconProps } from './PrefabIcon';
+
+export { default as PrefabTag } from './PrefabTag';
+export type { PrefabTagProps } from './PrefabTag';
+
+export { default as PrefabReferences } from './PrefabReferences';
+export type { PrefabReferencesProps } from './PrefabReferences';

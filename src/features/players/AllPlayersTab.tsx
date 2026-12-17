@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Alert, Input, Select, Space, Tag, Typography, type TableColumnsType, } from 'antd';
 import DataTable from '../../shared/ui/DataTable';
 import StateView from '../../shared/ui/StateView';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { formatDateTime, formatRelativeTime, isValidKuId, roleLabel, type PlayerListFilter, } from '../../entities/player/helpers';
 import type { Identity } from '../../entities/player/schemas';
@@ -113,7 +114,7 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
             key: 'roles',
             width: 220,
             render: (_: unknown, record) => (<Space size={4} wrap>
-                    {record.prefab ? <Tag color="geekblue">{record.prefab}</Tag> : null}
+                    {record.prefab ? <PrefabTag prefab={record.prefab} color="geekblue"/> : null}
                     {record.roles.length > 0 ? (record.roles.map((item) => (<Tag key={item} color={item === 'banned' ? 'red' : item === 'admin' ? 'blue' : 'cyan'}>
                                 {roleLabel(item)}
                             </Tag>))) : !record.prefab ? (<Typography.Text type="secondary">—</Typography.Text>) : null}
@@ -218,7 +219,7 @@ export default function AllPlayersTab({ active, worldFilter, worldNames, onOpenP
                                     <Tag color={record.online ? 'green' : 'default'}>
                                         {record.online ? tr("\u5728\u7EBF") : tr("\u79BB\u7EBF")}
                                     </Tag>
-                                    {record.prefab ? <Tag color="geekblue">{record.prefab}</Tag> : null}
+                                    {record.prefab ? <PrefabTag prefab={record.prefab} color="geekblue"/> : null}
                                 </Space>
                                 {record.online ? null : (<Typography.Text type="secondary">
                                         {formatRelativeTime(record.lastOnlineAt)}

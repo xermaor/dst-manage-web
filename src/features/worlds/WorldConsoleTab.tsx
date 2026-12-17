@@ -6,6 +6,7 @@ import { useDialogDraft } from '../../shared/workspace/dialogDraft';
 import { Alert, Button, Card, Checkbox, Input, Modal, Space, Tag, Typography } from 'antd';
 import { ClearOutlined, SendOutlined } from '@ant-design/icons';
 import StateView from '../../shared/ui/StateView';
+import PrefabReferences from '../../shared/ui/PrefabReferences';
 import { message } from '../../lib/feedback';
 import { appendConsoleHistory, consoleHistoryStorageKey, formatDateTime, parseConsoleHistory, type ConsoleHistoryEntry, } from '../../entities/world/helpers';
 import { sendConsoleCommand } from '../../entities/world/queries';
@@ -124,6 +125,7 @@ export default function WorldConsoleTab({ uuid, world, }: {
                         <Input.TextArea className={`${styles.consoleInput} ${styles.monoTextarea}`} value={command} onChange={(event) => setCommand(event.target.value)} placeholder={tr('输入 Lua 命令，例如 c_save() 或 c_announce("hello")')} autoSize={{ minRows: 2, maxRows: 6 }} disabled={!running || submitting} spellCheck={false} aria-label={tr("\u63A7\u5236\u53F0\u547D\u4EE4")}/>
                         <Button type="primary" danger icon={<SendOutlined />} onClick={openConfirm} disabled={!running || !trimmedCommand}>{tr("\u53D1\u9001\u547D\u4EE4")}</Button>
                     </div>
+                    <PrefabReferences text={trimmedCommand}/>
                     <Typography.Text type="secondary">{tr("\u53D1\u9001\u524D\u9700\u8981\u4E8C\u6B21\u786E\u8BA4\uFF1B\u547D\u4EE4\u4E0E\u7ED3\u679C\u4F1A\u8BB0\u5F55\u5728\u672C\u5730\u5386\u53F2\u4E2D\uFF08\u6BCF\u4E2A\u4E16\u754C\u6700\u591A\u4FDD\u7559 50 \u6761\uFF09\u3002")}</Typography.Text>
 
                     {submitError ? (<Alert type="error" showIcon closable onClose={() => setSubmitError(null)} title={tr("\u547D\u4EE4\u6267\u884C\u5931\u8D25")} description={<Space orientation="vertical" size={4}>
@@ -136,6 +138,7 @@ export default function WorldConsoleTab({ uuid, world, }: {
 
                     {result ? (<Alert type={result.success ? 'success' : 'error'} showIcon closable onClose={() => setResult(null)} title={result.success ? tr("\u547D\u4EE4\u6267\u884C\u6210\u529F") : tr("\u547D\u4EE4\u6267\u884C\u5931\u8D25")} description={<Space orientation="vertical" size={4}>
                                     <span className={styles.consoleCommand}>{result.command}</span>
+                                    <PrefabReferences text={result.command}/>
                                     <span>{result.message || tr("\u670D\u52A1\u7AEF\u672A\u8FD4\u56DE\u6D88\u606F")}</span>
                                     <Typography.Text type="secondary">{tr("\u8BB0\u5F55\u65F6\u95F4\uFF1A")}{formatDateTime(result.recordedAt)}
                                     </Typography.Text>
@@ -148,6 +151,7 @@ export default function WorldConsoleTab({ uuid, world, }: {
                         {history.map((entry, index) => (<div key={`${entry.at}-${index}`} className={styles.consoleHistoryItem}>
                                 <div className={styles.consoleHistoryMain}>
                                     <span className={styles.consoleCommand}>{entry.command}</span>
+                                    <PrefabReferences text={entry.command}/>
                                     <span className={styles.consoleMeta}>
                                         {formatDateTime(entry.at)}
                                         {entry.success === true ? tr(" \u00B7 \u6210\u529F") : entry.success === false ? tr(" \u00B7 \u5931\u8D25") : ''}

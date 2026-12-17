@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { workspaceLinks } from '../../shared/workspace/links';
 import DataTable from '../../shared/ui/DataTable';
 import StateView from '../../shared/ui/StateView';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import { actionLabel, flattenOnlinePlayers, getQuickActions, isValidKuId, playerRowKey, vitalPercent, vitalTone, type OnlinePlayer, } from '../../entities/player/helpers';
 import type { ActionMeta, OnlineResult, PlayerSnapshot } from '../../entities/player/schemas';
 import PlayerBadges from './PlayerBadges';
@@ -117,7 +118,7 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
             key: 'prefab',
             width: 140,
             render: (_: unknown, record) => (<Space orientation="vertical" size={2}>
-                    <Tag color="geekblue">{record.prefab || tr("\u672A\u77E5\u89D2\u8272")}</Tag>
+                    {record.prefab ? <PrefabTag prefab={record.prefab} color="geekblue"/> : <Tag color="geekblue">{tr("\u672A\u77E5\u89D2\u8272")}</Tag>}
                     <Typography.Text type="secondary">{tr("\u7B2C")}{Math.floor(record.day)}{tr("\u5929")}</Typography.Text>
                 </Space>),
         },
@@ -216,7 +217,7 @@ export default function OnlineTab({ onlineQuery, worldFilter, worldNames, action
                                 </span>
                                 <Space size={6} wrap>
                                     <Typography.Text strong>{record.name || tr("\u672A\u547D\u540D\u73A9\u5BB6")}</Typography.Text>
-                                    <Tag color="geekblue">{record.prefab || tr("\u672A\u77E5\u89D2\u8272")}</Tag>
+                                    {record.prefab ? <PrefabTag prefab={record.prefab} color="geekblue"/> : <Tag color="geekblue">{tr("\u672A\u77E5\u89D2\u8272")}</Tag>}
                                 </Space>
                                 <Typography.Text type="secondary">
                                     {worldNames[record.worldUuid] || record.worldUuid}{tr("\u00B7 \u7B2C")}{Math.floor(record.day)}{tr("\u5929")}</Typography.Text>

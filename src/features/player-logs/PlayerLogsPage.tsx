@@ -9,6 +9,7 @@ import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import DataTable from '../../shared/ui/DataTable';
 import ConfirmAction from '../../shared/ui/ConfirmAction';
+import PrefabTag from '../../shared/ui/PrefabTag';
 import AreaTabs from '../../shared/ui/AreaTabs';
 import { isValidKuId } from '../../entities/player/helpers';
 import { playerAreaItems, playerLink, usePlayerScope } from '../players/usePlayerScope';
@@ -200,7 +201,7 @@ export default function PlayerLogsPage() {
             dataIndex: 'role',
             key: 'role',
             width: 110,
-            render: (value: string) => (value ? <Tag>{value}</Tag> : '—'),
+            render: (value: string) => (value ? <PrefabTag prefab={value}/> : '—'),
         },
         {
             title: tr("\u52A8\u4F5C"),
@@ -260,7 +261,7 @@ export default function PlayerLogsPage() {
             title: tr("\u89D2\u8272"),
             dataIndex: 'role',
             key: 'role',
-            render: (value: string) => (value ? <Tag>{value}</Tag> : '—'),
+            render: (value: string) => (value ? <PrefabTag prefab={value}/> : '—'),
         },
         {
             title: tr("\u73A9\u5BB6\u6570"),
@@ -350,7 +351,7 @@ export default function PlayerLogsPage() {
                                     <Checkbox aria-label={log.name || log.kuId || tr('玩家')} checked={selectedIds.includes(log.id)} onChange={(event) => toggleSelect(log.id, event.target.checked)}/>
                                     {playerName(log)}
                                 </Space>
-                                {log.role ? <Tag>{log.role}</Tag> : null}
+                                {log.role ? <PrefabTag prefab={log.role}/> : null}
                             </div>
                             <Typography.Text>{actionDisplayText(log.action, log.actionDesc)}</Typography.Text>
                             <Typography.Text type="secondary" className={styles.small}>
@@ -453,7 +454,7 @@ export default function PlayerLogsPage() {
                     <div className={styles.twoColumnGrid}>
                         <Card size="small" title={tr("\u89D2\u8272\u5206\u5E03")} className={styles.tableCard}>
                             <DataTable<RoleRateItem> rowKey={(item) => item.role || 'unknown'} columns={roleColumns} dataSource={stats.roleRates} pagination={false} emptyTitle={tr("\u6682\u65E0\u89D2\u8272\u6570\u636E")} renderMobileCard={(item) => (<div className={styles.mobileRow}>
-                                        <Tag>{item.role || '—'}</Tag>
+                                        {item.role ? <PrefabTag prefab={item.role}/> : <Tag>—</Tag>}
                                         <Typography.Text strong>{item.count}{tr("\u4EBA")}</Typography.Text>
                                     </div>)}/>
                         </Card>
