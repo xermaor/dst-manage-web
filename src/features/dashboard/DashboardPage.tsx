@@ -19,6 +19,7 @@ import { parseJobList } from '../../entities/jobs/helpers';
 import type { Job } from '../../entities/jobs/schemas';
 import { systemVersionSchema, type SystemVersion } from '../../entities/system/schemas';
 import { flattenSnapshotPlayers, formatBytes, formatDateTime, formatDuration, formatPercent, parseLuaJitSummary, sortAlertsNewestFirst, sortEventsNewestFirst, type MonitorPlayer, } from '../../entities/monitor/helpers';
+import { worldEnvironmentLine } from '../../entities/world/environment';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot, monitorSnapshotQueryKey } from '../monitor/hooks';
 import { workspaceLinks } from '../../shared/workspace/links';
 import styles from './DashboardPage.module.css';
@@ -59,6 +60,7 @@ interface DashboardWorld {
     rssBytes: number;
     playersOnline: number;
     uptimeSec: number;
+    environmentLine?: string;
     error?: string;
     playerNames: string[];
 }
@@ -199,6 +201,7 @@ export default function DashboardPage() {
                     rssBytes: world.rssBytes,
                     playersOnline: world.playersOnline,
                     uptimeSec: world.uptimeSec,
+                    environmentLine: worldEnvironmentLine(world),
                     error: world.error || undefined,
                     playerNames: playerNames.get(world.uuid) ?? [],
                 };
@@ -329,6 +332,8 @@ export default function DashboardPage() {
                                             <strong>{formatDuration(world.uptimeSec)}</strong>
                                         </div>
                                     </div>
+
+                                    {world.environmentLine ? (<div className={styles.worldEnvironment}>{world.environmentLine}</div>) : null}
 
                                     {world.error ? (<div className={styles.worldError}>{tr("\u9519\u8BEF\uFF1A")}{world.error}</div>) : null}
 

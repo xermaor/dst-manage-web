@@ -32,3 +32,6 @@ export type { PrefabTagProps } from './PrefabTag';
 
 export { default as PrefabReferences } from './PrefabReferences';
 export type { PrefabReferencesProps } from './PrefabReferences';
+
+export { default as WorldEnvironmentPanel } from './WorldEnvironmentPanel';
+export type { WorldEnvironmentPanelProps } from './WorldEnvironmentPanel';

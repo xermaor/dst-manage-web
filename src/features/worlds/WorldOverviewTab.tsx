@@ -5,6 +5,8 @@ import { ReloadOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import StateView from '../../shared/ui/StateView';
 import StatusPill from '../../shared/ui/StatusPill';
+import WorldEnvironmentPanel from '../../shared/ui/WorldEnvironmentPanel';
+import { useMonitorRealtimeIntegration, useMonitorSnapshot } from '../monitor/hooks';
 import { formatBytes, worldStatusTone, worldTypeOf, type WorldType } from '../../entities/world/helpers';
 import type { Preflight, SaveSummary, World } from '../../entities/world/schemas';
 import { errorRequestId, errorText } from './errors';
@@ -82,6 +84,9 @@ function SummaryCard({ label, value }: {
         </div>);
 }
 export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoading, saveSummaryError, onRetrySaveSummary, cleanPreflight, deletePreflight, lastJob, }: WorldOverviewTabProps) {
+    const snapshotQuery = useMonitorSnapshot();
+    useMonitorRealtimeIntegration();
+    const liveWorld = snapshotQuery.data?.worlds.find((item) => item.uuid === world.uuid) ?? null;
     return (<div className={styles.tabContent}>
             {lastJob ? (<Alert type="info" showIcon title={trTpl("\u5DF2\u63D0\u4EA4{0}\u4EFB\u52A1{1}", lastJob.label, lastJob.jobId ? ` #${lastJob.jobId}` : '')} description={<Space size={8} wrap>
                             <span>{tr("\u4EFB\u52A1\u5728\u540E\u53F0\u6267\u884C\uFF0C\u5B8C\u6210\u540E\u4E16\u754C\u72B6\u6001\u4F1A\u81EA\u52A8\u5237\u65B0\u3002")}</span>
@@ -95,11 +100,15 @@ export default function WorldOverviewTab({ world, saveSummary, saveSummaryLoadin
                                 {world.exists ? null : <Tag color="red">{tr("\u6587\u4EF6\u7F3A\u5931")}</Tag>}
                             </Space>}/>
                     <SummaryCard label={tr("\u7AEF\u53E3")} value={world.port || '—'}/>
-                    <SummaryCard label={tr("\u5728\u7EBF\u73A9\u5BB6")} value={world.playersOnline}/>
+                    <SummaryCard label={tr("\u5728\u7EBF\u73A9\u5BB6")} value={liveWorld?.playersOnline ?? world.playersOnline}/>
                     <SummaryCard label={tr("\u5DF2\u542F\u7528\u6A21\u7EC4")} value={world.modsEnabled}/>
                     <SummaryCard label={tr("\u8FD0\u884C\u6A21\u5F0F")} value={world.runtimeMode || '—'}/>
                     <SummaryCard label={tr("\u7C7B\u578B")} value={<WorldTypeTag world={world}/>}/>
                 </div>
+            </Card>
+
+            <Card className={styles.sectionCard} size="small" title={tr("\u5B9E\u65F6\u4E16\u754C\u4FE1\u606F")} extra={liveWorld?.running ? <Tag color="green">{tr("\u5B9E\u65F6")}</Tag> : null}>
+                {snapshotQuery.isLoading && !snapshotQuery.data ? (<StateView status="loading" compact rows={2}/>) : (<WorldEnvironmentPanel world={liveWorld} showProcess/>)}
             </Card>
 
             <Space wrap size={16}>

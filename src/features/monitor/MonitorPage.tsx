@@ -12,6 +12,7 @@ import AreaTabs from '../../shared/ui/AreaTabs';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { alertKey, emptyMonitorSnapshot, eventDedupeKey, extractSparklinePoints, filterSparklineWindow, formatBytes, formatDateTime, formatDuration, formatPercent, hasWorldHistory, sortAlertsNewestFirst, sortEventsNewestFirst, type SparklineMetric, } from '../../entities/monitor/helpers';
 import type { Alert, EventDTO, MonitorSnapshot, WorldState, } from '../../entities/monitor/schemas';
+import { formatWorldTemperature, hasWorldEnvironmentInfo, moonSummary, phaseSummary, ratioPercent, seasonSummary, worldWeatherLabels } from '../../entities/world/environment';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot } from './hooks';
 import Sparkline from './Sparkline';
 import styles from './MonitorPage.module.css';
@@ -65,17 +66,6 @@ const ALERT_RULE_LABELS: Record<string, string> = {
     player_offline: tr("\u73A9\u5BB6\u79BB\u7EBF"),
     world_offline: tr("\u4E16\u754C\u79BB\u7EBF"),
     world_start_error: tr("\u4E16\u754C\u542F\u52A8\u5931\u8D25"),
-};
-const SEASON_LABELS: Record<string, string> = {
-    spring: tr("\u6625"),
-    summer: tr("\u590F"),
-    autumn: tr("\u79CB"),
-    winter: tr("\u51AC"),
-};
-const PHASE_LABELS: Record<string, string> = {
-    day: tr("\u767D\u5929"),
-    dusk: tr("\u9EC4\u660F"),
-    night: tr("\u591C\u665A"),
 };
 function resolveTab(raw: string | null): MonitorTabKey {
     if (raw && (TAB_KEYS as readonly string[]).includes(raw))
@@ -149,12 +139,11 @@ function WorldMonitorTab({ snapshot }: {
                 {worlds.map((world) => {
             const status = worldStatus(world);
             const sparklinePoints = pointCache.get(world.uuid) ?? [];
-            const season = world.season
-                ? SEASON_LABELS[world.season.toLowerCase()] ?? world.season
-                : '';
-            const phase = world.phase
-                ? PHASE_LABELS[world.phase.toLowerCase()] ?? world.phase
-                : '';
+            const season = world.season ? seasonSummary(world) : '';
+            const phase = world.phase ? phaseSummary(world) : '';
+            const moon = world.moonPhase ? moonSummary(world) : '';
+            const envInfo = hasWorldEnvironmentInfo(world);
+            const weather = envInfo ? worldWeatherLabels(world).join(' / ') : '';
             return (<Card key={world.uuid} hoverable className={styles.worldCard} role="button" tabIndex={0} onClick={() => openWorld(world.uuid)} onKeyDown={(event) => onCardKeyDown(event, world.uuid)}>
                             <div className={styles.worldHeader}>
                                 <div className={styles.worldTitle}>
@@ -165,6 +154,7 @@ function WorldMonitorTab({ snapshot }: {
                                 </div>
                                 <Space size={6} wrap>
                                     {world.isMaster ? <Tag color="blue">{tr("\u4E3B\u4E16\u754C")}</Tag> : null}
+                                    {world.isCave ? <Tag color="purple">{tr("\u6D1E\u7A74")}</Tag> : null}
                                     <StatusPill status={status.tone}>{status.label}</StatusPill>
                                 </Space>
                             </div>
@@ -177,7 +167,12 @@ function WorldMonitorTab({ snapshot }: {
                                 <Metric label={tr("\u8FD0\u884C\u65F6\u957F")} value={formatDuration(world.uptimeSec)}/>
                                 {world.day > 0 ? (<Metric label={tr("\u6E38\u620F\u5929\u6570")} value={trTpl("\u7B2C {0} \u5929", Math.floor(world.day))}/>) : null}
                                 {season ? <Metric label={tr("\u5B63\u8282")} value={season}/> : null}
-                                {phase ? <Metric label={tr("\u9636\u6BB5")} value={phase}/> : null}
+                                {phase ? <Metric label={tr("\u663C\u591C\u9636\u6BB5")} value={phase}/> : null}
+                                {moon ? <Metric label={tr("\u6708\u76F8")} value={moon}/> : null}
+                                {envInfo ? <Metric label={tr("\u73AF\u5883\u6E29\u5EA6")} value={formatWorldTemperature(world.temperature)}/> : null}
+                                {weather ? <Metric label={tr("\u5929\u6C14")} value={weather}/> : null}
+                                {envInfo ? <Metric label={tr("\u6F6E\u6E7F\u5EA6")} value={`${ratioPercent(world.wetness)}%`}/> : null}
+                                {envInfo ? <Metric label={tr("\u5F53\u65E5\u8FDB\u5EA6")} value={`${ratioPercent(world.dayProgress)}%`}/> : null}
                             </div>
 
                             {world.error ? (<div className={styles.worldError}>{tr("\u9519\u8BEF\uFF1A")}{world.error}</div>) : null}
