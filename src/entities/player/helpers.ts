@@ -25,7 +25,15 @@ export const ACTION_LABELS: Record<string, string> = {
     give_item: tr("\u7ED9\u4E88\u7269\u54C1"),
     give_items: tr("\u6279\u91CF\u7ED9\u4E88\u7269\u54C1"),
     drop_all: tr("\u4E22\u5F03\u5168\u90E8\u7269\u54C1"),
+    grant_skill_xp: tr("\u6388\u4E88\u6280\u80FD\u7ECF\u9A8C"),
     reset_skill_tree: tr("\u91CD\u7F6E\u6280\u80FD\u6811"),
+    repair_skill_sync: tr("\u91CD\u65B0\u540C\u6B65\u6280\u80FD\u6570\u636E"),
+    set_wanda_age: tr("\u8C03\u6574\u65FA\u8FBE\u5E74\u9F84"),
+    restore_woodie_human: tr("\u4F0D\u8FEA\u6062\u590D\u4EBA\u5F62"),
+    set_wurt_form: tr("\u5207\u6362\u6C83\u7279\u5F62\u6001"),
+    set_player_hunger_rate: tr("\u8C03\u6574\u9965\u997F\u6D88\u8017\u500D\u7387"),
+    give_character_supplies: tr("\u53D1\u653E\u89D2\u8272\u7528\u54C1"),
+    set_character_power: tr("\u8BBE\u7F6E\u89D2\u8272\u4E13\u5C5E\u80FD\u529B"),
     admin_add: tr("\u6DFB\u52A0\u7BA1\u7406\u5458"),
     admin_remove: tr("\u79FB\u9664\u7BA1\u7406\u5458"),
     whitelist_add: tr("\u6DFB\u52A0\u767D\u540D\u5355"),
@@ -56,7 +64,15 @@ const ACTION_DESCRIPTIONS: Record<string, string> = {
     give_item: tr("\u7ED9\u4E88\u76EE\u6807\u73A9\u5BB6\u6307\u5B9A prefab \u7684\u7269\u54C1\u3002"),
     give_items: tr("\u4E00\u6B21\u7ED9\u4E88\u76EE\u6807\u73A9\u5BB6\u6700\u591A 10 \u9879\u7269\u54C1\u3002"),
     drop_all: tr("\u8BA9\u76EE\u6807\u73A9\u5BB6\u4E22\u5F03\u5168\u90E8\u7269\u54C1\uFF0C\u9AD8\u98CE\u9669\u64CD\u4F5C\u3002"),
-    reset_skill_tree: tr("\u91CD\u7F6E\u76EE\u6807\u73A9\u5BB6\u6280\u80FD\u6811\uFF0C\u9AD8\u98CE\u9669\u64CD\u4F5C\u3002"),
+    grant_skill_xp: tr("\u901A\u8FC7\u539F\u751F\u6280\u80FD\u7ECF\u9A8C\u63A5\u53E3\u7ED9\u4E88\u76EE\u6807\u73A9\u5BB6\u6280\u80FD\u7ECF\u9A8C\u3002"),
+    reset_skill_tree: tr("\u901A\u8FC7 skilltreeupdater \u9010\u9879\u505C\u7528\u76EE\u6807\u73A9\u5BB6\u5DF2\u6FC0\u6D3B\u6280\u80FD\u3002"),
+    repair_skill_sync: tr("\u91CD\u65B0\u5411\u76EE\u6807\u73A9\u5BB6\u540C\u6B65\u539F\u751F\u6280\u80FD\u6570\u636E\u3002"),
+    set_wanda_age: tr("\u5C06\u5728\u7EBF\u65FA\u8FBE\u8C03\u6574\u4E3A\u9752\u5E74\u3001\u4E2D\u5E74\u6216\u8001\u5E74\u3002"),
+    restore_woodie_human: tr("\u4F7F\u7528\u539F\u751F\u53D8\u8EAB\u6D41\u7A0B\u8BA9\u5728\u7EBF\u4F0D\u8FEA\u6062\u590D\u4EBA\u5F62\u3002"),
+    set_wurt_form: tr("\u4EC5\u5207\u6362\u5728\u7EBF\u6C83\u7279\u7684\u666E\u901A\u6216\u7687\u5BB6\u5F62\u6001\u3002"),
+    set_player_hunger_rate: tr("\u8BBE\u7F6E\u6216\u79FB\u9664\u9762\u677F\u72EC\u7ACB\u7684\u9965\u997F\u6D88\u8017\u500D\u7387\u3002"),
+    give_character_supplies: tr("\u53EA\u53D1\u653E\u670D\u52A1\u7AEF\u7EF4\u62A4\u7684\u89D2\u8272\u7528\u54C1\u6E05\u5355\u3002"),
+    set_character_power: tr("\u6309\u767D\u540D\u5355\u8C03\u6574\u89D2\u8272\u53CA\u4F19\u4F34\u7684\u4E13\u5C5E\u8D44\u6E90\u6216\u5F62\u6001\u3002"),
     admin_add: tr("\u5C06\u76EE\u6807\u73A9\u5BB6\u52A0\u5165\u7BA1\u7406\u5458\u540D\u5355\u3002"),
     admin_remove: tr("\u5C06\u76EE\u6807\u73A9\u5BB6\u79FB\u51FA\u7BA1\u7406\u5458\u540D\u5355\u3002"),
     whitelist_add: tr("\u5C06\u76EE\u6807\u73A9\u5BB6\u52A0\u5165\u767D\u540D\u5355\u3002"),
@@ -190,9 +206,9 @@ export function clampPercent(value: number): number {
 }
 /** Resolves the display percent for a vital, preferring server percent when present. */
 export function vitalPercent(vital: {
-    current?: number;
-    max?: number;
-    percent?: number;
+    current?: number | null;
+    max?: number | null;
+    percent?: number | null;
 } | null | undefined): number {
     if (!vital)
         return 0;
@@ -265,7 +281,7 @@ export function validateActionParam(param: ParamMeta, raw: unknown): string | nu
             if (typeof param.max === 'number' && value > param.max) {
                 return trTpl("{0} \u4E0D\u80FD\u5927\u4E8E {1}", name, param.max);
             }
-            if (param.name === 'amount' && !Number.isInteger(value)) {
+            if ((param.name === 'amount' || param.name === 'count') && !Number.isInteger(value)) {
                 return trTpl("{0} \u5FC5\u987B\u662F\u6574\u6570", name);
             }
             return null;

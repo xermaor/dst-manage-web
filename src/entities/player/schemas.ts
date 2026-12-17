@@ -10,6 +10,15 @@ const finiteNumber = (fallback = 0) =>
         return value;
     }, z.number().finite().catch(fallback));
 
+const nullableNumber = () =>
+    z.preprocess((value) => {
+        if (typeof value === 'string' && value.trim() !== '') {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : value;
+        }
+        return value;
+    }, z.number().finite().nullable().catch(null));
+
 const stringValue = (fallback = '') => z.string().catch(fallback);
 const booleanValue = (fallback = false) => z.boolean().catch(fallback);
 const nullableString = () => z.union([z.string(), z.null()]).catch(null);
@@ -41,7 +50,7 @@ function tolerantArray<T extends z.ZodTypeAny>(schema: T) {
         });
 }
 
-const defaultVital = { current: 0, max: 0, percent: 0 };
+const defaultVital = { current: null, max: null, percent: null };
 const defaultEquipment = { hand: '', head: '', body: '' };
 const defaultPosition = { x: 0, z: 0 };
 const defaultInventorySummary = { items: 0, backpackItems: 0 };
@@ -49,12 +58,20 @@ const defaultInventorySummary = { items: 0, backpackItems: 0 };
 /** Current/max/percent triples for a player vitals bar. */
 export const vitalSchema = z
     .object({
-        current: finiteNumber(0),
-        max: finiteNumber(0),
-        percent: finiteNumber(0),
+        current: nullableNumber(),
+        max: nullableNumber(),
+        percent: nullableNumber(),
     })
     .loose()
     .catch(defaultVital);
+
+export const fieldStateSchema = z
+    .object({
+        availability: stringValue('unknown'),
+        reason: stringValue(''),
+    })
+    .loose()
+    .catch({ availability: 'unknown', reason: '' });
 
 export const equipmentSchema = z
     .object({
@@ -93,10 +110,12 @@ export const playerSnapshotSchema = z
         health: vitalSchema,
         hunger: vitalSchema,
         sanity: vitalSchema,
-        temperature: finiteNumber(0),
-        moisture: finiteNumber(0),
+        temperature: nullableNumber(),
+        moisture: nullableNumber(),
         isGhost: booleanValue(false),
         isInvincible: booleanValue(false),
+        gameplayState: stringValue('unknown'),
+        fields: z.record(z.string(), fieldStateSchema).catch({}),
         position: positionSchema,
         equipment: equipmentSchema,
         inventorySummary: inventorySummarySchema,
@@ -114,10 +133,12 @@ export const playerSnapshotSchema = z
         health: defaultVital,
         hunger: defaultVital,
         sanity: defaultVital,
-        temperature: 0,
-        moisture: 0,
+        temperature: null,
+        moisture: null,
         isGhost: false,
         isInvincible: false,
+        gameplayState: 'unknown',
+        fields: {},
         position: defaultPosition,
         equipment: defaultEquipment,
         inventorySummary: defaultInventorySummary,
@@ -382,12 +403,28 @@ export const operationHistoryItemSchema = z.preprocess(
 
 export const inventoryItemSchema = z
     .object({
+        nodeId: stringValue(''),
         slot: stringValue(''),
         prefab: stringValue(''),
         name: stringValue(''),
-        count: finiteNumber(0),
+        nameSource: stringValue(''),
+        count: nullableNumber(),
+        recordSource: stringValue(''),
         metrics: z.record(z.string(), z.unknown()).catch({}),
         contents: z.array(z.unknown()).catch([]),
+        containerKind: stringValue(''),
+        slotCount: nullableNumber(),
+        warnings: tolerantArray(z.string()),
+    })
+    .loose();
+
+export const inventoryCandidateSchema = z
+    .object({
+        sourceId: stringValue(''),
+        worldId: stringValue(''),
+        worldName: stringValue(''),
+        sessionId: stringValue(''),
+        fileModifiedAt: nullableString(),
     })
     .loose();
 
@@ -395,15 +432,25 @@ export const inventorySnapshotSchema = z
     .object({
         kuId: stringValue(''),
         worldUuid: stringValue(''),
+        sourceId: stringValue(''),
         capturedAt: stringValue(''),
+        savedAt: nullableString(),
+        fileModifiedAt: nullableString(),
+        timeSource: stringValue(''),
         levelName: stringValue(''),
         sessionId: stringValue(''),
         fileName: stringValue(''),
         character: stringValue(''),
+        status: stringValue('complete'),
+        coverage: stringValue(''),
+        empty: booleanValue(false),
+        slotCount: nullableNumber(),
         equipment: tolerantArray(inventoryItemSchema),
         inventory: tolerantArray(inventoryItemSchema),
         activeItem: z.union([inventoryItemSchema, z.null()]).optional().catch(null),
         warnings: tolerantArray(z.string()),
+        limitsReached: tolerantArray(z.string()),
+        candidates: tolerantArray(inventoryCandidateSchema),
         partial: booleanValue(false),
         source: stringValue(''),
     })
@@ -411,15 +458,25 @@ export const inventorySnapshotSchema = z
     .catch({
         kuId: '',
         worldUuid: '',
+        sourceId: '',
         capturedAt: '',
+        savedAt: null,
+        fileModifiedAt: null,
+        timeSource: '',
         levelName: '',
         sessionId: '',
         fileName: '',
         character: '',
+        status: 'complete',
+        coverage: '',
+        empty: false,
+        slotCount: null,
         equipment: [],
         inventory: [],
         activeItem: null,
         warnings: [],
+        limitsReached: [],
+        candidates: [],
         partial: false,
         source: '',
     });
@@ -456,6 +513,8 @@ export const operationListSchema = z
     .catch({ items: [], total: 0, page: 1, pageSize: 20, totalPages: 0 });
 
 export type Vital = z.infer<typeof vitalSchema>;
+export type FieldState = z.infer<typeof fieldStateSchema>;
+export type InventoryCandidate = z.infer<typeof inventoryCandidateSchema>;
 export type Equipment = z.infer<typeof equipmentSchema>;
 export type Position = z.infer<typeof positionSchema>;
 export type InventorySummary = z.infer<typeof inventorySummarySchema>;

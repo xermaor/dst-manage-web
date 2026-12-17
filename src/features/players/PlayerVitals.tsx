@@ -12,28 +12,35 @@ const VITAL_ITEMS = [
     { key: 'sanity', label: tr("\u7406\u667A") },
 ] as const;
 export default function PlayerVitals({ snapshot }: PlayerVitalsProps) {
+    const unavailableFields = Object.entries(snapshot.fields ?? {})
+        .filter(([, state]) => state.availability === 'unavailable')
+        .map(([name, state]) => `${name}${state.reason ? `(${state.reason})` : ''}`);
     return (<div className={styles.vitals}>
             {VITAL_ITEMS.map(({ key, label }) => {
             const vital = snapshot[key];
-            const percent = vitalPercent(vital);
-            const tone = vitalTone(percent);
+            const available = typeof vital.current === 'number' && typeof vital.max === 'number' && typeof vital.percent === 'number';
+            const percent = available ? vitalPercent(vital) : 0;
+            const tone = available ? vitalTone(percent) : 'normal';
             return (<div key={key} className={styles.vitalRow}>
                         <span className={styles.vitalLabel}>{label}</span>
                         <div className={styles.vitalTrack} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
                             <div className={styles.vitalFill} data-tone={tone} style={{ width: `${percent}%` }}/>
                         </div>
                         <span className={styles.vitalValue} data-tone={tone}>
-                            {Math.round(vital.current)} / {Math.round(vital.max)}（{Math.round(percent)}%）
+                            {available
+                    ? `${Math.round(vital.current as number)} / ${Math.round(vital.max as number)}（${Math.round(percent)}%）`
+                    : '—'}
                         </span>
                     </div>);
         })}
             <div className={styles.vitalMeta}>
-                <Typography.Text type="secondary">{tr("\u4F53\u6E29\uFF1A")}{Number.isFinite(snapshot.temperature) ? snapshot.temperature.toFixed(1) : '—'} ℃
+                <Typography.Text type="secondary">{tr("\u4F53\u6E29\uFF1A")}{typeof snapshot.temperature === 'number' ? `${snapshot.temperature.toFixed(1)}` : '—'} ℃
                 </Typography.Text>
-                <Typography.Text type="secondary">{tr("\u6F6E\u6E7F\uFF1A")}{Math.round(vitalPercent({ current: snapshot.moisture, max: 100, percent: snapshot.moisture * 100 }))}%
+                <Typography.Text type="secondary">{tr("\u6F6E\u6E7F\uFF1A")}{typeof snapshot.moisture === 'number' ? `${Math.round(vitalPercent({ current: snapshot.moisture, max: 100, percent: snapshot.moisture * 100 }))}%` : '—'}
                 </Typography.Text>
-                <Typography.Text type="secondary">{tr("\u4F4D\u7F6E\uFF1AX")}{snapshot.position.x.toFixed(1)} / Z {snapshot.position.z.toFixed(1)}
+                <Typography.Text type="secondary">{tr("\u4F4D\u7F6E\uFF1AX")}{snapshot.fields?.position?.availability === 'unavailable' ? '—' : `${snapshot.position.x.toFixed(1)} / Z ${snapshot.position.z.toFixed(1)}`}
                 </Typography.Text>
             </div>
+            {unavailableFields.length > 0 ? (<Typography.Text type="secondary">{tr("\u5B57\u6BB5\u4E0D\u53EF\u7528\uFF1A")}{unavailableFields.join('、')}</Typography.Text>) : null}
         </div>);
 }

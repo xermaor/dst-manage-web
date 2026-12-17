@@ -1,12 +1,14 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Collapse, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Collapse, Input, Select, Space, Tag, Typography } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
 import StateView from '../../shared/ui/StateView';
 import PrefabIcon from '../../shared/ui/PrefabIcon';
 import PrefabTag from '../../shared/ui/PrefabTag';
-import { useRealtime } from '../../app/providers/RealtimeProvider';
 import { formatDateTime, formatJson } from '../../entities/player/helpers';
-import { inventoryItemSchema, type InventoryItem, type PlayerSnapshot, } from '../../entities/player/schemas';
+import { inventoryCandidateSchema, inventoryItemSchema, type InventoryCandidate, type InventoryItem, type PlayerSnapshot, } from '../../entities/player/schemas';
+import { isRecord } from '../../shared/lib/guards';
 import { fetchPlayerInventory, playerKeys } from './api';
 import { describePlayerError } from './errors';
 import styles from './PlayersPage.module.css';
@@ -18,6 +20,31 @@ export interface PlayerInventoryTabProps {
 function toInventoryItem(raw: unknown): InventoryItem | null {
     const parsed = inventoryItemSchema.safeParse(raw);
     return parsed.success ? parsed.data : null;
+}
+function extractCandidates(details: unknown): InventoryCandidate[] {
+    if (!isRecord(details) || !Array.isArray(details.candidates))
+        return [];
+    const out: InventoryCandidate[] = [];
+    for (const entry of details.candidates) {
+        const parsed = inventoryCandidateSchema.safeParse(entry);
+        if (parsed.success && parsed.data.sourceId)
+            out.push(parsed.data);
+    }
+    return out;
+}
+function formatMetricValue(value: unknown): string {
+    return typeof value === 'number' && Number.isFinite(value) ? String(Math.round(value * 100) / 100) : '—';
+}
+function metricLine(name: string, raw: unknown): string {
+    if (!isRecord(raw))
+        return `${name}: ${formatJson(raw)}`;
+    const value = formatMetricValue(raw.value);
+    const maximum = typeof raw.maximum === 'number' ? ` / ${formatMetricValue(raw.maximum)}` : '';
+    const unit = typeof raw.unit === 'string' && raw.unit ? ` ${raw.unit}` : '';
+    const ratio = typeof raw.ratio === 'number' ? `（${Math.round(raw.ratio * 100)}%）` : '';
+    const availability = typeof raw.availability === 'string' ? raw.availability : 'unknown';
+    const reason = typeof raw.reason === 'string' && raw.reason ? ` · ${raw.reason}` : '';
+    return `${name}: ${value}${maximum}${unit}${ratio} · ${availability}${reason}`;
 }
 function InventoryItemCard({ item, depth = 0 }: {
     item: InventoryItem;
@@ -32,16 +59,20 @@ function InventoryItemCard({ item, depth = 0 }: {
                 <Space size={6} wrap align="center">
                     {item.slot ? <Tag>{item.slot}</Tag> : null}
                     <PrefabIcon prefab={item.prefab} size={28}/>
-                    <Typography.Text strong>{item.prefab || tr("\u672A\u77E5\u7269\u54C1")}</Typography.Text>
-                    {item.name ? <Typography.Text type="secondary">{item.name}</Typography.Text> : null}
-                    {item.count > 0 ? <Tag color="blue">×{item.count}</Tag> : null}
+                    <Typography.Text strong title={item.nodeId || undefined}>{item.prefab || tr("\u672A\u77E5\u7269\u54C1")}</Typography.Text>
+                    {item.name && item.name !== item.prefab ? (<Typography.Text type="secondary" title={item.nameSource || undefined}>{item.name}</Typography.Text>) : null}
+                    {typeof item.count === 'number' ? <Tag color="blue">×{item.count}</Tag> : <Tag color="orange">{tr("\u6570\u91CF\u672A\u77E5")}</Tag>}
+                    {item.containerKind ? <Tag>{item.containerKind}{typeof item.slotCount === 'number' ? ` ${item.slotCount}` : ''}</Tag> : null}
+                    {item.warnings?.map((warning) => (<Tag key={warning} color="orange">{warning}</Tag>))}
                 </Space>
             </div>
             {metricEntries.length > 0 ? (<Collapse size="small" ghost items={[
                 {
                     key: 'metrics',
                     label: trTpl("\u9644\u52A0\u5C5E\u6027\uFF08{0}\uFF09", metricEntries.length),
-                    children: <pre className={styles.jsonBlock}>{formatJson(item.metrics)}</pre>,
+                    children: (<ul className={styles.plainList}>
+                            {metricEntries.map(([name, raw]) => (<li key={name}>{metricLine(name, raw)}</li>))}
+                        </ul>),
                 },
             ]}/>) : null}
             {nested.length > 0 ? (<div className={styles.inventoryNested}>
@@ -61,93 +92,105 @@ function InventoryItemList({ items, emptyText }: {
         </div>);
 }
 export default function PlayerInventoryTab({ kuId, world, snapshot }: PlayerInventoryTabProps) {
-    const { connectionState } = useRealtime();
-    const pollInterval = connectionState === 'connected' ? false : 5000;
+    const [source, setSource] = useState<'auto' | 'live' | 'save'>('auto');
+    const [sourceId, setSourceId] = useState('');
+    const [session, setSession] = useState('');
+    const queryOptions = useMemo(() => ({
+        source,
+        sourceId: sourceId.trim() || undefined,
+        session: session.trim() || undefined,
+    }), [source, sourceId, session]);
     const query = useQuery({
-        queryKey: playerKeys.inventory(kuId, world ?? ''),
-        queryFn: ({ signal }) => fetchPlayerInventory(kuId, world, signal),
+        queryKey: [...playerKeys.inventory(kuId, world ?? ''), source, sourceId.trim(), session.trim()],
+        queryFn: ({ signal }) => fetchPlayerInventory(kuId, world, queryOptions, signal),
         staleTime: 5000,
-        refetchInterval: pollInterval,
-        refetchIntervalInBackground: false,
     });
-    const errorInfo = query.error ? describePlayerError(query.error, tr("\u8BFB\u53D6\u5B58\u6863\u80CC\u5305\u5931\u8D25")) : null;
+    const errorInfo = query.error ? describePlayerError(query.error, tr("\u8BFB\u53D6\u73A9\u5BB6\u80CC\u5305\u5931\u8D25")) : null;
+    const errorCandidates = errorInfo ? extractCandidates(errorInfo.details) : [];
     const data = query.data;
-    const saveEquipment = data?.equipment ?? [];
-    const saveInventory = data?.inventory ?? [];
+    const equipment = data?.equipment ?? [];
+    const inventory = data?.inventory ?? [];
     return (<div className={styles.tabStack}>
-            <Card size="small" title={tr("\u5B9E\u65F6\u88C5\u5907\u4E0E\u80CC\u5305\uFF08\u5728\u7EBF\u5FEB\u7167\uFF09")} extra={<Tag color="blue">{tr("\u5B9E\u65F6\u5FEB\u7167")}</Tag>}>
-                {snapshot ? (<div className={styles.tabStack}>
-                        <div className={styles.equipmentGrid}>
-                            <div className={styles.equipmentSlot}>
-                                <Typography.Text type="secondary">{tr("\u624B\u6301")}</Typography.Text>
-                                <Space size={6} align="center">
-                                    {snapshot.equipment.hand ? <PrefabIcon prefab={snapshot.equipment.hand} size={22}/> : null}
-                                    <Typography.Text strong>{snapshot.equipment.hand || '—'}</Typography.Text>
-                                </Space>
-                            </div>
-                            <div className={styles.equipmentSlot}>
-                                <Typography.Text type="secondary">{tr("\u5934\u90E8")}</Typography.Text>
-                                <Space size={6} align="center">
-                                    {snapshot.equipment.head ? <PrefabIcon prefab={snapshot.equipment.head} size={22}/> : null}
-                                    <Typography.Text strong>{snapshot.equipment.head || '—'}</Typography.Text>
-                                </Space>
-                            </div>
-                            <div className={styles.equipmentSlot}>
-                                <Typography.Text type="secondary">{tr("\u8EAB\u4F53")}</Typography.Text>
-                                <Space size={6} align="center">
-                                    {snapshot.equipment.body ? <PrefabIcon prefab={snapshot.equipment.body} size={22}/> : null}
-                                    <Typography.Text strong>{snapshot.equipment.body || '—'}</Typography.Text>
-                                </Space>
-                            </div>
-                        </div>
-                        <Space size={8} wrap>
-                            <Tag>{tr("\u7269\u54C1\u680F\uFF1A")}{snapshot.inventorySummary.items}</Tag>
-                            <Tag>{tr("\u80CC\u5305\uFF1A")}{snapshot.inventorySummary.backpackItems}</Tag>
-                            <Tag>{tr("\u5929\u6570\uFF1A")}{Math.floor(snapshot.day)}</Tag>
-                        </Space>
-                        <Typography.Text type="secondary">{tr("\u6765\u6E90\uFF1A\u5F53\u524D\u5728\u7EBF\u5FEB\u7167\uFF08Lua \u5FEB\u7167\u811A\u672C\u5B9E\u65F6\u91C7\u96C6\uFF09\uFF0C\u5E76\u975E\u5B58\u6863\u6587\u4EF6\u89E3\u6790\u7ED3\u679C\u3002")}</Typography.Text>
-                    </div>) : (<Alert type="info" showIcon title={tr("\u73A9\u5BB6\u5F53\u524D\u4E0D\u5728\u7EBF")} description={tr("\u65E0\u6CD5\u83B7\u53D6\u5B9E\u65F6\u88C5\u5907\u4E0E\u80CC\u5305\u5FEB\u7167\uFF0C\u53EF\u67E5\u770B\u4E0B\u65B9\u6700\u8FD1\u4E00\u6B21\u5B58\u6863\u89E3\u6790\u7ED3\u679C\u3002")}/>)}
-            </Card>
+            <Card size="small" title={tr("\u88C5\u5907\u4E0E\u80CC\u5305")} extra={<Space size={6} wrap>
+                    <Tag color={snapshot ? 'green' : 'default'}>{snapshot ? tr("\u5728\u7EBF") : tr("\u79BB\u7EBF")}</Tag>
+                    <Select size="small" value={source} onChange={(value: 'auto' | 'live' | 'save') => {
+            setSource(value);
+            if (value !== 'save')
+                setSourceId('');
+        }} options={[
+            { value: 'auto', label: tr("\u81EA\u52A8\uFF08\u5728\u7EBF\u4F18\u5148\uFF09") },
+            { value: 'live', label: tr("\u4EC5\u5728\u7EBF\u5B9E\u65F6") },
+            { value: 'save', label: tr("\u4EC5\u5B58\u6863\u5FEB\u7167") },
+        ]} aria-label={tr("\u80CC\u5305\u6765\u6E90")}/>
+                    <Button size="small" icon={<ReloadOutlined />} loading={query.isFetching} onClick={() => void query.refetch()}>{tr("\u5237\u65B0")}</Button>
+                </Space>}>
+                <div className={styles.tabStack}>
+                    <Space size={8} wrap>
+                        <Input size="small" value={session} onChange={(event) => setSession(event.target.value)} placeholder={tr("\u5B58\u6863\u4F1A\u8BDD ID\uFF08\u53EF\u9009\uFF09")} aria-label={tr("\u5B58\u6863\u4F1A\u8BDD ID")} className={styles.worldSelect}/>
+                        <Input size="small" value={sourceId} onChange={(event) => setSourceId(event.target.value)} placeholder={tr("\u5B58\u6863\u6765\u6E90 ID\uFF08\u53EF\u9009\uFF09")} aria-label={tr("\u5B58\u6863\u6765\u6E90 ID")} className={styles.worldSelect}/>
+                    </Space>
 
-            <Card size="small" title={tr("\u5B58\u6863\u5FEB\u7167")} extra={<Tag color="purple">{tr("\u5B58\u6863\u89E3\u6790")}</Tag>}>
-                {query.isLoading ? (<StateView status="loading" rows={5} compact/>) : query.isError && !data ? (<StateView status="error" title={tr("\u8BFB\u53D6\u5B58\u6863\u80CC\u5305\u5931\u8D25")} description={errorInfo?.message} requestId={errorInfo?.requestId} onRetry={() => void query.refetch()}/>) : data ? (<div className={styles.tabStack}>
-                        <Space size={8} wrap>
-                            <Tag color="purple">{tr("\u6765\u6E90\uFF1A")}{data.source || tr("\u5B58\u6863\u6587\u4EF6")}</Tag>
-                            {data.partial ? <Tag color="orange">{tr("\u90E8\u5206\u89E3\u6790")}</Tag> : null}
-                            <Tag>{tr("\u4E16\u754C\uFF1A")}{data.worldUuid || '—'}</Tag>
-                            {data.levelName ? <Tag>{tr("\u5173\u5361\uFF1A")}{data.levelName}</Tag> : null}
-                            {data.character ? <PrefabTag prefab={data.character} prefix={tr("\u89D2\u8272\uFF1A")}/> : null}
-                        </Space>
-                        <Typography.Text type="secondary">{tr("\u91C7\u96C6\u65F6\u95F4\uFF1A")}{formatDateTime(data.capturedAt, tr("\u672A\u77E5"))}
-                            {data.fileName ? trTpl(" \u00B7 \u6587\u4EF6\uFF1A{0}", data.fileName) : ''}
-                            {data.sessionId ? trTpl(" \u00B7 \u4F1A\u8BDD\uFF1A{0}", data.sessionId) : ''}
-                        </Typography.Text>
+                    {query.isLoading && !data ? (<StateView status="loading" rows={5} compact/>) : query.isError && !data ? (<div className={styles.tabStack}>
+                            {errorCandidates.length > 0 ? (<Alert type="warning" showIcon title={tr("\u5B58\u5728\u591A\u4E2A\u5B58\u6863\u6765\u6E90")} description={<Space wrap size={6}>
+                                        {errorCandidates.map((candidate) => (<Button key={candidate.sourceId} size="small" onClick={() => {
+                    setSource('save');
+                    setSourceId(candidate.sourceId);
+                }}>{[candidate.worldName || candidate.worldId || candidate.sessionId, candidate.sessionId, candidate.fileModifiedAt ? formatDateTime(candidate.fileModifiedAt) : ''].filter(Boolean).join(' · ')}</Button>))}
+                                    </Space>}/>) : null}
+                            <StateView status="error" title={tr("\u8BFB\u53D6\u80CC\u5305\u5931\u8D25")} description={errorInfo?.message} requestId={errorInfo?.requestId} onRetry={() => void query.refetch()}/>
+                        </div>) : data ? (<div className={styles.tabStack}>
+                            {query.isError ? (<Alert type="warning" showIcon title={tr("\u5237\u65B0\u5931\u8D25")} description={errorInfo?.message}/>) : null}
+                            <Space size={6} wrap>
+                                <Tag color="purple">{tr("\u6765\u6E90\uFF1A")}{data.source || '—'}</Tag>
+                                <Tag color={data.status === 'partial' ? 'orange' : 'green'}>{data.status || tr("\u5B8C\u6574")}</Tag>
+                                {data.partial ? <Tag color="orange">{tr("\u90E8\u5206\u89E3\u6790")}</Tag> : null}
+                                {data.empty ? <Tag>{tr("\u7A7A\u80CC\u5305")}</Tag> : null}
+                                {data.coverage ? <Tag>{data.coverage}</Tag> : null}
+                                <Tag>{tr("\u4E16\u754C\uFF1A")}{data.worldUuid || '—'}</Tag>
+                                {typeof data.slotCount === 'number' ? <Tag>{tr("\u69FD\u4F4D\uFF1A")}{data.slotCount}</Tag> : null}
+                                {data.character ? <PrefabTag prefab={data.character} prefix={tr("\u89D2\u8272\uFF1A")}/> : null}
+                            </Space>
+                            <Typography.Text type="secondary">
+                                {tr("\u91C7\u96C6\u65F6\u95F4\uFF1A")}{formatDateTime(data.capturedAt, tr("\u672A\u77E5"))}
+                                {data.fileModifiedAt ? trTpl(" \u00B7 \u6587\u4EF6\u4FEE\u6539\uFF1A{0}", formatDateTime(data.fileModifiedAt)) : ''}
+                                {data.timeSource ? trTpl(" \u00B7 \u65F6\u95F4\u6765\u6E90\uFF1A{0}", data.timeSource) : ''}
+                                {data.sourceId ? trTpl(" \u00B7 \u6765\u6E90 ID\uFF1A{0}", data.sourceId) : ''}
+                                {data.fileName ? trTpl(" \u00B7 \u6587\u4EF6\uFF1A{0}", data.fileName) : ''}
+                                {data.sessionId ? trTpl(" \u00B7 \u4F1A\u8BDD\uFF1A{0}", data.sessionId) : ''}
+                            </Typography.Text>
 
-                        {data.warnings.length > 0 ? (<Alert type="warning" showIcon title={tr("\u5B58\u6863\u89E3\u6790\u63D0\u793A")} description={<ul className={styles.plainList}>
+                            {data.warnings.length > 0 ? (<Alert type="warning" showIcon title={tr("\u89E3\u6790\u63D0\u793A")} description={<ul className={styles.plainList}>
                                         {data.warnings.map((warning, index) => (<li key={`${warning}-${index}`}>{warning}</li>))}
                                     </ul>}/>) : null}
+                            {data.limitsReached.length > 0 ? (<Alert type="warning" showIcon title={tr("\u89E3\u6790\u9650\u5236")} description={data.limitsReached.join('、')}/>) : null}
+                            {data.candidates.length > 0 && source === 'save' ? (<Space size={6} wrap>
+                                    {data.candidates.map((candidate) => (<Button key={candidate.sourceId} size="small" type={candidate.sourceId === data.sourceId ? 'primary' : 'default'} onClick={() => setSourceId(candidate.sourceId)}>
+                                            {[candidate.worldName || candidate.worldId, candidate.sessionId, candidate.fileModifiedAt ? formatDateTime(candidate.fileModifiedAt) : ''].filter(Boolean).join(' · ')}
+                                        </Button>))}
+                                </Space>) : null}
 
-                        <div>
-                            <Typography.Text strong>{tr("\u88C5\u5907\u680F")}</Typography.Text>
-                            <div className={styles.inventorySection}>
-                                <InventoryItemList items={saveEquipment} emptyText={tr("\u5B58\u6863\u4E2D\u672A\u89E3\u6790\u5230\u88C5\u5907\u3002")}/>
-                            </div>
-                        </div>
+                            {data.empty ? (<Alert type="info" showIcon title={tr("\u80CC\u5305\u4E3A\u7A7A")} description={tr("\u5F53\u524D\u6765\u6E90\u672A\u8BFB\u53D6\u5230\u88C5\u5907\u3001\u7269\u54C1\u680F\u6216\u624B\u6301\u7269\u54C1\u3002")}/>) : null}
 
-                        <div>
-                            <Typography.Text strong>{tr("\u7269\u54C1\u680F\u4E0E\u80CC\u5305")}</Typography.Text>
-                            <div className={styles.inventorySection}>
-                                <InventoryItemList items={saveInventory} emptyText={tr("\u5B58\u6863\u4E2D\u672A\u89E3\u6790\u5230\u7269\u54C1\u3002")}/>
-                            </div>
-                        </div>
-
-                        {data.activeItem ? (<div>
-                                <Typography.Text strong>{tr("\u5F53\u524D\u624B\u6301")}</Typography.Text>
+                            <div>
+                                <Typography.Text strong>{tr("\u88C5\u5907\u680F")}</Typography.Text>
                                 <div className={styles.inventorySection}>
-                                    <InventoryItemCard item={data.activeItem}/>
+                                    <InventoryItemList items={equipment} emptyText={tr("\u672A\u8BFB\u53D6\u5230\u88C5\u5907\u3002")}/>
                                 </div>
-                            </div>) : null}
-                    </div>) : (<StateView status="empty" title={tr("\u6682\u65E0\u5B58\u6863\u5FEB\u7167")}/>)}
+                            </div>
+                            <div>
+                                <Typography.Text strong>{tr("\u7269\u54C1\u680F\u4E0E\u5BB9\u5668")}</Typography.Text>
+                                <div className={styles.inventorySection}>
+                                    <InventoryItemList items={inventory} emptyText={tr("\u672A\u8BFB\u53D6\u5230\u7269\u54C1\u3002")}/>
+                                </div>
+                            </div>
+                            {data.activeItem ? (<div>
+                                    <Typography.Text strong>{tr("\u5F53\u524D\u624B\u6301")}</Typography.Text>
+                                    <div className={styles.inventorySection}>
+                                        <InventoryItemCard item={data.activeItem}/>
+                                    </div>
+                                </div>) : null}
+                        </div>) : (<StateView status="empty" title={tr("\u6682\u65E0\u80CC\u5305\u5FEB\u7167")}/>)}
+                </div>
             </Card>
         </div>);
 }

@@ -19,6 +19,15 @@ const optionalFiniteNumber = () =>
         return value;
     }, z.number().finite().optional()).catch(undefined);
 
+const nullableNumber = () =>
+    z.preprocess((value) => {
+        if (typeof value === 'string' && value.trim() !== '') {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : value;
+        }
+        return value;
+    }, z.number().finite().nullable().catch(null));
+
 const stringValue = (fallback = '') => z.string().catch(fallback);
 const booleanValue = (fallback = false) => z.boolean().catch(fallback);
 const optionalText = () => z.string().nullish().catch(undefined);
@@ -36,16 +45,16 @@ function tolerantArray<T extends z.ZodTypeAny>(schema: T) {
         });
 }
 
-const defaultVital = { current: 0, max: 0, percent: 0 };
+const defaultVital = { current: null, max: null, percent: null };
 const defaultEquipment = { hand: '', head: '', body: '' };
 const defaultPosition = { x: 0, z: 0 };
 const defaultInventorySummary = { items: 0, backpackItems: 0 };
 
 export const monitorVitalSchema = z
     .object({
-        current: finiteNumber(0),
-        max: finiteNumber(0),
-        percent: finiteNumber(0),
+        current: nullableNumber(),
+        max: nullableNumber(),
+        percent: nullableNumber(),
     })
     .loose()
     .catch(defaultVital);
@@ -61,10 +70,11 @@ export const monitorPlayerSnapshotSchema = z
         health: monitorVitalSchema,
         hunger: monitorVitalSchema,
         sanity: monitorVitalSchema,
-        temperature: finiteNumber(0),
-        moisture: finiteNumber(0),
+        temperature: nullableNumber(),
+        moisture: nullableNumber(),
         isGhost: booleanValue(false),
         isInvincible: booleanValue(false),
+        gameplayState: stringValue('unknown'),
         position: z
             .object({ x: finiteNumber(0), z: finiteNumber(0) })
             .loose()
@@ -98,10 +108,11 @@ export const monitorPlayerSnapshotSchema = z
         health: defaultVital,
         hunger: defaultVital,
         sanity: defaultVital,
-        temperature: 0,
-        moisture: 0,
+        temperature: null,
+        moisture: null,
         isGhost: false,
         isInvincible: false,
+        gameplayState: 'unknown',
         position: defaultPosition,
         equipment: defaultEquipment,
         inventorySummary: defaultInventorySummary,

@@ -93,7 +93,9 @@ const PlayerCard = memo(function PlayerCard({ player, worldName, snapshotTs, onO
                                 {Math.round(percent)}%
                             </span>
                             <span className={styles.vitalRaw}>
-                                {Math.round(item.vital.current)}/{Math.round(item.vital.max)}
+                                {typeof item.vital.current === 'number' && typeof item.vital.max === 'number'
+                                    ? `${Math.round(item.vital.current)}/${Math.round(item.vital.max)}`
+                                    : '—'}
                             </span>
                         </div>);
         })}
@@ -102,11 +104,11 @@ const PlayerCard = memo(function PlayerCard({ player, worldName, snapshotTs, onO
             <div className={styles.metaGrid}>
                 <div className={styles.metaItem}>
                     <span className={styles.metaLabel}>{tr("\u4F53\u6E29")}</span>
-                    <span className={styles.metaValue}>{player.temperature.toFixed(1)}°C</span>
+                    <span className={styles.metaValue}>{typeof player.temperature === 'number' ? `${player.temperature.toFixed(1)}°C` : '—'}</span>
                 </div>
                 <div className={styles.metaItem}>
                     <span className={styles.metaLabel}>{tr("\u6F6E\u6E7F")}</span>
-                    <span className={styles.metaValue}>{player.moisture.toFixed(1)}%</span>
+                    <span className={styles.metaValue}>{typeof player.moisture === 'number' ? `${player.moisture.toFixed(1)}%` : '—'}</span>
                 </div>
                 <div className={styles.metaItem}>
                     <span className={styles.metaLabel}>{tr("\u5728\u7EBF\u65F6\u957F")}</span>

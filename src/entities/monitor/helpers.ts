@@ -364,9 +364,9 @@ export function clampPercent(value: number): number {
     return Math.min(100, Math.max(0, value));
 }
 export function vitalPercent(vital: {
-    current?: number;
-    max?: number;
-    percent?: number;
+    current?: number | null;
+    max?: number | null;
+    percent?: number | null;
 } | null | undefined): number {
     if (!vital)
         return 0;
@@ -418,11 +418,11 @@ export function isLowSanity(percent: number): boolean {
 export function isAlertingPlayer(player: MonitorPlayerSnapshot): boolean {
     if (player.isGhost)
         return false;
-    if (player.health.max > 0 && isLowHealth(vitalPercent(player.health)))
+    if (typeof player.health.max === 'number' && player.health.max > 0 && isLowHealth(vitalPercent(player.health)))
         return true;
-    if (player.hunger.max > 0 && isLowHunger(vitalPercent(player.hunger)))
+    if (typeof player.hunger.max === 'number' && player.hunger.max > 0 && isLowHunger(vitalPercent(player.hunger)))
         return true;
-    if (player.sanity.max > 0 && isLowSanity(vitalPercent(player.sanity)))
+    if (typeof player.sanity.max === 'number' && player.sanity.max > 0 && isLowSanity(vitalPercent(player.sanity)))
         return true;
     return false;
 }

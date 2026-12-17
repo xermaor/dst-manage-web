@@ -142,6 +142,7 @@ function OverviewTab({ detail, worldNames, }: {
                         <PlayerVitals snapshot={snapshot}/>
                         <Space size={6} wrap>
                             <Tag>{tr("\u5929\u6570\uFF1A")}{Math.floor(snapshot.day)}</Tag>
+                            {snapshot.gameplayState && snapshot.gameplayState !== 'unknown' ? (<Tag color="cyan">{tr("\u72B6\u6001\uFF1A")}{snapshot.gameplayState}</Tag>) : null}
                             <Tag>{tr("\u7269\u54C1\u680F\uFF1A")}{snapshot.inventorySummary.items}</Tag>
                             <Tag>{tr("\u80CC\u5305\uFF1A")}{snapshot.inventorySummary.backpackItems}</Tag>
                             {snapshot.sessionStartedAt ? (<Tag color="blue">{tr("\u4F1A\u8BDD\u5F00\u59CB\uFF1A")}{formatDateTime(snapshot.sessionStartedAt)}</Tag>) : null}

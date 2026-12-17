@@ -120,13 +120,26 @@ export async function fetchPlayerHistory(
     return historyListSchema.parse(raw);
 }
 
+export interface PlayerInventoryQuery {
+    source?: 'auto' | 'live' | 'save';
+    sourceId?: string;
+    session?: string;
+    refresh?: boolean;
+}
+
 export async function fetchPlayerInventory(
     kuId: string,
     world: string | undefined,
+    options: PlayerInventoryQuery = {},
     signal?: AbortSignal,
 ): Promise<InventorySnapshot> {
+    const query: Record<string, string> = { ...(worldQuery(world) ?? {}) };
+    if (options.source && options.source !== 'auto') query.source = options.source;
+    if (options.sourceId) query.sourceId = options.sourceId;
+    if (options.session) query.session = options.session;
+    if (options.refresh) query.refresh = 'true';
     const raw = await api.get<unknown>(playerPath(kuId, '/inventory'), {
-        query: worldQuery(world),
+        query: Object.keys(query).length > 0 ? query : undefined,
         signal,
     });
     return inventorySnapshotSchema.parse(raw);

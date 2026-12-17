@@ -97,7 +97,7 @@ export default function ActionParamsFields({ actionId, params, values, errors, o
                             </Typography.Text>
                         </label>
 
-                        {param.type === 'number' ? (<InputNumber id={`player-param-${param.name}`} className={styles.fullWidth} min={typeof param.min === 'number' ? param.min : undefined} max={typeof param.max === 'number' ? param.max : undefined} precision={param.name === 'amount' ? 0 : undefined} value={numberValue(raw)} placeholder={param.description || trTpl("\u8BF7\u8F93\u5165 {0}", param.name)} status={error ? 'error' : undefined} onChange={(next) => {
+                        {param.type === 'number' ? (<InputNumber id={`player-param-${param.name}`} className={styles.fullWidth} min={typeof param.min === 'number' ? param.min : undefined} max={typeof param.max === 'number' ? param.max : undefined} precision={param.name === 'amount' || param.name === 'count' ? 0 : undefined} value={numberValue(raw)} placeholder={param.description || trTpl("\u8BF7\u8F93\u5165 {0}", param.name)} status={error ? 'error' : undefined} onChange={(next) => {
                         const value = typeof next === 'number'
                             ? next
                             : next === null || next === undefined
