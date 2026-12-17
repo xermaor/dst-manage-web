@@ -119,6 +119,13 @@
     flex: none;
 }
 
+.label img {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    object-fit: contain;
+}
+
 .value {
     font-weight: 600;
     font-size: 14px;

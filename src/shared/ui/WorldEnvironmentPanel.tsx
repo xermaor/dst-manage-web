@@ -16,6 +16,7 @@ import {
 import { moonGlyph, phaseGlyph, seasonGlyph, weatherGlyphs, worldClockPhase } from '../../entities/world/gameIcons';
 import { tr } from '../i18n/tr';
 import GameGlyph, { type GameGlyphName } from './GameGlyph';
+import GameIcon from './GameIcon';
 import styles from './WorldEnvironmentPanel.module.css';
 
 export interface WorldEnvironmentPanelProps {
@@ -23,16 +24,17 @@ export interface WorldEnvironmentPanelProps {
     showProcess?: boolean;
 }
 
-function Metric({ label, value, icon, children }: {
+function Metric({ label, value, icon, artwork, children }: {
     label: string;
     value?: ReactNode;
     icon?: GameGlyphName;
+    artwork?: string;
     children?: ReactNode;
 }) {
     return (
         <div className={styles.metric}>
             <span className={styles.label}>
-                {icon ? <GameGlyph name={icon} size={15} /> : null}
+                {icon ? <GameIcon glyph={icon} artwork={artwork} size={15} /> : null}
                 {label}
             </span>
             {value !== undefined ? <span className={styles.value}>{value}</span> : null}
@@ -65,6 +67,7 @@ export default function WorldEnvironmentPanel({ world, showProcess = true }: Wor
     const nightmare = nightmarePhaseLabel(world.nightmarePhase);
     const day = Math.max(1, Math.floor(world.day || 1));
     const currentPhase = worldClockPhase(world);
+    const temperatureArtwork = world.temperature <= 5 ? 'icon_cold' : world.temperature >= 28 ? 'icon_heat' : undefined;
 
     return (
         <div className={styles.root}>
@@ -116,8 +119,8 @@ export default function WorldEnvironmentPanel({ world, showProcess = true }: Wor
                 <Metric label={tr('当日进度')} value={`${ratioPercent(world.dayProgress)}%`} icon="sun">
                     <ProgressBar percent={ratioPercent(world.dayProgress)} tone="day" />
                 </Metric>
-                <Metric label={tr('月相')} value={moonSummary(world)} icon={moonGlyph(world.moonPhase)} />
-                <Metric label={tr('环境温度')} value={formatWorldTemperature(world.temperature)} icon="temperature" />
+                <Metric label={tr('月相')} value={moonSummary(world)} icon={moonGlyph(world.moonPhase)} artwork="icon_moonaligned" />
+                <Metric label={tr('环境温度')} value={formatWorldTemperature(world.temperature)} icon="temperature" artwork={temperatureArtwork} />
                 <Metric label={tr('天气')} icon={weatherIcons[0] ?? 'weather-clear'}>
                     <span className={styles.weather}>
                         {weather.map((item, index) => (
@@ -128,16 +131,16 @@ export default function WorldEnvironmentPanel({ world, showProcess = true }: Wor
                         ))}
                     </span>
                 </Metric>
-                <Metric label={tr('空气湿度')} value={`${ratioPercent(world.moisture)}%`} icon="weather-rain">
+                <Metric label={tr('空气湿度')} value={`${ratioPercent(world.moisture)}%`} icon="weather-rain" artwork="icon_wetness">
                     <ProgressBar percent={ratioPercent(world.moisture)} tone="sky" />
                 </Metric>
-                <Metric label={tr('地表潮湿度')} value={`${ratioPercent(world.wetness)}%`} icon="weather-rain">
+                <Metric label={tr('地表潮湿度')} value={`${ratioPercent(world.wetness)}%`} icon="weather-rain" artwork="icon_wetness">
                     <ProgressBar percent={ratioPercent(world.wetness)} tone="sky" />
                 </Metric>
-                <Metric label={tr('积雪厚度')} value={`${ratioPercent(world.snowLevel)}%`} icon="weather-snow">
+                <Metric label={tr('积雪厚度')} value={`${ratioPercent(world.snowLevel)}%`} icon="weather-snow" artwork="icon_cold">
                     <ProgressBar percent={ratioPercent(world.snowLevel)} tone="sky" />
                 </Metric>
-                {nightmare ? <Metric label={tr('噩梦阶段')} value={nightmare} icon="alert" /> : null}
+                {nightmare ? <Metric label={tr('噩梦阶段')} value={nightmare} icon="alert" artwork="icon_shadowaligned" /> : null}
             </div>
             <div className={styles.footer}>
                 <span>
