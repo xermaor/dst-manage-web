@@ -2704,5 +2704,21 @@
   "当前目标：": "Current target:",
   "物品助手的发放由服务端白名单动作执行，并记录操作审计。": "Item assistant grants run through server-side allowlisted actions and are audited.",
   "加载动作目录": "Load action catalog",
-  "已向 {0} 提交角色用品操作": "Submitted character-supplies operation to {0}"
+  "已向 {0} 提交角色用品操作": "Submitted character-supplies operation to {0}",
+  "服务器架构": "Server architecture",
+  "选择服务器架构": "Select server architecture",
+  "64 位专用服务端，可启用 FL 性能补丁并按世界选择 Lua 运行模式": "64-bit dedicated server; supports the FL performance patch and per-world Lua runtime modes",
+  "服务器架构必须为 32 或 64 位": "Server architecture must be 32-bit or 64-bit",
+  "FL 性能补丁开关必须为布尔值": "FL performance patch switch must be a boolean",
+  "32 位架构不支持 FL 性能补丁": "32-bit architecture does not support the FL performance patch",
+  "当前环境不支持 FL 性能补丁（仅支持 Linux x86-64）": "The current environment does not support the FL performance patch (Linux x86-64 only)",
+  "开启后，64 位世界启动时加载 FL 性能补丁（仅支持 Linux x86-64），修改后需重启世界生效。": "When enabled, 64-bit worlds load the FL performance patch on startup (Linux x86-64 only); restart worlds after changing.",
+  "切换 FL 性能补丁": "Toggle FL performance patch",
+  "FL 性能补丁仅支持 Linux x86-64，并需要安装 FL 性能补丁。": "The FL performance patch is supported only on Linux x86-64 and requires the FL patch to be installed.",
+  "Lua 运行模式请在 LuaJIT 管理页按世界设置": "Configure each world's Lua runtime mode on the LuaJIT management page",
+  "原版 Game Lua、LuaJIT 或实验性分代 GC 由世界运行模式决定，本页只配置基础架构与 FL 性能补丁。": "Vanilla Game Lua, LuaJIT or experimental arena-gc is determined by each world's runtime mode; this page only configures the base architecture and FL patch.",
+  "DST 配置中的安装路径、服务器架构、FL 性能补丁等修改通常需要重启对应世界（或在容器/服务中重载配置）后才能生效。修改前请确认目标目录存在且面板进程具有读写权限。": "Changes to the installation path, server architecture, FL performance patch, and other DST settings usually take effect only after restarting the corresponding world (or reloading the configuration in the container/service). Before making changes, confirm the target directory exists and the panel process has read/write permissions.",
+  "配置说明": "Configuration help",
+  "面板通过 steamcmd 安装/更新服务端，并使用 forceInstallDir、persistentStorageRoot、confDir、cluster 组成存档目录；若使用 Docker，请确保这些路径在容器内可达。": "The panel installs or updates the server through steamcmd and builds the save directory from forceInstallDir, persistentStorageRoot, confDir, and cluster; when using Docker, ensure these paths are reachable inside the container.",
+  "玩家不在线": "Player is offline"
 }

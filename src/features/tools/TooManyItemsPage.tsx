@@ -1,7 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Dropdown, Input, InputNumber, Select, Space, Tag, Typography } from 'antd';
+import { Button, Dropdown, Input, InputNumber, Select, Space, Tag, Tooltip, Typography } from 'antd';
 import {
     CopyOutlined,
     EllipsisOutlined,
@@ -156,17 +156,11 @@ function RunResultPanel({ result, error, targetName, targetKuId }: {
                 <span>{tr('执行回执')}</span>
             </div>
             {error ? (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={error.message}
-                    description={(
-                        <Space orientation="vertical" size={4}>
-                            {error.errorCode ? <span>{tr('错误码：')}{error.errorCode}</span> : null}
-                            {error.requestId ? <span>Request ID: {error.requestId}</span> : null}
-                        </Space>
-                    )}
-                />
+                <div className={styles.inlineError}>
+                    <strong>{error.message}</strong>
+                    {error.errorCode ? <span>{tr('错误码：')}{error.errorCode}</span> : null}
+                    {error.requestId ? <span>Request ID: {error.requestId}</span> : null}
+                </div>
             ) : null}
             {result ? <OperationResultView response={result} targetNames={targetName && targetKuId ? { [targetKuId]: targetName } : undefined}/> : null}
         </div>
@@ -237,7 +231,7 @@ function ItemTile({ item, selected, favorite, onSelect, onToggleFavorite, onAddB
     );
 }
 
-function TargetToolbar({ scope, target, playerOptions, onlineFetching, worldOptions, onRefresh, onSelectWorld, onSelectPlayer, clusterName, currentWorldName, }: {
+function TargetToolbar({ scope, target, playerOptions, onlineFetching, worldOptions, onRefresh, onSelectWorld, onSelectPlayer, clusterName, currentWorldName, onlineError, targetMissing, }: {
     scope: PlayerScope;
     target: PlayerOption | undefined;
     playerOptions: PlayerOption[];
@@ -248,6 +242,8 @@ function TargetToolbar({ scope, target, playerOptions, onlineFetching, worldOpti
     onSelectPlayer: (value: string | undefined) => void;
     clusterName: string;
     currentWorldName: string;
+    onlineError?: PlayerActionErrorInfo | null;
+    targetMissing?: boolean;
 }) {
     return (
         <section className={styles.targetBar} aria-label={tr('物品助手目标')}>
@@ -270,18 +266,21 @@ function TargetToolbar({ scope, target, playerOptions, onlineFetching, worldOpti
                 />
             </ToolbarField>
             <ToolbarField label={tr('在线玩家')}>
-                <Select
-                    className={styles.targetSelect}
-                    value={target?.value || undefined}
-                    showSearch
-                    allowClear
-                    optionFilterProp="label"
-                    loading={onlineFetching}
-                    options={playerOptions}
-                    placeholder={playerOptions.length === 0 && !onlineFetching ? tr('当前世界暂无在线玩家') : tr('选择在线玩家')}
-                    aria-label={tr('选择在线玩家')}
-                    onChange={onSelectPlayer}
-                />
+                <Tooltip title={onlineError ? onlineError.message : targetMissing ? tr('无法确认该玩家在当前世界在线，请重新选择在线玩家。') : undefined}>
+                    <Select
+                        className={styles.targetSelect}
+                        value={target?.value || undefined}
+                        showSearch
+                        allowClear
+                        optionFilterProp="label"
+                        loading={onlineFetching}
+                        options={playerOptions}
+                        status={onlineError || targetMissing ? 'warning' : undefined}
+                        placeholder={onlineError ? tr('在线玩家加载失败') : targetMissing ? tr('玩家不在线') : playerOptions.length === 0 && !onlineFetching ? tr('当前世界暂无在线玩家') : tr('选择在线玩家')}
+                        aria-label={tr('选择在线玩家')}
+                        onChange={onSelectPlayer}
+                    />
+                </Tooltip>
             </ToolbarField>
             <ToolbarField label={tr('目标')}>
                 <div className={styles.targetSummary}>
@@ -491,8 +490,8 @@ function CharacterSuppliesPanel({ selectedPlayer, catalogById, actionMeta, actio
                     </div>
                     {actionAvailable ? <Tag color="green">{tr('动作可用')}</Tag> : <Tag color="orange">{tr('动作不可用')}</Tag>}
                 </div>
-                {actionsError ? <Alert type="warning" showIcon title={tr('加载动作目录失败')} description={actionsError.message} /> : null}
-                {!actionAvailable && !actionsError ? <Alert type="warning" showIcon title={tr('角色用品动作当前不可用')} description={actionMeta?.verificationNote || tr('服务端未启用 give_character_supplies')} /> : null}
+                {actionsError ? <div className={styles.inlineWarning}>{tr('加载动作目录失败')}：{actionsError.message}</div> : null}
+                {!actionAvailable && !actionsError ? <div className={styles.inlineWarning}>{actionMeta?.verificationNote || tr('服务端未启用 give_character_supplies')}</div> : null}
                 <div className={styles.supplyGrid}>
                     {supplyPrefabs.map((prefab) => {
                         const item = catalogById.get(prefab);
@@ -923,17 +922,15 @@ function ItemAssistant({ scope }: { scope: PlayerScope }) {
                 onSelectPlayer={handleSelectPlayer}
                 clusterName={clusterName}
                 currentWorldName={currentWorld?.name || ''}
+                onlineError={onlineError}
+                targetMissing={targetMissing}
             />
 
-            {onlineError ? <Alert type="warning" showIcon title={tr('在线玩家加载失败')} description={onlineError.message} /> : null}
-            {targetMissing ? <Alert type="warning" showIcon title={tr('无法确认该玩家在当前世界在线，请重新选择在线玩家。')} /> : null}
             {actionsError ? (
-                <Alert
-                    type="warning"
-                    showIcon
-                    title={tr('加载动作目录失败')}
-                    description={<Space size={8} wrap><span>{actionsError.message}</span><Button size="small" onClick={() => void actionsQuery.refetch()}>{tr('重试')}</Button></Space>}
-                />
+                <div className={styles.inlineNotice}>
+                    <span>{tr('加载动作目录失败')}：{actionsError.message}</span>
+                    <Button type="link" size="small" onClick={() => void actionsQuery.refetch()}>{tr('重试')}</Button>
+                </div>
             ) : null}
 
             <nav className={styles.sectionTabs} role="tablist" aria-label={tr('物品助手分区')}>

@@ -176,7 +176,7 @@ function ModEditor({ workspace }: { workspace: ModWorkspace }) {
             ? configFieldLabel(validationFieldName)
             : null;
         return (<div className={styles.stack}>
-                {selectedWorld?.running ? <Alert type="warning" showIcon title={tr("世界正在运行")} description={tr("保存配置后需要重启该世界才会生效。")}/> : null}
+                {selectedWorld?.running ? <Typography.Text type="secondary">{tr("世界正在运行")} · {tr("保存配置后需要重启该世界才会生效。")}</Typography.Text> : null}
 
                 <Card size="small">
                     <div className={styles.toolbar}>

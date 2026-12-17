@@ -339,7 +339,7 @@ export default function BackupsPage() {
                 </Space>
             </div>
 
-            <Alert type="info" showIcon title={tr("\u5907\u4EFD\u4E0E\u6062\u590D\u63D0\u793A")} description={tr("\u6062\u590D\u4E0E\u5220\u9664\u5C5E\u4E8E\u9AD8\u98CE\u9669\u64CD\u4F5C\uFF0C\u9700\u8981\u8F93\u5165\u5B8C\u6574\u5907\u4EFD\u6587\u4EF6\u540D\u786E\u8BA4\u3002\u6062\u590D\u524D\u8BF7\u786E\u4FDD\u6E38\u620F\u670D\u52A1\u5668\u5DF2\u505C\u6B62\uFF0C\u5426\u5219\u4F1A\u88AB\u62D2\u7EDD\u3002")}/>
+
 
             {listQuery.isLoading ? (<StateView status="loading" rows={6}/>) : listQuery.isError ? (<StateView status="error" title={tr("\u83B7\u53D6\u5907\u4EFD\u5217\u8868\u5931\u8D25")} description={errorText(listQuery.error, tr("\u83B7\u53D6\u5907\u4EFD\u5217\u8868\u5931\u8D25"))} requestId={errorRequestId(listQuery.error)} onRetry={() => void listQuery.refetch()}/>) : (<DataTable<BackupItem> rowKey={(backup) => backup.fileName} columns={listColumns} dataSource={listQuery.data?.items ?? []} loading={listQuery.isFetching} pagination={{
                 current: listQuery.data?.page ?? page,

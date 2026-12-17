@@ -247,7 +247,7 @@ export default function ConfigTab() {
                                 </li>))}
                         </ul>}/>) : null}
 
-            <Alert type="info" showIcon title={tr("\u4FDD\u7559\u8349\u7A3F\u63D0\u793A")} description={tr("\u82E5\u670D\u52A1\u5668\u914D\u7F6E\u5728\u4F60\u7F16\u8F91\u671F\u95F4\u53D1\u751F\u53D8\u5316\uFF0C\u9875\u9762\u4F1A\u63D0\u793A\u7248\u672C\u51B2\u7A81\u5E76\u4FDD\u7559\u5F53\u524D\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u8986\u76D6\u4F60\u7684\u4FEE\u6539\u3002")}/>
+
 
             <Form<RoomConfigDraft> form={form} layout="vertical" onValuesChange={(_changed, all) => setDraft(all as RoomConfigDraft)}>
                 <Card size="small" title={tr("\u57FA\u7840\u914D\u7F6E")}>

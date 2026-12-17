@@ -3,7 +3,7 @@ import { useMemo, useState, type Key } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import dayjs, { type Dayjs } from 'dayjs';
-import { Alert, Button, Card, Checkbox, DatePicker, Input, InputNumber, Select, Space, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
+import { Button, Card, Checkbox, DatePicker, Input, InputNumber, Select, Space, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
 import { ClearOutlined, DeleteOutlined, ReloadOutlined, SearchOutlined, } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
@@ -480,7 +480,7 @@ export default function PlayerLogsPage() {
 
             <Tabs activeKey={activeTab} onChange={(key) => setTab(key as LogsTab)} items={tabItems}/>
 
-            {activeTab === 'logs' ? (<Alert type="info" showIcon title={tr("\u65E5\u5FD7\u5220\u9664\u4E0D\u53EF\u6062\u590D")} description={tr("\u5220\u9664\u6240\u9009\u65E5\u5FD7\u6216\u6E05\u7A7A\u5168\u90E8\u65E5\u5FD7\u524D\uFF0C\u9700\u8981\u8F93\u5165\u786E\u8BA4\u6587\u5B57\u8FDB\u884C\u4E8C\u6B21\u786E\u8BA4\u3002")}/>) : null}
+
 
             <ConfirmAction open={deleteTarget !== null} risk="high" title={deleteIsAll ? tr("\u6E05\u7A7A\u5168\u90E8\u73A9\u5BB6\u65E5\u5FD7") : tr("\u5220\u9664\u6240\u9009\u73A9\u5BB6\u65E5\u5FD7")} description={deleteIsAll
             ? tr("\u5C06\u6C38\u4E45\u5220\u9664\u5168\u90E8\u73A9\u5BB6\u65E5\u5FD7\u8BB0\u5F55\uFF0C\u6B64\u64CD\u4F5C\u4E0D\u53EF\u6062\u590D\u3002") : trTpl("\u5C06\u6C38\u4E45\u5220\u9664\u9009\u4E2D\u7684 {0} \u6761\u73A9\u5BB6\u65E5\u5FD7\u8BB0\u5F55\u3002", deleteTarget?.ids.length ?? 0)} impact={tr("\u5220\u9664\u540E\u5C06\u5F71\u54CD\u57FA\u4E8E\u73A9\u5BB6\u65E5\u5FD7\u7684\u7EDF\u8BA1\u6570\u636E\uFF0C\u8BF7\u8C28\u614E\u64CD\u4F5C\u3002")} confirmText={deleteIsAll ? tr("\u6E05\u7A7A\u5168\u90E8\u65E5\u5FD7") : tr("\u786E\u8BA4\u5220\u9664\u65E5\u5FD7")} okText={deleteIsAll ? tr("\u786E\u8BA4\u6E05\u7A7A") : tr("\u786E\u8BA4\u5220\u9664")} onCancel={() => setDeleteTarget(null)} onConfirm={handleDeleteConfirm} onSuccess={() => setDeleteTarget(null)}/>

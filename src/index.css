@@ -59,6 +59,31 @@ body {
     margin-bottom: 16px;
 }
 
+.ant-alert {
+    padding: 6px 10px;
+    align-items: flex-start;
+}
+
+.ant-alert .ant-alert-icon {
+    font-size: 14px;
+    margin-top: 1px;
+}
+
+.ant-alert .ant-alert-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+}
+
+.ant-alert .ant-alert-title,
+.ant-alert .ant-alert-description {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 0;
+}
+
 .ant-typography {
     overflow-wrap: anywhere;
 }

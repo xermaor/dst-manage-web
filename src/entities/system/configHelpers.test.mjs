@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    DST_CONFIG_BIN_OPTIONS,
+    DST_CONFIG_ARCH_OPTIONS,
     buildDstConfigPatch,
     normalizeDstConfig,
     validateDstConfigDraft,
@@ -15,6 +15,8 @@ function baseConfig(overrides = {}) {
         cluster: 'Cluster_1',
         backup: '/opt/backup',
         modDownloadPath: '/opt/mods',
+        arch: 32,
+        flPatchEnabled: false,
         bin: 32,
         beta: 0,
         ugcDirectory: '/opt/ugc',
@@ -34,7 +36,9 @@ test('normalizeDstConfig reads camelCase DTO and tolerates legacy snake_case', (
         cluster: 'Cluster_1',
         backup: '/opt/backup',
         modDownloadPath: '/opt/mods',
-        bin: 64,
+        arch: 64,
+        flPatchEnabled: true,
+        bin: 164,
         beta: 1,
         ugcDirectory: '/opt/ugc',
         persistentStorageRoot: '/opt/data',
@@ -44,7 +48,9 @@ test('normalizeDstConfig reads camelCase DTO and tolerates legacy snake_case', (
     });
     assert.equal(camel.forceInstallDir, '/opt/dst');
     assert.equal(camel.modDownloadPath, '/opt/mods');
-    assert.equal(camel.bin, 64);
+    assert.equal(camel.arch, 64);
+    assert.equal(camel.flPatchEnabled, true);
+    assert.equal(camel.bin, 164);
     assert.equal(camel.beta, 1);
     assert.equal(camel.containerMode, true);
     assert.equal(camel.flPatchSupported, true);
@@ -67,21 +73,30 @@ test('normalizeDstConfig reads camelCase DTO and tolerates legacy snake_case', (
     assert.equal(legacy.confDir, 'LegacyConf');
     assert.equal(legacy.containerMode, true);
     assert.equal(legacy.flPatchSupported, false);
+    assert.equal(legacy.arch, 32);
+    assert.equal(legacy.flPatchEnabled, false);
     assert.equal(legacy.bin, 32);
     assert.equal(legacy.beta, 0);
 
+    const legacyLuaJit = normalizeDstConfig({ bin: 200 });
+    assert.equal(legacyLuaJit.arch, 64);
+    assert.equal(legacyLuaJit.flPatchEnabled, true);
+    assert.equal(legacyLuaJit.bin, 164);
+
     const empty = normalizeDstConfig(null);
     assert.equal(empty.steamcmd, '');
+    assert.equal(empty.arch, 32);
+    assert.equal(empty.flPatchEnabled, false);
     assert.equal(empty.bin, 32);
     assert.equal(empty.beta, 0);
 });
 
-test('DST_CONFIG_BIN_OPTIONS covers 32/64/100/164/200 with descriptions', () => {
+test('DST_CONFIG_ARCH_OPTIONS covers 32 and 64 bit with descriptions', () => {
     assert.deepEqual(
-        DST_CONFIG_BIN_OPTIONS.map((option) => option.value),
-        [32, 64, 100, 164, 200],
+        DST_CONFIG_ARCH_OPTIONS.map((option) => option.value),
+        [32, 64],
     );
-    for (const option of DST_CONFIG_BIN_OPTIONS) {
+    for (const option of DST_CONFIG_ARCH_OPTIONS) {
         assert.ok(option.description.length > 0);
     }
 });
@@ -98,7 +113,8 @@ test('validateDstConfigDraft reports required, path and range errors', () => {
     assert.ok(validateDstConfigDraft(baseConfig({ cluster: 'bad/cluster' })).cluster);
     assert.ok(validateDstConfigDraft(baseConfig({ cluster: 'bad\\cluster' })).cluster);
 
-    assert.ok(validateDstConfigDraft(baseConfig({ bin: 77 })).bin);
+    assert.ok(validateDstConfigDraft(baseConfig({ arch: 77 })).arch);
+    assert.ok(validateDstConfigDraft(baseConfig({ arch: 32, flPatchEnabled: true })).flPatchEnabled);
     assert.ok(validateDstConfigDraft(baseConfig({ beta: 2 })).beta);
     assert.ok(validateDstConfigDraft(baseConfig({ backup: '/opt/a\nb' })).backup);
     assert.ok(validateDstConfigDraft(baseConfig({ modDownloadPath: '/opt/a\rb' })).modDownloadPath);
@@ -106,14 +122,11 @@ test('validateDstConfigDraft reports required, path and range errors', () => {
 
 test('validateDstConfigDraft enforces FL patch support and container mode lock', () => {
     assert.deepEqual(
-        validateDstConfigDraft(baseConfig({ bin: 164 }), { flPatchSupported: true }),
+        validateDstConfigDraft(baseConfig({ arch: 64, flPatchEnabled: true }), { flPatchSupported: true }),
         {},
     );
     assert.ok(
-        validateDstConfigDraft(baseConfig({ bin: 164 }), { flPatchSupported: false }).bin,
-    );
-    assert.ok(
-        validateDstConfigDraft(baseConfig({ bin: 200 }), { flPatchSupported: false }).bin,
+        validateDstConfigDraft(baseConfig({ arch: 64, flPatchEnabled: true }), { flPatchSupported: false }).flPatchEnabled,
     );
 
     const locked = validateDstConfigDraft(
@@ -140,7 +153,9 @@ test('buildDstConfigPatch returns only changed writable fields', () => {
         original,
         baseConfig({
             cluster: 'Cluster_2',
-            bin: 100,
+            arch: 64,
+            flPatchEnabled: true,
+            bin: 164,
             beta: 1,
             ugcDirectory: '/opt/ugc2',
             containerMode: true,
@@ -149,10 +164,12 @@ test('buildDstConfigPatch returns only changed writable fields', () => {
     );
     assert.deepEqual(patch, {
         cluster: 'Cluster_2',
-        bin: 100,
+        arch: 64,
+        flPatchEnabled: true,
         beta: 1,
         ugcDirectory: '/opt/ugc2',
     });
+    assert.equal('bin' in patch, false);
     assert.equal('containerMode' in patch, false);
     assert.equal('flPatchSupported' in patch, false);
 });

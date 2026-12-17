@@ -526,7 +526,7 @@ export default function LobbyPage() {
     return (<div className={styles.page}>
             <PageHeader title={tr("\u5927\u5385\u670D\u52A1\u5668\u5217\u8868")} description={tr("\u641C\u7D22\u516C\u5F00\u7684 Don't Starve Together \u670D\u52A1\u5668\uFF0C\u67E5\u770B\u5728\u7EBF\u4EBA\u6570\u3001\u6A21\u7EC4\u3001\u7248\u672C\u4E0E\u8BE6\u7EC6\u73A9\u5BB6\u4FE1\u606F\u3002")} actions={<Button icon={<ReloadOutlined />} loading={listQuery.isFetching} onClick={() => void listQuery.refetch()}>{tr("\u5237\u65B0")}</Button>}/>
 
-            <Alert type="info" showIcon title={tr("\u6570\u636E\u6765\u6E90\uFF1A\u5927\u5385\u4EE3\u7406")} description={tr("\u5217\u8868\u4E0E\u8BE6\u60C5\u6765\u81EA\u9762\u677F\u540E\u7AEF\u4EE3\u7406\u7684\u5927\u5385/Klei \u5927\u5385\u955C\u50CF\u670D\u52A1\uFF08\u4F8B\u5982 dstserverlist\uFF09\u3002\u6570\u636E\u7531\u7B2C\u4E09\u65B9\u5927\u5385\u7F13\u5B58\u63D0\u4F9B\uFF0C\u53EF\u80FD\u5B58\u5728\u5EF6\u8FDF\u6216\u7F3A\u5931\uFF0C\u8BF7\u4EE5\u6E38\u620F\u5185\u5B9E\u9645\u670D\u52A1\u5668\u4FE1\u606F\u4E3A\u51C6\u3002")}/>
+
 
             <Card size="small">
                 <Space wrap size={8} className={styles.fullWidth}>

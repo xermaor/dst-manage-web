@@ -356,7 +356,7 @@ function InventorySnapshot({ scope }: { scope: PlayerScope }) {
                         </Link>
                     </Space>}/>
 
-            <Alert type="info" showIcon title={tr("\u53EA\u8BFB\u80CC\u5305\u67E5\u8BE2")} description={tr("\u9ED8\u8BA4\u81EA\u52A8\uFF1A\u73A9\u5BB6\u5728\u7EBF\u65F6\u901A\u8FC7\u539F\u751F\u63A7\u5236\u53F0\u8BFB\u53D6\u5B9E\u65F6\u80CC\u5305\uFF0C\u79BB\u7EBF\u65F6\u56DE\u9000\u5230\u6700\u8FD1\u5B58\u6863\u5FEB\u7167\uFF1B\u4E5F\u53EF\u6307\u5B9A\u4EC5\u5728\u7EBF\u6216\u4EC5\u5B58\u6863\u3002")}/>
+
 
             <Card size="small">
                 <div className={styles.tabStack}>

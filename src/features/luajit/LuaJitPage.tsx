@@ -23,10 +23,6 @@ import type { LuaJitJobAccepted, LuaJitModeResult, LuaJitRelease, } from '../../
 import { downloadLuaJitRelease, fetchLuaJitCatalog, fetchLuaJitStatus, installLuaJitRelease, luajitKeys, rollbackLuaJit, saveLuaJitWorldMode, stopAllWorlds, uninstallLuaJit, uploadLuaJitPackage, } from './api';
 import { describeLuaJitError } from './errorUtils';
 import styles from './LuaJitPage.module.css';
-interface JobNotice {
-    jobId: number;
-    label: string;
-}
 interface ActionErrorState {
     title: string;
     message: string;
@@ -57,7 +53,6 @@ export default function LuaJitPage() {
     const focusWorld = currentWorld?.uuid;
     const [installationId, setInstallationId] = useState('default');
     const [pending, setPending] = useState<string | null>(null);
-    const [jobNotice, setJobNotice] = useState<JobNotice | null>(null);
     const [jobDrawerOpen, setJobDrawerOpen] = useState(false);
     const [actionError, setActionError] = useState<ActionErrorState | null>(null);
     const [upstreamWarning, setUpstreamWarning] = useState('');
@@ -125,7 +120,6 @@ export default function LuaJitPage() {
         void queryClient.invalidateQueries({ queryKey: luajitKeys.all });
     };
     const handleJobAccepted = (response: LuaJitJobAccepted, label: string) => {
-        setJobNotice({ jobId: response.jobId, label });
         message.success(trTpl("\u5DF2\u63D0\u4EA4{0}\u4EFB\u52A1{1}", label, response.jobId ? ` #${response.jobId}` : ''));
         invalidateLuaJit();
         void queryClient.invalidateQueries({ queryKey: jobsQueryKey });
@@ -293,7 +287,6 @@ export default function LuaJitPage() {
         setPending('stop-all');
         try {
             const response = await stopAllWorlds();
-            setJobNotice({ jobId: response.jobId, label: tr("\u505C\u6B62\u5168\u90E8\u4E16\u754C") });
             setConflictStopped(true);
             message.success(trTpl("\u5DF2\u63D0\u4EA4\u505C\u6B62\u5168\u90E8\u4E16\u754C\u4EFB\u52A1{0}\uFF0C\u505C\u6B62\u5B8C\u6210\u540E\u8BF7\u91CD\u8BD5", response.jobId ? ` #${response.jobId}` : ''));
             invalidateLuaJit();
@@ -352,10 +345,6 @@ export default function LuaJitPage() {
         }
         try {
             const response = await submitWorldAction(target.world.uuid, 'restart');
-            setJobNotice({
-                jobId: response.jobId,
-                label: trTpl("\u91CD\u542F\u4E16\u754C {0}", target.world.name || target.world.uuid),
-            });
             message.success(trTpl("\u5DF2\u63D0\u4EA4\u91CD\u542F\u4EFB\u52A1{0}", response.jobId ? ` #${response.jobId}` : ''));
             setRestartTarget(null);
             invalidateLuaJit();
@@ -572,7 +561,7 @@ export default function LuaJitPage() {
                     </span>
                     {lastRuntimeMode ? (<span>{tr("\u4E0A\u6B21\u6210\u529F\u6A21\u5F0F\uFF1A")}{runtimeModeLabel(lastRuntimeMode)}</span>) : null}
                 </div>
-                {result?.restartRequired ? (<Alert type="warning" showIcon title={tr("\u9700\u8981\u91CD\u542F\u6B64\u4E16\u754C\u624D\u80FD\u5207\u6362\u5B9E\u9645\u8FD0\u884C\u6A21\u5F0F")}/>) : null}
+                {result?.restartRequired ? (<div className={styles.modeHintWarning}>{tr("\u9700\u8981\u91CD\u542F\u6B64\u4E16\u754C\u624D\u80FD\u5207\u6362\u5B9E\u9645\u8FD0\u884C\u6A21\u5F0F")}</div>) : null}
                 {!world.running ? (<div className={styles.modeHint}>{tr("\u4FDD\u5B58\u540E\u5C06\u5728\u4E0B\u6B21\u542F\u52A8\u8BE5\u4E16\u754C\u65F6\u6309\u6240\u9009\u6A21\u5F0F\u751F\u6548\u3002")}</div>) : null}
                 {dirty ? (<div className={styles.modeHint}>{tr("\u5F53\u524D\u9009\u62E9\u4E0E\u5DF2\u4FDD\u5B58\u6A21\u5F0F\u4E0D\u540C\uFF0C\u4FDD\u5B58\u540E\u8BB0\u5F55\u4E3A\u671F\u671B\u6A21\u5F0F\u3002")}</div>) : null}
                 <div className={styles.modeActions}>
@@ -582,6 +571,7 @@ export default function LuaJitPage() {
             </Card>);
     };
     const headerActions = (<Space wrap>
+            <Button icon={<DownloadOutlined />} onClick={() => setJobDrawerOpen(true)}>{tr("\u4EFB\u52A1\u8FDB\u5EA6")}</Button>
             <Button icon={<ReloadOutlined />} loading={pending === 'refresh'} disabled={busy} onClick={() => void handleRefreshLocal()}>{tr("\u5237\u65B0\u672C\u5730\u76EE\u5F55")}</Button>
             <Space orientation="vertical" size={2}>
                 <Button icon={<CloudDownloadOutlined />} loading={pending === 'upstream'} disabled={busy} onClick={() => void handleCheckUpstream()}>{tr("\u68C0\u67E5\u4E0A\u6E38\u66F4\u65B0")}</Button>
@@ -601,10 +591,6 @@ export default function LuaJitPage() {
                                 </Typography.Text>) : null}
                         </Space>)} action={actionError.showJobs ? (<Button size="small" onClick={() => setJobDrawerOpen(true)}>{tr("\u67E5\u770B\u4EFB\u52A1")}</Button>) : undefined}/>) : null}
 
-            {jobNotice ? (<Alert type="info" showIcon title={trTpl("\u5DF2\u63D0\u4EA4\u4EFB\u52A1{0}\uFF1A{1}", jobNotice.jobId ? ` #${jobNotice.jobId}` : '', jobNotice.label)} description={(<Space size={8} wrap>
-                            <span>{tr("\u4EFB\u52A1\u5728\u540E\u53F0\u6267\u884C\uFF0C\u5B8C\u6210\u540E\u72B6\u6001\u4F1A\u81EA\u52A8\u5237\u65B0\uFF1B\u53EF\u5728\u4EFB\u52A1\u62BD\u5C49\u67E5\u770B\u9636\u6BB5\u8FDB\u5EA6\u3002")}</span>
-                            <Button size="small" onClick={() => setJobDrawerOpen(true)}>{tr("\u67E5\u770B\u4EFB\u52A1")}</Button>
-                        </Space>)}/>) : null}
 
             <Card title={tr("\u5B89\u88C5\u72B6\u6001")} className={styles.stack}>
                 {catalogQuery.isLoading && statusQuery.isLoading ? (<StateView status="loading" rows={4} compact/>) : catalogQuery.isError || statusQuery.isError ? (<StateView status="error" title={tr("\u8BFB\u53D6 LuaJIT \u72B6\u6001\u5931\u8D25")} description={describeLuaJitError(catalogQuery.error ?? statusQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6 LuaJIT \u72B6\u6001")).message} requestId={describeLuaJitError(catalogQuery.error ?? statusQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6 LuaJIT \u72B6\u6001")).requestId} onRetry={() => {
@@ -705,10 +691,9 @@ export default function LuaJitPage() {
 
             <Card title={tr("\u7248\u672C\u5217\u8868")}>
                 <div className={styles.stack}>
-                    <Alert type="info" showIcon title={tr("\u6E20\u9053\u8BF4\u660E")} description={(<Space orientation="vertical" size={2}>
-                                <span>{channelDescription('compatibility')}</span>
-                                <span>{channelDescription('upstream')}</span>
-                            </Space>)}/>
+                    <Typography.Text type="secondary" className={styles.channelHint}>
+                        {channelDescription('compatibility')} {channelDescription('upstream')}
+                    </Typography.Text>
                     {catalogQuery.isLoading ? (<StateView status="loading" compact rows={4}/>) : catalogQuery.isError ? (<StateView status="error" title={tr("\u8BFB\u53D6\u7248\u672C\u76EE\u5F55\u5931\u8D25")} description={describeLuaJitError(catalogQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6\u7248\u672C\u76EE\u5F55")).message} requestId={describeLuaJitError(catalogQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6\u7248\u672C\u76EE\u5F55")).requestId} onRetry={() => void catalogQuery.refetch()}/>) : releases.length === 0 ? (<StateView status="empty" title={tr("\u6682\u65E0\u53EF\u7528\u7248\u672C")} description={tr("\u53EF\u5C1D\u8BD5\u68C0\u67E5\u4E0A\u6E38\u66F4\u65B0\u3001\u5237\u65B0\u672C\u5730\u76EE\u5F55\uFF0C\u6216\u5728\u9AD8\u7EA7\u64CD\u4F5C\u4E2D\u4E0A\u4F20 ZIP / \u901A\u8FC7 URL \u4E0B\u8F7D\u5B89\u88C5\u5305\u3002")}/>) : (<DataTable<LuaJitRelease> rowKey="id" columns={releaseColumns} dataSource={releases} pagination={false}/>)}
                 </div>
             </Card>
@@ -801,7 +786,9 @@ export default function LuaJitPage() {
 
             <Card title={tr("\u4E16\u754C\u8FD0\u884C\u6A21\u5F0F")}>
                 <div className={styles.stack}>
-                    <Alert type="info" showIcon title={tr("LuaJIT \u5DF2\u5B89\u88C5\u4E0D\u8868\u793A\u5F53\u524D\u4E16\u754C\u6B63\u5728\u4F7F\u7528 LuaJIT")} description={tr("\u6BCF\u4E2A\u4E16\u754C\u53EF\u72EC\u7ACB\u9009\u62E9\u539F\u7248 Game Lua\u3001LuaJIT \u6216\u5B9E\u9A8C\u6027\u5206\u4EE3 GC (arena-gc)\u3002\u4FDD\u5B58\u6A21\u5F0F\u53EA\u8BB0\u5F55\u671F\u671B\u503C\uFF0C\u4E0D\u56FA\u5B9A\u5B89\u88C5\u5305\u7248\u672C\uFF1B\u6B63\u5728\u8FD0\u884C\u7684\u4E16\u754C\u9700\u8981\u91CD\u542F\u624D\u4F1A\u5207\u6362\u5B9E\u9645\u6A21\u5F0F\u3002")}/>
+                    <Typography.Text type="secondary" className={styles.modeHint}>
+                        {tr("\u6BCF\u4E2A\u4E16\u754C\u53EF\u72EC\u7ACB\u9009\u62E9\u539F\u7248 Game Lua\u3001LuaJIT \u6216\u5B9E\u9A8C\u6027\u5206\u4EE3 GC (arena-gc)\u3002\u4FDD\u5B58\u6A21\u5F0F\u53EA\u8BB0\u5F55\u671F\u671B\u503C\uFF0C\u4E0D\u56FA\u5B9A\u5B89\u88C5\u5305\u7248\u672C\uFF1B\u6B63\u5728\u8FD0\u884C\u7684\u4E16\u754C\u9700\u8981\u91CD\u542F\u624D\u4F1A\u5207\u6362\u5B9E\u9645\u6A21\u5F0F\u3002")}
+                    </Typography.Text>
                     {!supported ? (<Alert type="warning" showIcon title={tr("\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u5207\u6362 LuaJIT \u8FD0\u884C\u6A21\u5F0F")} description={supportReason || SUPPORT_REQUIREMENTS}/>) : null}
                     {worldsQuery.isLoading ? (<StateView status="loading" compact rows={3}/>) : worldsQuery.isError ? (<StateView status="error" title={tr("\u8BFB\u53D6\u4E16\u754C\u5217\u8868\u5931\u8D25")} description={describeLuaJitError(worldsQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6\u4E16\u754C\u5217\u8868")).message} requestId={describeLuaJitError(worldsQuery.error, tr("\u65E0\u6CD5\u8BFB\u53D6\u4E16\u754C\u5217\u8868")).requestId} onRetry={() => void worldsQuery.refetch()}/>) : worlds.length === 0 ? (<StateView status="empty" title={tr("\u6682\u65E0\u4E16\u754C")} description={tr("\u521B\u5EFA\u4E16\u754C\u540E\u53EF\u4E3A\u6BCF\u4E2A\u4E16\u754C\u9009\u62E9\u8FD0\u884C\u6A21\u5F0F\u3002")}/>) : (<div className={styles.modeGrid}>
                             {worlds.map((world) => renderWorldModeCard(world))}

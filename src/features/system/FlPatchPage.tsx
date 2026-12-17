@@ -205,8 +205,8 @@ export default function FlPatchPage() {
                             </div>
                         </Card>
                         <Card size="small" className={styles.statCard}>
-                            <div className={styles.statLabel}>{tr("\u6E38\u620F Bin \u7248\u672C")}</div>
-                            <div className={styles.statValue}>{status.bin}</div>
+                            <div className={styles.statLabel}>{tr("\u670D\u52A1\u5668\u67B6\u6784")}</div>
+                            <div className={styles.statValue}>{status.arch ? `${status.arch} \u4F4D` : '—'}</div>
                         </Card>
                         <Card size="small" className={styles.statCard}>
                             <div className={styles.statLabel}>{tr("\u6258\u7BA1\u6A21\u5F0F")}</div>

@@ -552,7 +552,7 @@ export default function FleetPage() {
                         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{tr("\u6CE8\u518C Agent")}</Button>
                     </>}/>
 
-            <Alert type="info" showIcon title={tr("Token \u5B89\u5168\u8BF4\u660E")} description={tr("Agent Token \u4EC5\u5728\u521B\u5EFA\u6216\u66F4\u65B0\u65F6\u63D0\u4EA4\uFF0C\u670D\u52A1\u7AEF\u4E0D\u4F1A\u5728\u5217\u8868\u6216\u8BE6\u60C5\u4E2D\u8FD4\u56DE Token\uFF1B\u7F16\u8F91\u65F6\u7559\u7A7A Token \u8868\u793A\u4FDD\u7559\u539F\u6709 Token\u3002")}/>
+
 
             {pageError ? (<Alert type="error" showIcon closable title={tr("\u64CD\u4F5C\u5931\u8D25")} description={pageError} onClose={() => setPageError(null)}/>) : null}
 

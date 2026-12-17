@@ -58,6 +58,20 @@
     font-size: 12px;
     color: var(--text-muted);
     margin-top: var(--space-2);
+    display: block;
+    line-height: 1.5;
+}
+
+.modeHintWarning {
+    font-size: 12px;
+    color: var(--warning);
+    margin-top: var(--space-2);
+    line-height: 1.5;
+}
+
+.channelHint {
+    font-size: 12px;
+    line-height: 1.5;
 }
 
 .modeActions {

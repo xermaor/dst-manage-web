@@ -223,6 +223,7 @@ export async function fetchFLPatchStatus(): Promise<FLPatchStatus> {
         managed: asBoolean(raw.managed),
         version: asString(raw.version),
         directory: asString(raw.directory),
+        arch: asNumber(raw.arch) || 32,
         bin: asNumber(raw.bin),
         config: asString(raw.config),
         defaultConfig: asString(raw.defaultConfig),

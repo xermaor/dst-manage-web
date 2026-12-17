@@ -324,7 +324,7 @@ export default function CustomCommandsPage() {
                         <Button type="primary" icon={<SaveOutlined />} loading={saving} disabled={!draft || saving} onClick={() => void handleSave()}>{tr("\u4FDD\u5B58")}</Button>
                     </Space>}/>
 
-            <Alert type="info" showIcon title={tr("KV \u5B58\u50A8\u8BF4\u660E")} description={tr("\u914D\u7F6E\u4EE5 JSON \u5BF9\u8C61\u4FDD\u5B58\u5728 KV key\u300Ccustom-commands\u300D\u4E2D\uFF1A\u53EF\u9009 _tips \u4E3A\u63D0\u793A\u6587\u672C\uFF0C\u5176\u4F59\u952E\u4E3A\u5206\u7C7B Key\uFF0C\u503C\u4E3A\u201C\u547D\u4EE4 Key \u2192 \u663E\u793A\u540D\u79F0\u201D\u7684\u6620\u5C04\u3002\u4FDD\u5B58\u65F6\u4F1A\u4FDD\u6301\u65E7\u7248\u517C\u5BB9\u683C\u5F0F\uFF0C\u4FBF\u4E8E\u65E7\u9875\u9762\u4E0E\u6E38\u620F\u5185\u547D\u4EE4\u5217\u8868\u7EE7\u7EED\u8BFB\u53D6\u3002")}/>
+
 
             {kvQuery.isLoading && baseline === null ? (<StateView status="loading" rows={6}/>) : kvQuery.isError && baseline === null ? (<StateView status="error" title={tr("\u8BFB\u53D6\u81EA\u5B9A\u4E49\u547D\u4EE4\u914D\u7F6E\u5931\u8D25")} description={loadError.message} requestId={loadError.requestId} onRetry={() => void kvQuery.refetch()}/>) : (<>
                     {kvQuery.isError && baseline !== null ? (<Alert type="warning" showIcon title={tr("\u5237\u65B0\u81EA\u5B9A\u4E49\u547D\u4EE4\u914D\u7F6E\u5931\u8D25")} description={loadError.message}/>) : null}

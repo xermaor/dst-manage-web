@@ -8,6 +8,9 @@ export interface DstConfig {
     cluster: string;
     backup: string;
     modDownloadPath: string;
+    arch: ServerArch;
+    flPatchEnabled: boolean;
+    /** Legacy compatibility value; read-only for the UI. */
     bin: number;
     beta: number;
     ugcDirectory: string;
@@ -16,7 +19,8 @@ export interface DstConfig {
     containerMode: boolean;
     flPatchSupported: boolean;
 }
-export type DstConfigWritableKey = Exclude<keyof DstConfig, 'containerMode' | 'flPatchSupported'>;
+export type ServerArch = 32 | 64;
+export type DstConfigWritableKey = Exclude<keyof DstConfig, 'bin' | 'containerMode' | 'flPatchSupported'>;
 export const DST_CONFIG_WRITABLE_KEYS: readonly DstConfigWritableKey[] = [
     'steamcmd',
     'forceInstallDir',
@@ -24,7 +28,8 @@ export const DST_CONFIG_WRITABLE_KEYS: readonly DstConfigWritableKey[] = [
     'cluster',
     'backup',
     'modDownloadPath',
-    'bin',
+    'arch',
+    'flPatchEnabled',
     'beta',
     'ugcDirectory',
     'persistentStorageRoot',
@@ -51,51 +56,43 @@ export const DST_CONFIG_FIELD_LABELS: Record<DstConfigWritableKey, string> = {
     cluster: tr("\u96C6\u7FA4\u540D\u79F0"),
     backup: tr("\u5907\u4EFD\u76EE\u5F55"),
     modDownloadPath: tr("\u6A21\u7EC4\u4E0B\u8F7D\u76EE\u5F55"),
-    bin: tr("\u670D\u52A1\u7AEF\u542F\u52A8\u6A21\u5F0F"),
+    arch: tr("\u670D\u52A1\u5668\u67B6\u6784"),
+    flPatchEnabled: tr("FL \u6027\u80FD\u8865\u4E01"),
     beta: tr("Beta \u6D4B\u8BD5\u5206\u652F"),
     ugcDirectory: tr("UGC \u76EE\u5F55"),
     persistentStorageRoot: tr("\u5B58\u6863\u6839\u76EE\u5F55"),
     confDir: tr("\u914D\u7F6E\u76EE\u5F55"),
 };
-export interface DstConfigBinOption {
-    value: number;
+export interface DstConfigArchOption {
+    value: ServerArch;
     label: string;
     description: string;
-    requiresFlPatch: boolean;
 }
-export const DST_CONFIG_BIN_OPTIONS: readonly DstConfigBinOption[] = [
+export const DST_CONFIG_ARCH_OPTIONS: readonly DstConfigArchOption[] = [
     {
         value: 32,
         label: tr("32 \u4F4D"),
         description: tr("\u6807\u51C6 32 \u4F4D\u4E13\u7528\u670D\u52A1\u7AEF\uFF08\u9ED8\u8BA4\uFF09"),
-        requiresFlPatch: false,
     },
     {
         value: 64,
         label: tr("64 \u4F4D"),
-        description: tr("\u6807\u51C6 64 \u4F4D\u4E13\u7528\u670D\u52A1\u7AEF"),
-        requiresFlPatch: false,
-    },
-    {
-        value: 100,
-        label: 'LuaJIT',
-        description: tr("\u4F7F\u7528 LuaJIT \u52A0\u901F\u542F\u52A8\uFF08\u9700\u81EA\u884C\u51C6\u5907 LuaJIT \u73AF\u5883\uFF09"),
-        requiresFlPatch: false,
-    },
-    {
-        value: 164,
-        label: tr("64 \u4F4D + \u6027\u80FD\u8865\u4E01"),
-        description: tr("64 \u4F4D\u670D\u52A1\u7AEF\u5E76\u52A0\u8F7D FL \u6027\u80FD\u8865\u4E01\uFF0C\u4EC5\u652F\u6301 Linux x86-64"),
-        requiresFlPatch: true,
-    },
-    {
-        value: 200,
-        label: tr("LuaJIT + \u6027\u80FD\u8865\u4E01"),
-        description: tr("LuaJIT \u542F\u52A8\u5E76\u52A0\u8F7D FL \u6027\u80FD\u8865\u4E01\uFF0C\u4EC5\u652F\u6301 Linux x86-64"),
-        requiresFlPatch: true,
+        description: tr("64 \u4F4D\u4E13\u7528\u670D\u52A1\u7AEF\uFF0C\u53EF\u542F\u7528 FL \u6027\u80FD\u8865\u4E01\u5E76\u6309\u4E16\u754C\u9009\u62E9 Lua \u8FD0\u884C\u6A21\u5F0F"),
     },
 ];
-export const DST_CONFIG_BIN_VALUES: readonly number[] = DST_CONFIG_BIN_OPTIONS.map((option) => option.value);
+export const DST_CONFIG_ARCH_VALUES: readonly ServerArch[] = DST_CONFIG_ARCH_OPTIONS.map((option) => option.value);
+const DST_CONFIG_LEGACY_BIN_VALUES: readonly number[] = [32, 64, 100, 164, 200];
+function archFromLegacyBin(bin: number): ServerArch {
+    return bin === 32 ? 32 : 64;
+}
+function patchFromLegacyBin(bin: number): boolean {
+    return bin === 164 || bin === 200;
+}
+function legacyBinFromLaunch(arch: ServerArch, flPatchEnabled: boolean): number {
+    if (arch === 32)
+        return 32;
+    return flPatchEnabled ? 164 : 64;
+}
 const SAFE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
     return isRecord(value);
@@ -124,11 +121,14 @@ function numberField(record: Record<string, unknown>, keys: readonly string[], f
     return fallback;
 }
 function booleanField(record: Record<string, unknown>, keys: readonly string[]): boolean {
+    return optionalBooleanField(record, keys) === true;
+}
+function optionalBooleanField(record: Record<string, unknown>, keys: readonly string[]): boolean | undefined {
     for (const key of keys) {
         if (typeof record[key] === 'boolean')
             return record[key] as boolean;
     }
-    return false;
+    return undefined;
 }
 /** Normalizes a v2 camelCase DTO (tolerating legacy snake_case fields). */
 export function normalizeDstConfig(raw: unknown): DstConfig {
@@ -138,7 +138,12 @@ export function normalizeDstConfig(raw: unknown): DstConfig {
         : isObjectRecord(record.config)
             ? record.config
             : record;
-    const bin = Math.trunc(numberField(nested, ['bin'], 32));
+    const rawBin = Math.trunc(numberField(nested, ['bin'], 32));
+    const bin = DST_CONFIG_LEGACY_BIN_VALUES.includes(rawBin) ? rawBin : 32;
+    const rawArch = Math.trunc(numberField(nested, ['arch'], 0));
+    const arch: ServerArch = rawArch === 32 || rawArch === 64 ? rawArch : archFromLegacyBin(bin);
+    const rawFlPatch = optionalBooleanField(nested, ['flPatchEnabled', 'fl_patch_enabled']);
+    const flPatchEnabled = arch === 32 ? false : (rawFlPatch ?? patchFromLegacyBin(bin));
     const beta = Math.trunc(numberField(nested, ['beta'], 0));
     return {
         steamcmd: textField(nested, ['steamcmd']),
@@ -150,7 +155,9 @@ export function normalizeDstConfig(raw: unknown): DstConfig {
         cluster: textField(nested, ['cluster']),
         backup: textField(nested, ['backup']),
         modDownloadPath: textField(nested, ['modDownloadPath', 'mod_download_path']),
-        bin: DST_CONFIG_BIN_VALUES.includes(bin) ? bin : 32,
+        arch,
+        flPatchEnabled,
+        bin: legacyBinFromLaunch(arch, flPatchEnabled),
         beta: beta === 1 ? 1 : 0,
         ugcDirectory: textField(nested, ['ugcDirectory', 'ugc_directory']),
         persistentStorageRoot: textField(nested, [
@@ -171,7 +178,7 @@ export function validateDstConfigDraft(draft: DstConfig, options: {
     const containerMode = options.containerMode === true;
     const locked = new Set<DstConfigWritableKey>(containerMode ? DST_CONFIG_CONTAINER_LOCKED_KEYS : []);
     for (const key of DST_CONFIG_WRITABLE_KEYS) {
-        if (key === 'bin' || key === 'beta')
+        if (key === 'arch' || key === 'flPatchEnabled' || key === 'beta')
             continue;
         const value = draft[key];
         if (typeof value !== 'string')
@@ -191,12 +198,17 @@ export function validateDstConfigDraft(draft: DstConfig, options: {
             }
         }
     }
-    if (!DST_CONFIG_BIN_VALUES.includes(draft.bin) || !Number.isInteger(draft.bin)) {
-        errors.bin = tr("\u542F\u52A8\u6A21\u5F0F\u5FC5\u987B\u4E3A 32\u300164\u3001100\u3001164 \u6216 200");
+    if (!DST_CONFIG_ARCH_VALUES.includes(draft.arch) || !Number.isInteger(draft.arch)) {
+        errors.arch = tr("\u670D\u52A1\u5668\u67B6\u6784\u5FC5\u987B\u4E3A 32 \u6216 64 \u4F4D");
     }
-    else if (options.flPatchSupported === false &&
-        (draft.bin === 164 || draft.bin === 200)) {
-        errors.bin = tr("\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u6027\u80FD\u8865\u4E01\u542F\u52A8\u6A21\u5F0F\uFF08\u4EC5\u652F\u6301 Linux x86-64\uFF09");
+    if (typeof draft.flPatchEnabled !== 'boolean') {
+        errors.flPatchEnabled = tr("FL \u6027\u80FD\u8865\u4E01\u5F00\u5173\u5FC5\u987B\u4E3A\u5E03\u5C14\u503C");
+    }
+    else if (draft.arch === 32 && draft.flPatchEnabled) {
+        errors.flPatchEnabled = tr("32 \u4F4D\u67B6\u6784\u4E0D\u652F\u6301 FL \u6027\u80FD\u8865\u4E01");
+    }
+    else if (options.flPatchSupported === false && draft.flPatchEnabled) {
+        errors.flPatchEnabled = tr("\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301 FL \u6027\u80FD\u8865\u4E01\uFF08\u4EC5\u652F\u6301 Linux x86-64\uFF09");
     }
     if (draft.beta !== 0 && draft.beta !== 1) {
         errors.beta = tr("Beta \u6D4B\u8BD5\u5206\u652F\u5FC5\u987B\u4E3A 0 \u6216 1");

@@ -2,7 +2,7 @@ import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
+import { Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Tabs, Tag, Typography, type TableColumnsType, } from 'antd';
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
@@ -267,7 +267,7 @@ function AutoCheckPanel({ checkType, worlds }: {
         },
     ];
     return (<div className={styles.tabContent}>
-            <Alert type="info" showIcon title={trTpl("{0}\u89C4\u5219", autoCheckLabel(checkType))} description={trTpl("{0} \u89C4\u5219\u6309\u4E16\u754C UUID \u4FDD\u5B58\uFF0C\u540C\u4E00\u4E16\u754C\u53EF\u914D\u7F6E\u4E00\u6761\u89C4\u5219\u3002", TAB_CONFIG[checkType === 'UPDATE_GAME' ? 'autoUpdate' : checkType === 'LEVEL_DOWN' ? 'autoRestart' : 'autoMod'].description)}/>
+
 
             <div className={styles.toolbar}>
                 <Space wrap size={8}>
@@ -519,7 +519,7 @@ function ScheduledTasksPanel({ worlds, instructs, }: {
                 <Typography.Text type="secondary">{tr("\u5171")}{tasks.length}{tr("\u4E2A\u4EFB\u52A1 \u00B7 \u65F6\u95F4\u5747\u4E3A UTC+8")}</Typography.Text>
             </div>
 
-            <Alert type="info" showIcon title={tr("\u5B9A\u65F6\u4EFB\u52A1\u8BF4\u660E")} description={tr("\u5B9A\u65F6\u4EFB\u52A1\u6309 Cron \u8BA1\u5212\u6267\u884C\u5907\u4EFD\u3001\u66F4\u65B0\u3001\u542F\u505C\u4E16\u754C\u7B49\u64CD\u4F5C\uFF1B\u5F53\u524D\u63A5\u53E3\u4EC5\u652F\u6301\u521B\u5EFA\u4E0E\u5220\u9664\uFF0C\u5982\u9700\u8C03\u6574\u8BF7\u5220\u9664\u540E\u91CD\u65B0\u521B\u5EFA\u3002")}/>
+
 
             {tasksQuery.isLoading && !tasksQuery.data ? (<StateView status="loading" rows={4}/>) : tasksQuery.isError && !tasksQuery.data ? (<StateView status="error" title={tr("\u52A0\u8F7D\u5B9A\u65F6\u4EFB\u52A1\u5931\u8D25")} description={errorInfo.message} requestId={errorInfo.requestId} onRetry={() => void tasksQuery.refetch()}/>) : tasks.length === 0 ? (<StateView status="empty" title={tr("\u6682\u65E0\u5B9A\u65F6\u4EFB\u52A1")} description={tr("\u521B\u5EFA\u5B9A\u65F6\u4EFB\u52A1\u540E\uFF0C\u9762\u677F\u4F1A\u6309 Cron \u8BA1\u5212\u81EA\u52A8\u6267\u884C\u9009\u5B9A\u64CD\u4F5C\u3002")} action={<Button type="primary" onClick={openCreate}>{tr("\u65B0\u5EFA\u5B9A\u65F6\u4EFB\u52A1")}</Button>}/>) : (<DataTable<ScheduledTask> rowKey={(task) => String(task.jobId)} columns={columns} dataSource={tasks} pagination={{ pageSize: 10 }} scroll={{ x: 1080 }} renderMobileCard={(task) => (<div className={styles.stack}>
                             <div className={styles.cardTitle}>

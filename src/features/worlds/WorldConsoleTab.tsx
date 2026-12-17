@@ -114,10 +114,7 @@ export default function WorldConsoleTab({ uuid, world, }: {
         message.success(tr("\u5DF2\u6E05\u7A7A\u672C\u4E16\u754C\u7684\u547D\u4EE4\u5386\u53F2"));
     };
     return (<div className={styles.tabContent}>
-            <Alert type="warning" showIcon title={tr("\u539F\u59CB Lua \u547D\u4EE4\u53EF\u7834\u574F\u5B58\u6863")} description={tr("\u63A7\u5236\u53F0\u547D\u4EE4\u4F1A\u76F4\u63A5\u53D1\u9001\u5230\u4E16\u754C\u8FDB\u7A0B\u6267\u884C\u3002\u9519\u8BEF\u7684\u547D\u4EE4\u53EF\u80FD\u5BFC\u81F4\u5D29\u6E83\u3001\u6570\u636E\u635F\u574F\u6216\u5B58\u6863\u4E22\u5931\uFF0C\u8BF7\u786E\u8BA4\u547D\u4EE4\u6765\u6E90\u53EF\u9760\u540E\u518D\u6267\u884C\u3002")}/>
-
-            {!running && <Alert type="info" showIcon title={tr('世界未运行，无法发送控制台命令')}
-                action={<Link to={workspaceLinks.room('runtime', uuid)}>{tr('世界工作台')}</Link>} />}
+            {!running ? <Typography.Text type="secondary">{tr('世界未运行，无法发送控制台命令')} · <Link to={workspaceLinks.room('runtime', uuid)}>{tr('世界工作台')}</Link></Typography.Text> : null}
 
             <Card className={styles.sectionCard} size="small" title={tr("\u53D1\u9001\u547D\u4EE4")}>
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>

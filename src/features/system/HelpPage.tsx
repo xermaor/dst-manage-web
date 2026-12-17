@@ -1,5 +1,5 @@
 import { tr } from "../../shared/i18n/tr.ts";
-import { Alert, Button, Card, Space, Typography } from 'antd';
+import { Button, Card, Space, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
 import styles from './system.module.css';
@@ -42,7 +42,7 @@ export default function HelpPage() {
     return (<div className={styles.page}>
             <PageHeader title={tr("\u5E2E\u52A9\u4E0E\u6587\u6863")} description={tr("\u5FEB\u901F\u5165\u53E3\u3001\u5185\u7F6E\u6587\u6863\u4E0E\u5E38\u7528\u5DE5\u5177\u5BFC\u822A\u3002")}/>
 
-            <Alert type="info" showIcon title={tr("\u4F7F\u7528\u63D0\u793A")} description={tr("\u6267\u884C\u505C\u6B62\u3001\u91CD\u542F\u3001\u6062\u590D\u5907\u4EFD\u6216\u5E94\u7528\u4E16\u754C\u6A21\u677F\u7B49\u9AD8\u98CE\u9669\u64CD\u4F5C\u524D\uFF0C\u8BF7\u5148\u786E\u8BA4\u4E16\u754C\u5DF2\u505C\u6B62\u5E76\u5B8C\u6210\u5907\u4EFD\u3002\u9047\u5230\u5F02\u5E38\u65F6\u53EF\u5728\u201C\u7CFB\u7EDF\u8BCA\u65AD\u201D\u548C\u201C\u4EFB\u52A1\u5386\u53F2\u201D\u4E2D\u67E5\u770B\u8BE6\u7EC6\u4FE1\u606F\u3002")}/>
+
 
             <Card title={tr("\u5E38\u7528\u529F\u80FD\u5165\u53E3")} size="small">
                 <div className={styles.cardsGrid}>

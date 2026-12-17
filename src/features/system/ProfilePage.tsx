@@ -137,7 +137,7 @@ export default function ProfilePage() {
 
                     <Card title={tr("\u4FEE\u6539\u5BC6\u7801")} size="small">
                         <div className={styles.stack}>
-                            <Alert type="info" showIcon title={tr("\u4FEE\u6539\u540E\u8BF7\u4F7F\u7528\u65B0\u5BC6\u7801\u91CD\u65B0\u767B\u5F55")} description={tr("\u5F53\u524D\u63A5\u53E3\u672A\u8981\u6C42\u9A8C\u8BC1\u65E7\u5BC6\u7801\uFF0C\u4FEE\u6539\u6210\u529F\u540E\u7ACB\u5373\u751F\u6548\uFF0C\u8BF7\u59A5\u5584\u4FDD\u7BA1\u65B0\u5BC6\u7801\u3002")}/>
+
                             {passwordError ? (<Alert type="error" showIcon closable title={tr("\u4FEE\u6539\u5BC6\u7801\u5931\u8D25")} description={passwordError} onClose={() => setPasswordError(null)}/>) : null}
                             <Form form={passwordForm} layout="vertical" requiredMark>
                                 <Form.Item label={tr("\u65B0\u5BC6\u7801")} name="newPassword" rules={[

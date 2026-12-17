@@ -812,7 +812,7 @@ function UgcCache({ uuid, worldLabel }: { uuid: string; worldLabel: string }) {
                 <Typography.Text strong>{tr("当前世界：")}{worldLabel}</Typography.Text>
                 <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching && !query.isLoading}>{tr("刷新")}</Button>
             </div>
-            <Alert type="info" showIcon title={tr("UGC 缓存说明")} description={tr("这里显示当前世界使用的创意工坊缓存。若配置了共享 UGC 目录，删除缓存也会影响其他世界。")}/>
+
             {query.isLoading ? <StateView status="loading" rows={5}/> : query.isError ? (
                 <StateView status="error" title={tr("加载 UGC 缓存失败")} description={errorText(query.error, tr("加载 UGC 缓存失败"))} requestId={errorRequestId(query.error)} onRetry={() => void query.refetch()}/>
             ) : <DataTable<UgcModItem> rowKey={(item) => item.workshopId} columns={columns} dataSource={query.data ?? []} pagination={false}

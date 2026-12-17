@@ -1,7 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Space, Tag, Typography } from 'antd';
+import { Button, Card, Space, Tag, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import StateView from '../../shared/ui/StateView';
 import { message } from '../../lib/feedback';
@@ -46,10 +46,7 @@ export default function WorldBackupsTab({ uuid, active, saveSummary, loading, er
         }
     };
     return (<div className={styles.tabContent}>
-            <Alert type="info" showIcon title={tr("\u96C6\u7FA4\u7EA7\u5907\u4EFD\u8986\u76D6\u5F53\u524D\u623F\u95F4\u7684\u5B58\u6863")} description={<Space orientation="vertical" size={4}>
-                        <span>{tr("\u5907\u4EFD\u4F1A\u6253\u5305\u5F53\u524D\u623F\u95F4\u7684\u5B58\u6863\uFF08\u5305\u542B\u672C\u4E16\u754C\uFF09\uFF1B\u6062\u590D\u4F1A\u8FD8\u539F\u6574\u4E2A\u623F\u95F4\u5B58\u6863\uFF0C\u8BF7\u5728\u5907\u4EFD\u4E2D\u5FC3\u6267\u884C\u3002")}</span>
-                        <Link to="/backups">{tr("\u524D\u5F80\u5907\u4EFD\u4E2D\u5FC3")}</Link>
-                    </Space>}/>
+            <Link to="/backups">{tr("\u524D\u5F80\u5907\u4EFD\u4E2D\u5FC3")}</Link>
             <Card className={styles.sectionCard} size="small" title={trTpl("\u5B58\u6863\u6982\u51B5 \u00B7 {0}", uuid)}>
                 {loading && !saveSummary ? (<StateView status="loading" compact rows={2}/>) : error && !saveSummary ? (<StateView status="error" compact title={tr("\u83B7\u53D6\u5B58\u6863\u6982\u89C8\u5931\u8D25")} description={errorText(error, tr("\u83B7\u53D6\u5B58\u6863\u6982\u89C8\u5931\u8D25"))} requestId={errorRequestId(error)} onRetry={onRetry}/>) : saveSummary ? (<div className={styles.summaryGrid}>
                         <div className={styles.summaryCard}>

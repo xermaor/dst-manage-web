@@ -84,6 +84,7 @@ export interface FLPatchStatus {
     managed: boolean;
     version: string;
     directory: string;
+    arch: number;
     bin: number;
     config: string;
     defaultConfig: string;

@@ -75,6 +75,33 @@
     font-size: 12px;
 }
 
+.inlineHint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.inlineHint > :first-child {
+    margin-top: 3px;
+    flex: none;
+}
+
+.hintPopover {
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.hintPopover p {
+    margin: 0;
+}
+
 .mono {
     font-family: var(--font-mono);
     font-size: 12px;
