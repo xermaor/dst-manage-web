@@ -133,7 +133,7 @@ export default function ActionExecutionPanel({ action, targets, worldUuid, canEx
 
             {action.enabled && action.onlineOnly && !canExecute ? (<Typography.Text type="secondary">{tr("\u8BE5\u52A8\u4F5C\u4EC5\u5BF9\u5728\u7EBF\u73A9\u5BB6\u751F\u6548\uFF1B\u79BB\u7EBF\u73A9\u5BB6\u53EF\u6267\u884C\u7BA1\u7406\u7C7B\u52A8\u4F5C\u3002")}</Typography.Text>) : null}
 
-            <ActionParamsFields params={action.params} values={values} errors={visibleErrors} onChange={handleParamChange}/>
+            <ActionParamsFields actionId={action.id} params={action.params} values={values} errors={visibleErrors} onChange={handleParamChange}/>
 
             <div className={styles.paramField}>
                 <label className={styles.paramLabel} htmlFor={`player-action-reason-${action.id}`}>{tr("\u64CD\u4F5C\u539F\u56E0")}{action.requiresReason ? <span className={styles.requiredMark}> *</span> : tr("\uFF08\u53EF\u9009\uFF09")}

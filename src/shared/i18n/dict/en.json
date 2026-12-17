@@ -2516,5 +2516,18 @@
   "进入备份中心": "Open Backup Center",
   "进入房间管理": "Open room management",
   "集群级备份覆盖当前房间的存档": "Cluster backups cover the current room save",
-  "（主世界）": " (Master)"
+  "（主世界）": " (Master)",
+  "Boss": "Boss",
+  "建筑": "Structure",
+  "搜索名称或输入 prefab": "Search by name or enter prefab",
+  "搜索名称或输入 prefab，如 树枝 / twigs": "Search by name or enter prefab, e.g. twigs",
+  "搜索物品名称或输入 prefab，如 树枝 / twigs": "Search item name or enter prefab, e.g. twigs",
+  "没有匹配的条目，可直接输入 prefab": "No matching entries; you can type a prefab directly",
+  "物品": "Item",
+  "物品目录加载失败，仍可手动输入 prefab": "Failed to load the item catalog; you can still enter a prefab manually",
+  "生物": "Creature",
+  "目录中未找到该 prefab，仍按手动输入提交": "Prefab not found in catalog; it will be submitted as manually entered",
+  "第 {0} 项物品，如 树枝 / twigs": "Item {0}, e.g. twigs",
+  "自然": "Nature",
+  "食物": "Food"
 }

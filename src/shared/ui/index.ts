@@ -20,3 +20,6 @@ export type { JobProgressDrawerProps } from './JobProgressDrawer';
 
 export { default as CodeEditor } from './CodeEditor';
 export type { CodeEditorProps } from './CodeEditor';
+
+export { default as PrefabPicker } from './PrefabPicker';
+export type { PrefabPickerProps } from './PrefabPicker';

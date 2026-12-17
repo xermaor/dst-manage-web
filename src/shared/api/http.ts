@@ -41,6 +41,10 @@ function apiBaseUrl(): string {
     const base = import.meta.env?.VITE_API_BASE ?? '';
     return base.replace(/\/+$/, '');
 }
+
+export function apiAssetUrl(path: string): string {
+    return `${apiBaseUrl()}${path}`;
+}
 function hasHeader(headers: Record<string, string>, name: string): boolean {
     const target = name.toLowerCase();
     return Object.keys(headers).some((key) => key.toLowerCase() === target);

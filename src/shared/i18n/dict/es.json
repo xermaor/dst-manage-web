@@ -2516,5 +2516,18 @@
   "进入备份中心": "Abrir Centro de copias",
   "进入房间管理": "Abrir gestión de sala",
   "集群级备份覆盖当前房间的存档": "Las copias de clúster cubren la partida de la sala actual",
-  "（主世界）": " (Maestro)"
+  "（主世界）": " (Maestro)",
+  "Boss": "Jefe",
+  "建筑": "Estructura",
+  "搜索名称或输入 prefab": "Buscar por nombre o escribir prefab",
+  "搜索名称或输入 prefab，如 树枝 / twigs": "Buscar por nombre o escribir prefab, p. ej. twigs",
+  "搜索物品名称或输入 prefab，如 树枝 / twigs": "Buscar nombre de objeto o escribir prefab, p. ej. twigs",
+  "没有匹配的条目，可直接输入 prefab": "No hay coincidencias; puedes escribir un prefab directamente",
+  "物品": "Objeto",
+  "物品目录加载失败，仍可手动输入 prefab": "No se pudo cargar el catálogo de objetos; aún puedes escribir el prefab manualmente",
+  "生物": "Criatura",
+  "目录中未找到该 prefab，仍按手动输入提交": "Prefab no encontrado en el catálogo; se enviará como entrada manual",
+  "第 {0} 项物品，如 树枝 / twigs": "Objeto {0}, p. ej. twigs",
+  "自然": "Naturaleza",
+  "食物": "Comida"
 }

@@ -1,7 +1,7 @@
 import { tr, trTpl } from "../../shared/i18n/tr.ts";
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, InputNumber, Select, Space, Tag, Typography, type TableColumnsType, } from 'antd';
+import { Alert, Button, Card, Form, InputNumber, Select, Space, Tag, Typography, type TableColumnsType, } from 'antd';
 import { ReloadOutlined, SendOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../shared/ui/PageHeader';
@@ -12,6 +12,8 @@ import { message } from '../../lib/feedback';
 import { api } from '../../shared/api/http';
 import { isRecord } from '../../shared/lib/guards';
 import { formatDateTime, operationStatusLabel, operationStatusTone, parseJsonValue, summarizeResults, } from '../../entities/player/helpers';
+import { GIVE_ITEM_TYPES } from '../../entities/workbench/helpers';
+import PrefabPicker from '../../shared/ui/PrefabPicker';
 import { operationResponseSchema, type OperationHistoryItem, type OperationResponse, } from '../../entities/player/schemas';
 import { workspaceLinks } from '../../shared/workspace/links';
 import { playerLink, usePlayerScope, type PlayerScope } from '../players/usePlayerScope';
@@ -287,7 +289,7 @@ function GiveItem({ scope }: { scope: PlayerScope }) {
                 message: tr("prefab \u4EC5\u5141\u8BB8\u5C0F\u5199\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\uFF0C\u957F\u5EA6 1-64"),
             },
         ]} extra={tr("\u683C\u5F0F\uFF1A^[a-z0-9_]+$\uFF0C\u4F8B\u5982 berries\u3001log\u3001goldnugget\uFF08\u6700\u957F 64 \u4E2A\u5B57\u7B26\uFF09")}>
-                            <Input placeholder={tr("\u4F8B\u5982 berries")} maxLength={64} allowClear autoComplete="off"/>
+                            <PrefabPicker ariaLabel={tr("\u7269\u54C1 Prefab")} placeholder={tr("\u641C\u7D22\u7269\u54C1\u540D\u79F0\u6216\u8F93\u5165 prefab\uFF0C\u5982 \u6811\u679D / twigs")} types={GIVE_ITEM_TYPES}/>
                         </Form.Item>
                         <Form.Item label={tr("\u6570\u91CF")} name="amount" rules={[
             { required: true, message: tr("\u8BF7\u8F93\u5165\u6570\u91CF") },
