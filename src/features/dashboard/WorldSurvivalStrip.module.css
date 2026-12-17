@@ -216,6 +216,13 @@
     flex: none;
 }
 
+.statLabel img {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    object-fit: contain;
+}
+
 .statValue {
     font-size: 13px;
     font-weight: 600;

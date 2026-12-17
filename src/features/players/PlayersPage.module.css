@@ -130,7 +130,14 @@
 }
 
 .vitalLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: var(--text-secondary);
+}
+
+.vitalLabel :global(img) {
+    flex: none;
 }
 
 .vitalTrack {

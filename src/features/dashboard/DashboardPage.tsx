@@ -13,6 +13,7 @@ import StateView from '../../shared/ui/StateView';
 import StatusPill, { type StatusPillTone } from '../../shared/ui/StatusPill';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
 import GameGlyph, { type GameGlyphName } from '../../shared/ui/GameGlyph';
+import GameIcon from '../../shared/ui/GameIcon';
 import PrefabTag from '../../shared/ui/PrefabTag';
 import WorldSurvivalStrip from './WorldSurvivalStrip';
 const ConfirmAction = lazy(() => import('../../shared/ui/ConfirmAction'));
@@ -90,16 +91,17 @@ interface WorldActionVariables {
 function errorMessageOf(error: unknown, fallback: string): string {
     return error instanceof Error && error.message ? error.message : fallback;
 }
-function KpiCard({ title, value, hint, loading, glyph, }: {
+function KpiCard({ title, value, hint, loading, glyph, artwork, }: {
     title: string;
     value: string | number;
     hint?: string;
     loading?: boolean;
     glyph?: GameGlyphName;
+    artwork?: string;
 }) {
     return (<Card size="small" className={styles.kpiCard}>
             <div className={styles.kpiTitle}>
-                {glyph ? <span className={styles.kpiGlyph}><GameGlyph name={glyph} size={16}/></span> : null}
+                {glyph ? <span className={styles.kpiGlyph}><GameIcon glyph={glyph} artwork={artwork} size={16}/></span> : null}
                 <span>{title}</span>
             </div>
             {loading ? (<div className={styles.kpiLoading}>
@@ -336,14 +338,14 @@ export default function DashboardPage() {
             />
 
             <div className={styles.kpiGrid}>
-                <KpiCard title={tr("\u623F\u95F4\u72B6\u6001")} glyph="world" value={overview ? overview.clusterName || tr("\u672A\u547D\u540D\u623F\u95F4") : '—'} hint={overview
+                <KpiCard title={tr("\u623F\u95F4\u72B6\u6001")} glyph="world" artwork="compass" value={overview ? overview.clusterName || tr("\u672A\u547D\u540D\u623F\u95F4") : '—'} hint={overview
             ? trTpl("\u8FD0\u884C {0}/{1} \u4E2A\u4E16\u754C", overview.runningWorlds, overview.totalWorlds) : overviewQuery.isLoading
             ? tr("\u52A0\u8F7D\u4E2D...") : overviewQuery.isError
             ? tr("\u623F\u95F4\u6982\u89C8\u4E0D\u53EF\u7528") : tr("\u6682\u65E0\u6570\u636E")} loading={overviewQuery.isLoading && !overview}/>
-                <KpiCard title={tr("\u8FD0\u884C\u4E16\u754C\u6570")} glyph="forest" value={`${runningWorldCount}/${totalWorldCount}`} hint={totalWorldCount > 0 ? tr("\u8FD0\u884C\u4E2D / \u603B\u4E16\u754C\u6570") : tr("\u6682\u65E0\u4E16\u754C")} loading={worldsLoading && !overview}/>
+                <KpiCard title={tr("\u8FD0\u884C\u4E16\u754C\u6570")} glyph="forest" artwork="turf_forest" value={`${runningWorldCount}/${totalWorldCount}`} hint={totalWorldCount > 0 ? tr("\u8FD0\u884C\u4E2D / \u603B\u4E16\u754C\u6570") : tr("\u6682\u65E0\u4E16\u754C")} loading={worldsLoading && !overview}/>
                 <KpiCard title={tr("\u5728\u7EBF\u73A9\u5BB6\u6570")} glyph="survivors" value={onlineCount} hint={snapshot ? tr("\u6765\u81EA\u76D1\u63A7\u5FEB\u7167") : tr("\u7B49\u5F85\u76D1\u63A7\u6570\u636E")} loading={snapshotQuery.isLoading && !snapshot && !overview}/>
-                <KpiCard title={tr("\u5F53\u524D\u544A\u8B66\u6570")} glyph="heart" value={alerts.length} hint={latestAlert ? latestAlert.message : tr("\u6682\u65E0\u544A\u8B66")} loading={snapshotQuery.isLoading && !snapshot}/>
-                <KpiCard title={tr("LuaJIT \u6A21\u5F0F/\u7248\u672C")} glyph="moon" value={luajitValue} hint={luajitHint} loading={!snapshotLuaJit && luajitQuery.isLoading}/>
+                <KpiCard title={tr("\u5F53\u524D\u544A\u8B66\u6570")} glyph="heart" artwork="icon_health" value={alerts.length} hint={latestAlert ? latestAlert.message : tr("\u6682\u65E0\u544A\u8B66")} loading={snapshotQuery.isLoading && !snapshot}/>
+                <KpiCard title={tr("LuaJIT \u6A21\u5F0F/\u7248\u672C")} glyph="moon" artwork="icon_fuel_magic" value={luajitValue} hint={luajitHint} loading={!snapshotLuaJit && luajitQuery.isLoading}/>
             </div>
 
             {overviewError ? (<StateView status="error" compact title={tr("\u623F\u95F4\u6982\u89C8\u4E0D\u53EF\u7528")} description={errorMessageOf(overviewError, tr("\u65E0\u6CD5\u83B7\u53D6\u623F\u95F4\u6982\u89C8\uFF0C\u90E8\u5206\u4FE1\u606F\u53EF\u80FD\u4E0D\u5B8C\u6574"))} requestId={overviewRequestId} onRetry={() => void overviewQuery.refetch()} className={styles.overviewError}/>) : null}

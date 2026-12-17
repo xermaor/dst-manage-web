@@ -13,6 +13,7 @@ import {
 import { moonGlyph, phaseGlyph, seasonGlyph, weatherGlyphs, worldClockPhase } from '../../entities/world/gameIcons';
 import { tr } from '../../shared/i18n/tr';
 import GameGlyph from '../../shared/ui/GameGlyph';
+import GameIcon from '../../shared/ui/GameIcon';
 import PrefabTag from '../../shared/ui/PrefabTag';
 import StateView from '../../shared/ui/StateView';
 import styles from './WorldSurvivalStrip.module.css';
@@ -61,6 +62,7 @@ export default function WorldSurvivalStrip({ world, worldName, players, loading,
     const currentPhase = worldClockPhase(world);
     const weather = worldWeatherLabels(world);
     const weatherIcons = weatherGlyphs(world);
+    const temperatureArtwork = world.temperature <= 5 ? 'icon_cold' : world.temperature >= 28 ? 'icon_heat' : undefined;
     const worldPlayers = players.filter((player) => !player.worldUuid || player.worldUuid === world.uuid).slice(0, 4);
     const onlineCount = Math.max(world.playersOnline || 0, players.filter((player) => !player.worldUuid || player.worldUuid === world.uuid).length);
 
@@ -113,7 +115,7 @@ export default function WorldSurvivalStrip({ world, worldName, players, loading,
                         </div>
                     </div>
                     <div className={styles.stat}>
-                        <span className={styles.statLabel}><GameGlyph name={moonGlyph(world.moonPhase)} size={15} />{tr('月相')}</span>
+                        <span className={styles.statLabel}><GameIcon glyph={moonGlyph(world.moonPhase)} artwork="icon_moonaligned" size={15} />{tr('月相')}</span>
                         <strong className={styles.statValue}>{moonSummary(world)}</strong>
                     </div>
                     <div className={styles.stat}>
@@ -121,7 +123,7 @@ export default function WorldSurvivalStrip({ world, worldName, players, loading,
                         <strong className={styles.statValue}>{weather.join(' / ')}</strong>
                     </div>
                     <div className={styles.stat}>
-                        <span className={styles.statLabel}><GameGlyph name="temperature" size={15} />{tr('环境温度')}</span>
+                        <span className={styles.statLabel}><GameIcon glyph="temperature" artwork={temperatureArtwork} size={15} />{tr('环境温度')}</span>
                         <strong className={styles.statValue}>{formatWorldTemperature(world.temperature)}</strong>
                     </div>
                     <div className={`${styles.stat} ${styles.survivorStat}`}>
