@@ -34,6 +34,7 @@ export async function fetchMonitorSnapshot(signal?: AbortSignal): Promise<Monito
 
 export interface MonitorSnapshotOptions {
     enabled?: boolean;
+    refetchInterval?: number | false;
 }
 
 export function useMonitorSnapshot(options: MonitorSnapshotOptions = {}) {
@@ -46,7 +47,7 @@ export function useMonitorSnapshot(options: MonitorSnapshotOptions = {}) {
         queryFn: ({ signal }) => fetchMonitorSnapshot(signal),
         enabled,
         staleTime: 3000,
-        refetchInterval: connectionState === 'connected' ? false : 5000,
+        refetchInterval: options.refetchInterval ?? (connectionState === 'connected' ? false : 5000),
         refetchIntervalInBackground: false,
     });
 }

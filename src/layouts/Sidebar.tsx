@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { entryContainsKey, NAV_GROUPS, navTarget, resolveActiveNavKey, type NavEntry } from './navigation';
 import { useWorkspace } from '../app/providers/useWorkspace';
+import DstEmblem from '../shared/ui/DstEmblem';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -94,7 +95,7 @@ export default function Sidebar({
             aria-label="Sidebar"
         >
             <div className={styles.brand}>
-                <div className={styles.logoMark} aria-hidden="true">D</div>
+                <div className={styles.logoMark} aria-hidden="true"><DstEmblem size={24}/></div>
                 {!collapsed ? (
                     <div className={styles.brandText}>
                         <Typography.Text strong ellipsis>DST Admin</Typography.Text>

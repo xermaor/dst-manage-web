@@ -2,34 +2,45 @@
     color-scheme: light;
 
     /* Surfaces */
-    --surface-0: #f4f5f8;
-    --surface-1: #ffffff;
-    --surface-2: #eef0f4;
-    --surface-3: #e2e6ee;
+    --surface-0: #f1eadb;
+    --surface-1: #fffaf0;
+    --surface-2: #ebe1cd;
+    --surface-3: #ddcfb4;
 
     /* Borders */
-    --border-subtle: #d9dee7;
-    --border-strong: #b8c1d0;
+    --border-subtle: #d4c3a4;
+    --border-strong: #b49a70;
 
     /* Text */
-    --text-primary: #111827;
-    --text-secondary: #475569;
-    --text-muted: #5b6575;
+    --text-primary: #2a2118;
+    --text-secondary: #574633;
+    --text-muted: #7b6a54;
 
     /* Semantic colors */
-    --accent: #3346d3;
-    --success: #15803d;
-    --warning: #b45309;
-    --danger: #c81e1e;
-    --info: #1d4ed8;
+    --accent: #b4531f;
+    --success: #4d7c2f;
+    --warning: #b7791f;
+    --danger: #b3362c;
+    --info: #3b6ea5;
+
+    /* Game palette and atmosphere */
+    --game-gold: #c58a2e;
+    --game-ember: #d96c2f;
+    --game-moss: #5f7d3a;
+    --game-parchment: #f4ead3;
+    --game-ink: #2a2118;
+    --game-night: #223047;
+    --game-dusk: #9c5a3c;
+    --game-dawn: #e6b55a;
+    --game-sky: #5b86a8;
 
     /* Chart series */
-    --c1: #2563eb;
-    --c2: #0d9488;
-    --c3: #d97706;
-    --c4: #dc2626;
-    --c5: #7c3aed;
-    --c6: #db2777;
+    --c1: #b4531f;
+    --c2: #5f7d3a;
+    --c3: #b7791f;
+    --c4: #b3362c;
+    --c5: #6b5a8e;
+    --c6: #a34d6b;
 
     /* Spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 48 */
     --space-1: 4px;
@@ -66,6 +77,7 @@
     /* Typography */
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
         'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-display: 'Palatino Linotype', 'Book Antiqua', Georgia, 'Noto Serif SC', 'Songti SC', serif;
     --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono',
         'Courier New', monospace;
 
@@ -99,34 +111,45 @@
     color-scheme: dark;
 
     /* Surfaces */
-    --surface-0: #0a0d13;
-    --surface-1: #12161f;
-    --surface-2: #181d29;
-    --surface-3: #202737;
+    --surface-0: #14120f;
+    --surface-1: #1d1a15;
+    --surface-2: #27231c;
+    --surface-3: #322c22;
 
     /* Borders */
-    --border-subtle: #2a3242;
-    --border-strong: #3a4457;
+    --border-subtle: #3a3226;
+    --border-strong: #554833;
 
     /* Text */
-    --text-primary: #f1f5f9;
-    --text-secondary: #c2ccda;
-    --text-muted: #95a1b3;
+    --text-primary: #f4ead6;
+    --text-secondary: #d4c4a8;
+    --text-muted: #a69478;
 
     /* Semantic colors */
-    --accent: #7c8cff;
-    --success: #4ade80;
-    --warning: #fbbf24;
-    --danger: #f87171;
-    --info: #60a5fa;
+    --accent: #e0a458;
+    --success: #8fbf5a;
+    --warning: #e3b35b;
+    --danger: #e06c5c;
+    --info: #7fb2d9;
+
+    /* Game palette and atmosphere */
+    --game-gold: #e0a458;
+    --game-ember: #e27a3f;
+    --game-moss: #87a95b;
+    --game-parchment: #2a241b;
+    --game-ink: #f4ead6;
+    --game-night: #0f1a2b;
+    --game-dusk: #a8633f;
+    --game-dawn: #e6b55a;
+    --game-sky: #6f9fc2;
 
     /* Chart series */
-    --c1: #60a5fa;
-    --c2: #2dd4bf;
-    --c3: #fbbf24;
-    --c4: #f87171;
-    --c5: #a78bfa;
-    --c6: #f472b6;
+    --c1: #e0a458;
+    --c2: #87a95b;
+    --c3: #7fb2d9;
+    --c4: #e06c5c;
+    --c5: #b79fe0;
+    --c6: #de8aa8;
 
     /* Elevation */
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);

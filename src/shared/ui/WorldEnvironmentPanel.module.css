@@ -5,6 +5,83 @@
     width: 100%;
 }
 
+.headline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 70%, var(--game-gold));
+    border-radius: var(--radius-md);
+    background:
+        radial-gradient(circle at 8% 20%, color-mix(in srgb, var(--game-gold) 20%, transparent), transparent 42%),
+        linear-gradient(120deg, color-mix(in srgb, var(--game-parchment) 55%, var(--surface-1)), var(--surface-1));
+}
+
+.dayMedallion {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.dayMedallion[data-phase='dusk'] .dayGlyph {
+    color: var(--game-dusk);
+}
+
+.dayMedallion[data-phase='night'] .dayGlyph {
+    color: var(--game-sky);
+}
+
+.dayGlyph {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 18%, var(--surface-1));
+    border: 1px solid color-mix(in srgb, var(--game-gold) 50%, var(--border-subtle));
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--surface-1) 60%, transparent);
+    flex: none;
+}
+
+.dayText {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.dayText strong {
+    font-family: var(--font-display);
+    font-size: 20px;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+}
+
+.dayLabel {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+}
+
+.weatherRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.weatherTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-end: 0;
+}
+
 .processRow {
     display: flex;
     align-items: center;
@@ -21,21 +98,29 @@
 .metric {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
-    padding: 8px 10px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background: var(--surface-2);
+    padding: 9px 11px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 88%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--game-parchment) 34%, var(--surface-1)), var(--surface-2));
 }
 
 .label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     color: var(--text-muted);
     font-size: 12px;
 }
 
+.label svg {
+    color: var(--game-gold);
+    flex: none;
+}
+
 .value {
-    font-weight: 500;
+    font-weight: 600;
     font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -43,7 +128,7 @@
 }
 
 .bar {
-    height: 4px;
+    height: 5px;
     overflow: hidden;
     border-radius: 999px;
     background: var(--surface-3, rgba(128, 128, 128, 0.2));
@@ -52,13 +137,69 @@
 .barFill {
     height: 100%;
     border-radius: inherit;
-    background: var(--accent, #1677ff);
+    background: var(--accent, #b4531f);
+}
+
+.barFill[data-tone='moss'] {
+    background: linear-gradient(90deg, var(--game-moss), var(--success));
+}
+
+.barFill[data-tone='sky'] {
+    background: linear-gradient(90deg, var(--game-sky), var(--info));
+}
+
+.barFill[data-tone='day'] {
+    background: linear-gradient(90deg, var(--game-dawn), var(--game-ember));
+}
+
+.phaseSegments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.phaseSegments span {
+    padding: 2px 4px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-3);
+    opacity: 0.65;
+}
+
+.phaseSegments span[data-phase='day'] {
+    background: color-mix(in srgb, var(--game-dawn) 55%, var(--surface-2));
+    color: var(--game-ink);
+}
+
+.phaseSegments span[data-phase='dusk'] {
+    background: color-mix(in srgb, var(--game-dusk) 55%, var(--surface-2));
+    color: #fff7e8;
+}
+
+.phaseSegments span[data-phase='night'] {
+    background: color-mix(in srgb, var(--game-night) 70%, var(--surface-2));
+    color: #eaf1ff;
+}
+
+.phaseSegments .phaseActive {
+    opacity: 1;
+    font-weight: 700;
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .weather {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+}
+
+.weather :global(.ant-tag) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-end: 0;
 }
 
 .footer {

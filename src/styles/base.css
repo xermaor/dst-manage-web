@@ -21,6 +21,10 @@ body {
     background: var(--surface-0);
     color: var(--text-primary);
     font-family: var(--font-sans);
+    background-image:
+        radial-gradient(circle at 12% -10%, color-mix(in srgb, var(--game-gold) 14%, transparent), transparent 38%),
+        radial-gradient(circle at 96% 108%, color-mix(in srgb, var(--game-moss) 12%, transparent), transparent 42%);
+    background-attachment: fixed;
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;

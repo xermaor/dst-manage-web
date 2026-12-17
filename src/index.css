@@ -24,10 +24,19 @@ body {
 
 .ant-card {
     border-radius: var(--app-radius-md);
+    border-color: color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    box-shadow: var(--shadow-sm);
 }
 
 .ant-card .ant-card-head {
     min-height: 48px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--game-gold) 9%, transparent), transparent 62%);
+    border-bottom-color: color-mix(in srgb, var(--border-subtle) 80%, var(--game-gold));
+}
+
+.ant-card .ant-card-head-title {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
 }
 
 .dst.ant-card .ant-card-body {

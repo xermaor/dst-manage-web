@@ -12,6 +12,9 @@ import PageHeader from '../../shared/ui/PageHeader';
 import StateView from '../../shared/ui/StateView';
 import StatusPill, { type StatusPillTone } from '../../shared/ui/StatusPill';
 import ConnectionIndicator from '../../shared/ui/ConnectionIndicator';
+import GameGlyph, { type GameGlyphName } from '../../shared/ui/GameGlyph';
+import PrefabTag from '../../shared/ui/PrefabTag';
+import WorldSurvivalStrip from './WorldSurvivalStrip';
 const ConfirmAction = lazy(() => import('../../shared/ui/ConfirmAction'));
 import { message } from '../../lib/feedback';
 import { roomOverviewSchema, type RoomOverview } from '../../entities/room/schemas';
@@ -19,7 +22,17 @@ import { parseJobList } from '../../entities/jobs/helpers';
 import type { Job } from '../../entities/jobs/schemas';
 import { systemVersionSchema, type SystemVersion } from '../../entities/system/schemas';
 import { flattenSnapshotPlayers, formatBytes, formatDateTime, formatDuration, formatPercent, parseLuaJitSummary, sortAlertsNewestFirst, sortEventsNewestFirst, type MonitorPlayer, } from '../../entities/monitor/helpers';
-import { worldEnvironmentLine } from '../../entities/world/environment';
+import {
+    formatWorldTemperature,
+    hasWorldEnvironmentInfo,
+    moonSummary,
+    phaseSummary,
+    seasonSummary,
+    worldEnvironmentLine,
+    worldWeatherLabels,
+} from '../../entities/world/environment';
+import { moonGlyph, phaseGlyph, seasonGlyph, weatherGlyphs, worldClockPhase } from '../../entities/world/gameIcons';
+import type { WorldState } from '../../entities/monitor/schemas';
 import { useMonitorRealtimeIntegration, useMonitorSnapshot, monitorSnapshotQueryKey } from '../monitor/hooks';
 import { workspaceLinks } from '../../shared/workspace/links';
 import styles from './DashboardPage.module.css';
@@ -60,9 +73,15 @@ interface DashboardWorld {
     rssBytes: number;
     playersOnline: number;
     uptimeSec: number;
+    environment?: WorldState;
     environmentLine?: string;
     error?: string;
-    playerNames: string[];
+    players: DashboardPlayer[];
+}
+interface DashboardPlayer {
+    kuId: string;
+    name: string;
+    prefab: string;
 }
 interface WorldActionVariables {
     uuid: string;
@@ -71,14 +90,18 @@ interface WorldActionVariables {
 function errorMessageOf(error: unknown, fallback: string): string {
     return error instanceof Error && error.message ? error.message : fallback;
 }
-function KpiCard({ title, value, hint, loading, }: {
+function KpiCard({ title, value, hint, loading, glyph, }: {
     title: string;
     value: string | number;
     hint?: string;
     loading?: boolean;
+    glyph?: GameGlyphName;
 }) {
     return (<Card size="small" className={styles.kpiCard}>
-            <div className={styles.kpiTitle}>{title}</div>
+            <div className={styles.kpiTitle}>
+                {glyph ? <span className={styles.kpiGlyph}><GameGlyph name={glyph} size={16}/></span> : null}
+                <span>{title}</span>
+            </div>
             {loading ? (<div className={styles.kpiLoading}>
                     <StateView status="loading" compact rows={1}/>
                 </div>) : (<>
@@ -87,12 +110,16 @@ function KpiCard({ title, value, hint, loading, }: {
                 </>)}
         </Card>);
 }
-function buildPlayerNames(players: MonitorPlayer[]): Map<string, string[]> {
-    const map = new Map<string, string[]>();
+function buildWorldPlayers(players: MonitorPlayer[]): Map<string, DashboardPlayer[]> {
+    const map = new Map<string, DashboardPlayer[]>();
     for (const player of players) {
         const key = player.worldUuid || '';
         const list = map.get(key) ?? [];
-        list.push(player.name || player.kuId || tr("\u672A\u77E5\u73A9\u5BB6"));
+        list.push({
+            kuId: player.kuId || '',
+            name: player.name || player.kuId || tr("\u672A\u77E5\u73A9\u5BB6"),
+            prefab: player.prefab || '',
+        });
         map.set(key, list);
     }
     return map;
@@ -184,7 +211,7 @@ export default function DashboardPage() {
     });
     const overview = overviewQuery.data;
     const snapshotPlayers = useMemo(() => flattenSnapshotPlayers(snapshot), [snapshot]);
-    const playerNames = useMemo(() => buildPlayerNames(snapshotPlayers), [snapshotPlayers]);
+    const worldPlayers = useMemo(() => buildWorldPlayers(snapshotPlayers), [snapshotPlayers]);
     const worlds = useMemo<DashboardWorld[]>(() => {
         if (snapshot && snapshot.worlds.length > 0) {
             return snapshot.worlds.map((world) => {
@@ -201,9 +228,10 @@ export default function DashboardPage() {
                     rssBytes: world.rssBytes,
                     playersOnline: world.playersOnline,
                     uptimeSec: world.uptimeSec,
+                    environment: world,
                     environmentLine: worldEnvironmentLine(world),
                     error: world.error || undefined,
-                    playerNames: playerNames.get(world.uuid) ?? [],
+                    players: worldPlayers.get(world.uuid) ?? [],
                 };
             });
         }
@@ -226,12 +254,12 @@ export default function DashboardPage() {
                     rssBytes: world.rssBytes ?? 0,
                     playersOnline: world.playersOnline ?? 0,
                     uptimeSec: 0,
-                    playerNames: [],
+                    players: [],
                 };
             });
         }
         return [];
-    }, [snapshot, overview, playerNames]);
+    }, [snapshot, overview, worldPlayers]);
     const alerts = useMemo(() => sortAlertsNewestFirst(snapshot?.alerts ?? []), [snapshot?.alerts]);
     const events = useMemo(() => sortEventsNewestFirst(snapshot?.events ?? []), [snapshot?.events]);
     const failedJobs = failedJobsQuery.data ?? [];
@@ -270,6 +298,25 @@ export default function DashboardPage() {
             void luajitQuery.refetch();
     };
     const { currentWorld } = useWorkspace();
+    const currentWorldState = useMemo<WorldState | null>(() => {
+        const list = snapshot?.worlds ?? [];
+        if (list.length === 0)
+            return null;
+        if (currentWorld?.uuid) {
+            const matched = list.find((world) => world.uuid === currentWorld.uuid);
+            if (matched)
+                return matched;
+        }
+        return list.find((world) => world.running && world.isMaster)
+            ?? list.find((world) => world.running)
+            ?? list[0];
+    }, [snapshot?.worlds, currentWorld?.uuid]);
+    const currentWorldName = currentWorldState
+        ? worlds.find((world) => world.uuid === currentWorldState.uuid)?.name || currentWorldState.name || currentWorldState.uuid
+        : currentWorld?.name;
+    const currentWorldPlayers = useMemo(() => currentWorldState
+        ? snapshotPlayers.filter((player) => !player.worldUuid || player.worldUuid === currentWorldState.uuid)
+        : [], [snapshotPlayers, currentWorldState]);
     const refreshing = snapshotQuery.isFetching
         || overviewQuery.isFetching
         || failedJobsQuery.isFetching;
@@ -280,15 +327,23 @@ export default function DashboardPage() {
                         <Button icon={<ReloadOutlined />} loading={refreshing} onClick={refreshAll}>{tr("\u5237\u65B0")}</Button>
                     </Space>}/>
 
+            <WorldSurvivalStrip
+                world={currentWorldState}
+                worldName={currentWorldName}
+                players={currentWorldPlayers}
+                loading={snapshotQuery.isLoading && !snapshot}
+                onOpenWorld={currentWorldState ? () => navigate(workspaceLinks.world(currentWorldState.uuid, 'overview')) : undefined}
+            />
+
             <div className={styles.kpiGrid}>
-                <KpiCard title={tr("\u623F\u95F4\u72B6\u6001")} value={overview ? overview.clusterName || tr("\u672A\u547D\u540D\u623F\u95F4") : '—'} hint={overview
+                <KpiCard title={tr("\u623F\u95F4\u72B6\u6001")} glyph="world" value={overview ? overview.clusterName || tr("\u672A\u547D\u540D\u623F\u95F4") : '—'} hint={overview
             ? trTpl("\u8FD0\u884C {0}/{1} \u4E2A\u4E16\u754C", overview.runningWorlds, overview.totalWorlds) : overviewQuery.isLoading
             ? tr("\u52A0\u8F7D\u4E2D...") : overviewQuery.isError
             ? tr("\u623F\u95F4\u6982\u89C8\u4E0D\u53EF\u7528") : tr("\u6682\u65E0\u6570\u636E")} loading={overviewQuery.isLoading && !overview}/>
-                <KpiCard title={tr("\u8FD0\u884C\u4E16\u754C\u6570")} value={`${runningWorldCount}/${totalWorldCount}`} hint={totalWorldCount > 0 ? tr("\u8FD0\u884C\u4E2D / \u603B\u4E16\u754C\u6570") : tr("\u6682\u65E0\u4E16\u754C")} loading={worldsLoading && !overview}/>
-                <KpiCard title={tr("\u5728\u7EBF\u73A9\u5BB6\u6570")} value={onlineCount} hint={snapshot ? tr("\u6765\u81EA\u76D1\u63A7\u5FEB\u7167") : tr("\u7B49\u5F85\u76D1\u63A7\u6570\u636E")} loading={snapshotQuery.isLoading && !snapshot && !overview}/>
-                <KpiCard title={tr("\u5F53\u524D\u544A\u8B66\u6570")} value={alerts.length} hint={latestAlert ? latestAlert.message : tr("\u6682\u65E0\u544A\u8B66")} loading={snapshotQuery.isLoading && !snapshot}/>
-                <KpiCard title={tr("LuaJIT \u6A21\u5F0F/\u7248\u672C")} value={luajitValue} hint={luajitHint} loading={!snapshotLuaJit && luajitQuery.isLoading}/>
+                <KpiCard title={tr("\u8FD0\u884C\u4E16\u754C\u6570")} glyph="forest" value={`${runningWorldCount}/${totalWorldCount}`} hint={totalWorldCount > 0 ? tr("\u8FD0\u884C\u4E2D / \u603B\u4E16\u754C\u6570") : tr("\u6682\u65E0\u4E16\u754C")} loading={worldsLoading && !overview}/>
+                <KpiCard title={tr("\u5728\u7EBF\u73A9\u5BB6\u6570")} glyph="survivors" value={onlineCount} hint={snapshot ? tr("\u6765\u81EA\u76D1\u63A7\u5FEB\u7167") : tr("\u7B49\u5F85\u76D1\u63A7\u6570\u636E")} loading={snapshotQuery.isLoading && !snapshot && !overview}/>
+                <KpiCard title={tr("\u5F53\u524D\u544A\u8B66\u6570")} glyph="heart" value={alerts.length} hint={latestAlert ? latestAlert.message : tr("\u6682\u65E0\u544A\u8B66")} loading={snapshotQuery.isLoading && !snapshot}/>
+                <KpiCard title={tr("LuaJIT \u6A21\u5F0F/\u7248\u672C")} glyph="moon" value={luajitValue} hint={luajitHint} loading={!snapshotLuaJit && luajitQuery.isLoading}/>
             </div>
 
             {overviewError ? (<StateView status="error" compact title={tr("\u623F\u95F4\u6982\u89C8\u4E0D\u53EF\u7528")} description={errorMessageOf(overviewError, tr("\u65E0\u6CD5\u83B7\u53D6\u623F\u95F4\u6982\u89C8\uFF0C\u90E8\u5206\u4FE1\u606F\u53EF\u80FD\u4E0D\u5B8C\u6574"))} requestId={overviewRequestId} onRetry={() => void overviewQuery.refetch()} className={styles.overviewError}/>) : null}
@@ -303,7 +358,10 @@ export default function DashboardPage() {
                 return (<div key={world.uuid} className={styles.worldCard}>
                                     <div className={styles.worldHeader}>
                                         <div className={styles.worldTitle}>
-                                            <Typography.Text strong>{world.name}</Typography.Text>
+                                            <Typography.Text strong>
+                                                <GameGlyph name={world.environment?.isCave ? 'cave' : 'forest'} size={16} className={styles.worldTitleGlyph}/>
+                                                {world.name}
+                                            </Typography.Text>
                                             <span className={styles.worldUuid}>{world.uuid}</span>
                                         </div>
                                         <Space size={4} wrap>
@@ -333,13 +391,35 @@ export default function DashboardPage() {
                                         </div>
                                     </div>
 
-                                    {world.environmentLine ? (<div className={styles.worldEnvironment}>{world.environmentLine}</div>) : null}
+                                    {world.environment && world.running && hasWorldEnvironmentInfo(world.environment) ? (<div className={styles.worldClock} data-phase={worldClockPhase(world.environment)}>
+                                            <span className={styles.worldClockItem}>
+                                                <GameGlyph name={phaseGlyph(world.environment.phase)} size={14}/>
+                                                {phaseSummary(world.environment)}
+                                            </span>
+                                            <span className={styles.worldClockItem}>
+                                                <GameGlyph name={seasonGlyph(world.environment.season)} size={14}/>
+                                                {seasonSummary(world.environment)}
+                                            </span>
+                                            <span className={styles.worldClockItem}>
+                                                <GameGlyph name={moonGlyph(world.environment.moonPhase)} size={14}/>
+                                                {moonSummary(world.environment)}
+                                            </span>
+                                            <span className={styles.worldClockItem}>
+                                                <GameGlyph name={weatherGlyphs(world.environment)[0] ?? 'weather-clear'} size={14}/>
+                                                {worldWeatherLabels(world.environment).join('/')}
+                                            </span>
+                                            <span className={styles.worldClockItem}>
+                                                <GameGlyph name="temperature" size={14}/>
+                                                {formatWorldTemperature(world.environment.temperature)}
+                                            </span>
+                                        </div>)
+                        : world.environmentLine ? (<div className={styles.worldEnvironment}>{world.environmentLine}</div>) : null}
 
                                     {world.error ? (<div className={styles.worldError}>{tr("\u9519\u8BEF\uFF1A")}{world.error}</div>) : null}
 
                                     <div className={styles.worldPlayers}>
-                                        {world.playerNames.length > 0
-                        ? world.playerNames.slice(0, 6).map((name, index) => (<Tag key={`${name}-${index}`}>{name}</Tag>))
+                                        {world.players.length > 0
+                        ? world.players.slice(0, 6).map((player, index) => (<PrefabTag key={`${player.kuId}-${player.name}-${index}`} prefab={player.prefab} label={player.name}/>))
                         : world.playersOnline > 0
                             ? <Typography.Text type="secondary">{tr("\u5728\u7EBF")}{world.playersOnline}{tr("\u4EBA")}</Typography.Text>
                             : <Typography.Text type="secondary">{tr("\u6682\u65E0\u5728\u7EBF\u73A9\u5BB6")}</Typography.Text>}

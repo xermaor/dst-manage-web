@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useThemeConfigStore } from '../../store/useThemeConfigStore';
 import { getAntdLocale, syncDayjsLocale } from '../../locales/antdLocale';
 
-const DEFAULT_PRIMARY = '#4850F5';
+const DEFAULT_PRIMARY = '#b4531f';
 
 function cssVar(name: string, fallback: string): string {
     if (typeof window === 'undefined') return fallback;
@@ -35,30 +35,30 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         const dark = theme === 'dark';
         const fallback = dark
             ? {
-                bgBase: '#0a0d13',
-                surface: '#12161f',
-                surface2: '#181d29',
-                surface3: '#202737',
-                text: '#f1f5f9',
-                textSecondary: '#c2ccda',
-                border: '#2a3242',
-                success: '#4ade80',
-                warning: '#fbbf24',
-                danger: '#f87171',
-                info: '#60a5fa',
+                bgBase: '#14120f',
+                surface: '#1d1a15',
+                surface2: '#27231c',
+                surface3: '#322c22',
+                text: '#f4ead6',
+                textSecondary: '#d4c4a8',
+                border: '#3a3226',
+                success: '#8fbf5a',
+                warning: '#e3b35b',
+                danger: '#e06c5c',
+                info: '#7fb2d9',
             }
             : {
-                bgBase: '#f4f5f8',
-                surface: '#ffffff',
-                surface2: '#eef0f4',
-                surface3: '#e2e6ee',
-                text: '#111827',
-                textSecondary: '#475569',
-                border: '#d9dee7',
-                success: '#15803d',
-                warning: '#b45309',
-                danger: '#c81e1e',
-                info: '#1d4ed8',
+                bgBase: '#f1eadb',
+                surface: '#fffaf0',
+                surface2: '#ebe1cd',
+                surface3: '#ddcfb4',
+                text: '#2a2118',
+                textSecondary: '#574633',
+                border: '#d4c3a4',
+                success: '#4d7c2f',
+                warning: '#b7791f',
+                danger: '#b3362c',
+                info: '#3b6ea5',
             };
 
         return {

@@ -5,6 +5,7 @@ import { LogoutOutlined, MenuOutlined, ScheduleOutlined, SearchOutlined, UserOut
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import WorkspaceBar from './WorkspaceBar';
+import GameClockBadge from './GameClockBadge';
 import ToggleTheme from '../layout/ToggleTheme';
 import { ToggleLanguage } from '../layout/Language';
 import ConnectionIndicator from '../shared/ui/ConnectionIndicator';
@@ -52,6 +53,7 @@ export default function Topbar({ onOpenMobileNav, onOpenCommandPalette }: Topbar
                 <div className={styles.left}>
                     <Button type="text" className={styles.mobileMenuBtn} aria-label={t('nav.openMenu')} icon={<MenuOutlined />} onClick={onOpenMobileNav}/>
                     <WorkspaceBar />
+                    <GameClockBadge />
                 </div>
 
                 <Space size={4} className={styles.right}>

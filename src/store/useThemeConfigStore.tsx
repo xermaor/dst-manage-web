@@ -15,11 +15,13 @@ interface ThemeConfigState {
     resetThemeConfig: () => void;
 }
 
+const LEGACY_DEFAULT_PRIMARY = '#4850f5';
+
 const defaultData: ThemeData = {
-    borderRadius: 6,
-    colorPrimary: '#4850F5',
+    borderRadius: 8,
+    colorPrimary: '#b4531f',
     Button: {
-        colorPrimary: '#4850F5',
+        colorPrimary: '#b4531f',
     },
 };
 
@@ -27,7 +29,12 @@ const loadFromStorage = (): ThemeData => {
     try {
         const stored = localStorage.getItem('themeConfig');
         if (stored) {
-            return { ...defaultData, ...JSON.parse(stored) };
+            const parsed = JSON.parse(stored) as Partial<ThemeData>;
+            const merged = { ...defaultData, ...parsed };
+            if (merged.colorPrimary && merged.colorPrimary.toLowerCase() === LEGACY_DEFAULT_PRIMARY) {
+                merged.colorPrimary = defaultData.colorPrimary;
+            }
+            return merged;
         }
     } catch (e) {
         console.error('Failed to parse theme config from localStorage', e);

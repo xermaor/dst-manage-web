@@ -8,6 +8,7 @@ import { ToggleLanguage } from '../../layout/Language';
 import { ApiError, api } from '../../shared/api/http';
 import type { InitStatus, UserInfo } from '../../entities/auth/schemas';
 import { message } from '../../lib/feedback';
+import DstEmblem from '../../shared/ui/DstEmblem';
 import styles from './auth.module.css';
 
 interface LoginFormValues {
@@ -145,7 +146,7 @@ export default function LoginPage() {
             </div>
             <div className={`${styles.card} motion-fade-in`}>
                 <div className={styles.brand}>
-                    <div className={styles.logo}>D</div>
+                    <div className={styles.logo}><DstEmblem size={30}/></div>
                     <Typography.Title level={2} className={styles.title}>
                         {t('loginTitle')}
                     </Typography.Title>

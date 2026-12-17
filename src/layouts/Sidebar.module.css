@@ -5,8 +5,9 @@
     flex: 0 0 232px;
     height: 100%;
     min-height: 0;
-    background: var(--surface-1);
-    border-right: 1px solid var(--border-subtle);
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--game-parchment) 42%, var(--surface-1)) 0%, var(--surface-1) 42%, var(--surface-1) 100%);
+    border-right: 1px solid color-mix(in srgb, var(--border-subtle) 80%, var(--game-gold));
     transition: width var(--motion-base) var(--ease-standard),
         flex-basis var(--motion-base) var(--ease-standard);
 }
@@ -32,15 +33,16 @@
 }
 
 .logoMark {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
-    background: var(--accent);
-    color: #fff;
+    background: linear-gradient(145deg, var(--game-ember), var(--game-gold));
+    color: #fff8e7;
     font-weight: 700;
     flex: none;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--game-ember) 32%, transparent);
 }
 
 .brandText {
@@ -48,6 +50,11 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+}
+
+.brandText :global(.ant-typography) {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
 }
 
 .versionTag {
@@ -125,6 +132,7 @@
     background: color-mix(in srgb, var(--accent) 14%, transparent);
     color: var(--accent);
     font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .itemActive:hover {

@@ -7,12 +7,28 @@
 
 .kpiCard {
     min-width: 0;
+    background: linear-gradient(155deg, color-mix(in srgb, var(--game-parchment) 42%, var(--surface-1)) 0%, var(--surface-1) 55%);
 }
 
 .kpiTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 13px;
     color: var(--text-secondary);
     margin-bottom: var(--space-2);
+}
+
+.kpiGlyph {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--game-gold);
+    background: color-mix(in srgb, var(--game-gold) 16%, var(--surface-1));
+    border: 1px solid color-mix(in srgb, var(--game-gold) 35%, var(--border-subtle));
+    flex: none;
 }
 
 .kpiValue {
@@ -59,9 +75,12 @@
     gap: var(--space-3);
     min-width: 0;
     padding: var(--space-3);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 78%, var(--game-gold));
     border-radius: var(--radius-md);
-    background: var(--surface-1);
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--game-gold) 12%, transparent), transparent 38%),
+        linear-gradient(165deg, color-mix(in srgb, var(--game-parchment) 38%, var(--surface-1)), var(--surface-1) 58%);
+    box-shadow: var(--shadow-sm);
 }
 
 .worldHeader {
@@ -77,6 +96,18 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+}
+
+.worldTitle :global(.ant-typography) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+}
+
+.worldTitleGlyph {
+    color: var(--game-gold);
+    flex: none;
 }
 
 .worldUuid {
@@ -120,6 +151,50 @@
     font-size: 12px;
     line-height: 1.5;
     overflow-wrap: anywhere;
+}
+
+.worldClock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    padding: 7px 9px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 82%, var(--game-gold));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--game-parchment) 34%, var(--surface-2));
+}
+
+.worldClock[data-phase='night'] {
+    background: color-mix(in srgb, var(--game-night) 10%, var(--surface-2));
+}
+
+.worldClock[data-phase='dusk'] {
+    background: color-mix(in srgb, var(--game-dusk) 10%, var(--surface-2));
+}
+
+.worldClockItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.worldClockItem svg {
+    color: var(--game-gold);
+    flex: none;
+}
+
+.worldClock[data-phase='night'] .worldClockItem:first-child svg {
+    color: var(--game-sky);
+}
+
+.worldPlayers :global(.ant-tag) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-end: 0;
 }
 
 .worldError {
